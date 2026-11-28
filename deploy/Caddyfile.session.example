@@ -1,5 +1,6 @@
 # IP HTTPS with a custom login page and server-side opaque sessions.
-# This deployed example retains HTTP-01 validation through the existing proxy.
+# Certificates use HTTP-01 on the gateway's port 8081, published either directly
+# on TCP 80 (compose.http-direct.yaml) or behind an existing proxy (compose.ip-http.yaml).
 {
 	admin off
 	persist_config off

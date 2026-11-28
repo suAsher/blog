@@ -110,7 +110,7 @@ PWA 安装、Service Worker 与 Web Crypto 依赖 HTTPS。保持会话 Caddyfile
 
 当前会话 Caddyfile 通过 HTTP-01 申请短期公网 IP 证书，公网 TCP 80 必须能到达验证处理器。只有有效验证 token 会被公开响应；其他 HTTP 请求返回 404，文章仍只通过认证后的 HTTPS 访问。
 
-**80 端口空闲的新服务器**：在 `gateway/compose.http.yaml` 中仅增加网关端口：
+**80 端口空闲的服务器**（当前生产环境使用此方式）：将 [直连 80 端口叠加配置](../deploy/compose.http-direct.yaml) 复制为 `gateway/compose.http.yaml`。它只发布网关的 HTTP 端口：
 
 ```yaml
 services:
@@ -119,9 +119,11 @@ services:
       - "0.0.0.0:80:8081"
 ```
 
+Docker 29.9 及以上版本可能把宿主机 systemd-resolved 的 `127.0.0.53` 原样写入容器，导致 Caddy 无法解析 Let's Encrypt、证书静默停止续期。部署后运行 `docker compose ... exec gateway nslookup acme-v02.api.letsencrypt.org` 确认；失败时在该叠加配置中取消 `dns:` 注释，填入宿主机上游 DNS（`resolvectl status` 可查）。
+
 **80 端口已有其他 Nginx 网站**：使用 [私有网桥端口叠加配置](../deploy/compose.ip-http.yaml)，设置 `BLOG_CHALLENGE_BIND` 为该代理所在 Docker 网络的私有网桥地址；不能填公网地址或 `0.0.0.0`。备份现有代理配置，仅在原 80 端口 server 内加入 [ACME 专用路由](../deploy/nginx-acme-location.example)，替换其网桥占位地址，`nginx -t` 通过后平滑重载。不要覆盖已有网站或把整个 HTTP 站点跳转到本博客。
 
-两种方式均只开放必要的 TCP 80/443；SSH 端口限制来源。8080、9090 和已有代理方案的 18080 不对公网开放。公网 IP 证书使用 `shortlived` profile，需持久保留 `gateway/data/` 并持续运行 Caddy 自动续期。首次签发和跨周期续期应分别验收。
+两种方式均只开放必要的 TCP 80/443；不要改用 TLS-ALPN：中国大陆网络下 Let's Encrypt 多数验证节点到 443 的连接会被重置，HTTP-01 更可靠。SSH 端口限制来源。8080、9090 和已有代理方案的 18080 不对公网开放。公网 IP 证书使用 `shortlived` profile，需持久保留 `gateway/data/` 并持续运行 Caddy 自动续期。首次签发和跨周期续期应分别验收。
 
 ## 4. 启动并验收
 

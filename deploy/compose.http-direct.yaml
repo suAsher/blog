@@ -1,0 +1,14 @@
+# Overlay for compose.ip-https.yaml when nothing else listens on TCP 80.
+# Copy to gateway/compose.http.yaml. Caddy answers HTTP-01 itself: valid ACME
+# challenge tokens are served, every other HTTP request gets a 404.
+services:
+  gateway:
+    ports:
+      - "0.0.0.0:80:8081"
+    # Docker 29.9+ may copy the host's systemd-resolved stub (127.0.0.53) into
+    # the container, where it is unreachable, so ACME lookups fail and the
+    # certificate silently stops renewing. If `docker compose exec gateway
+    # nslookup acme-v02.api.letsencrypt.org` fails, uncomment and set the host's
+    # upstream resolver (see `resolvectl status` or /run/systemd/resolve/resolv.conf).
+    # dns:
+    #   - 192.0.2.53
