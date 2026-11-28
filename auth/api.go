@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -23,7 +24,38 @@ func (s *authServer) serveContent(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusServiceUnavailable, "文档服务暂时不可用，请稍后重试。")
 		return
 	}
+	if s.ai != nil && strings.HasPrefix(r.URL.Path, "/api/ai/") {
+		s.ai.ServeHTTP(w, r)
+		return
+	}
 	s.api.ServeHTTP(w, r)
+}
+
+// allowPublic bounds anonymous page requests per IP. When the table is full it
+// starts over instead of refusing everyone, keeping memory fixed.
+func (s *authServer) allowPublic(ip string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := s.now()
+	entry, found := s.publicRequests[ip]
+	if !found || !now.Before(entry.until) {
+		if len(s.publicRequests) >= 4096 {
+			for key, value := range s.publicRequests {
+				if !now.Before(value.until) {
+					delete(s.publicRequests, key)
+				}
+			}
+			if len(s.publicRequests) >= 4096 {
+				s.publicRequests = make(map[string]attempt)
+			}
+		}
+		entry = attempt{until: now.Add(time.Minute)}
+	}
+	if entry.count >= 120 {
+		return false
+	}
+	s.publicRequests[ip] = attempt{count: entry.count + 1, until: entry.until}
+	return true
 }
 
 func (s *authServer) allowAPI(ip string) bool {

@@ -32,6 +32,10 @@ npm run preview
 
 `/login/` 是独立登录页，`/manage/` 是写作空间。本地 Astro 开发或预览不提供 `/auth/*`、`/api/*`；只有显式查看示例或本机 API 不存在时会使用示例回退。完整功能需运行私有网络中的文档与会话服务，构建、持久卷及测试见 [服务说明](auth/README.md)。本地 mock 截图不能代替真实服务验收。
 
+## 公开博客与 AI 助手
+
+文档可以单独标记为**公开**（`visibility: public`）。公开文章的发布快照由 Go 服务在 `/blog/` 渲染，并附带 RSS（`/feed.xml`）、sitemap 和 Open Graph 分享卡片，无需登录即可阅读；其余内容仍然私有。可选接入任意 OpenAI 兼容模型服务后，`/ask/` 提供基于已发布内容的语义检索和带出处的问答，编辑器提供 AI 关联推荐。配置、数据边界与隔离保证见[公开博客与 AI 助手](docs/public-and-ai.md)。
+
 ## 功能和数据
 
 [学习与写作工作流](docs/learning-workflow.md)把路线目标、先修知识与独立实践进度、文件夹导入后编排、可编辑写作模板、教学实验配置和批注问题卡连接起来。所有内容继续使用 Markdown、现有发布快照与私有存储，日常使用无需重新部署。
@@ -164,7 +168,7 @@ ssh YOUR_SERVER 'cat /srv/asher-knowledge/secrets/access.json'
 
 会话 Cookie 使用 `Secure`、`HttpOnly`、`SameSite=Lax` 和 `__Host-` 前缀。普通会话在浏览器关闭后结束，服务端最长 12 小时；选择保持登录时最长 7 天。退出会先锁定并清理本机加密离线库和同步协议元数据，再确认服务端令牌撤销；书架 v1 记录和主题保留。认证服务重启或更新后需重新登录；会话令牌不写入 localStorage，也不持久化到数据库。
 
-会话版 Caddy 配置使用 HTTP-01。已有 80 端口反向代理时，搭配 [HTTP 端口叠加配置](deploy/compose.ip-http.yaml)和 [Nginx 验证路径片段](deploy/nginx-acme-location.example)。先备份现有 Nginx 配置，只在 80 端口站点中增加 `/.well-known/acme-challenge/` 路由，并在 `nginx -t` 成功后平滑重载。`BLOG_CHALLENGE_BIND` 必须填写该 Nginx 容器所在 Docker 网络的私有网桥地址，**不得使用 `0.0.0.0` 或公网地址**。网关 HTTP 端口只处理证书验证，其他路径返回 404。
+会话版 Caddy 配置使用 HTTP-01。80 端口空闲时使用 [直连 80 端口叠加配置](deploy/compose.http-direct.yaml)（当前生产方式，含 Docker DNS 问题说明）；已有 80 端口反向代理时，搭配 [HTTP 端口叠加配置](deploy/compose.ip-http.yaml)和 [Nginx 验证路径片段](deploy/nginx-acme-location.example)。先备份现有 Nginx 配置，只在 80 端口站点中增加 `/.well-known/acme-challenge/` 路由，并在 `nginx -t` 成功后平滑重载。`BLOG_CHALLENGE_BIND` 必须填写该 Nginx 容器所在 Docker 网络的私有网桥地址，**不得使用 `0.0.0.0` 或公网地址**。网关 HTTP 端口只处理证书验证，其他路径返回 404。
 
 实际 HTTP-01 网关运行命令：
 
@@ -177,7 +181,7 @@ docker compose --env-file runtime.env -f compose.yaml -f compose.http.yaml -f co
 docker compose --env-file runtime.env -f compose.yaml -f compose.http.yaml -f compose.session.yaml logs --tail=100 gateway auth
 ```
 
-HTTP-01 续期依赖现有 Nginx 的验证路由、Docker 私有网桥地址与 Caddy 持续可用。旧网站升级或网络重建时需保留并复查该路由；不要把整个旧网站改成博客的 HTTP 跳转。公网不开放 `8080` 或 `18080`。独立网关配置与域名宿主机 Caddy 方案不可同时争用 443。
+HTTP-01 续期依赖公网 TCP 80 可达与 Caddy 持续可用；代理方案还依赖现有 Nginx 的验证路由与 Docker 私有网桥地址。宿主机自动升级 Docker 会重启守护进程，升级后应确认网关容器在运行、证书仍在续期。旧网站升级或网络重建时需保留并复查该路由；不要把整个旧网站改成博客的 HTTP 跳转。公网不开放 `8080` 或 `18080`。独立网关配置与域名宿主机 Caddy 方案不可同时争用 443。
 
 ### 兼容方案：域名 + HTTPS + Basic Auth
 
@@ -234,7 +238,7 @@ curl -u asher -I https://knowledge.example.com/
 | 端口 | SSH 隧道访问 | 域名 HTTPS 访问 | 公网 IP HTTPS 访问 |
 | --- | --- | --- | --- |
 | TCP 22（或实际 SSH 端口） | 仅允许自己的来源 IP | 仅允许自己的来源 IP | 仅允许自己的来源 IP |
-| TCP 80 | 不需要开放 | 给宿主机 Caddy 开放 | HTTP-01 需要现有代理可达；TLS-ALPN 不需要 |
+| TCP 80 | 不需要开放 | 给宿主机 Caddy 开放 | HTTP-01 需要开放（直连网关或现有代理） |
 | TCP 443 | 不需要开放 | 给宿主机 Caddy 开放 | 给独立 Caddy 网关开放 |
 | TCP 8080 / 9090 / 18080 | 不开放 | 不开放 | 不开放 |
 

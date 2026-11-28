@@ -14,13 +14,14 @@ import (
 // the surrounding version field in the existing anonymous update payload.
 type contentRequest struct {
 	Content
-	Kind     json.RawMessage `json:"kind"`
-	Maturity json.RawMessage `json:"maturity"`
-	Series   json.RawMessage `json:"series"`
-	Related  json.RawMessage `json:"related"`
+	Kind       json.RawMessage `json:"kind"`
+	Maturity   json.RawMessage `json:"maturity"`
+	Series     json.RawMessage `json:"series"`
+	Related    json.RawMessage `json:"related"`
+	Visibility json.RawMessage `json:"visibility"`
 }
 
-type metadataPresence struct{ kind, maturity, series, related bool }
+type metadataPresence struct{ kind, maturity, series, related, visibility bool }
 
 func (r contentRequest) content() (Content, metadataPresence, error) {
 	c := r.Content
@@ -29,7 +30,7 @@ func (r contentRequest) content() (Content, metadataPresence, error) {
 		target any
 	}{
 		{r.Kind, &c.Kind}, {r.Maturity, &c.Maturity},
-		{r.Series, &c.Series}, {r.Related, &c.Related},
+		{r.Series, &c.Series}, {r.Related, &c.Related}, {r.Visibility, &c.Visibility},
 	}
 	for _, field := range fields {
 		if len(field.raw) == 0 {
@@ -39,7 +40,7 @@ func (r contentRequest) content() (Content, metadataPresence, error) {
 			return Content{}, metadataPresence{}, bad(400, "文档扩展属性格式无效，清空时请使用空字符串或空列表。")
 		}
 	}
-	return c, metadataPresence{len(r.Kind) > 0, len(r.Maturity) > 0, len(r.Series) > 0, len(r.Related) > 0}, nil
+	return c, metadataPresence{len(r.Kind) > 0, len(r.Maturity) > 0, len(r.Series) > 0, len(r.Related) > 0, len(r.Visibility) > 0}, nil
 }
 
 func preserveMetadata(c, previous Content, present metadataPresence) Content {
@@ -55,6 +56,9 @@ func preserveMetadata(c, previous Content, present metadataPresence) Content {
 	if !present.related {
 		c.Related = append([]string{}, previous.Related...)
 	}
+	if !present.visibility {
+		c.Visibility = previous.Visibility
+	}
 	return c
 }
 
@@ -69,6 +73,13 @@ func normalizeMetadata(c Content) (Content, error) {
 	c.Maturity = strings.TrimSpace(c.Maturity)
 	if c.Maturity != "" && c.Maturity != "growing" && c.Maturity != "evergreen" {
 		return c, bad(400, "成长状态无效。")
+	}
+	c.Visibility = strings.TrimSpace(c.Visibility)
+	if c.Visibility == "private" {
+		c.Visibility = ""
+	}
+	if c.Visibility != "" && c.Visibility != "public" {
+		return c, bad(400, "公开范围应为 private 或 public。")
 	}
 	c.Series = strings.TrimSpace(c.Series)
 	if utf8.RuneCountInString(c.Series) > 100 || strings.IndexFunc(c.Series, unicode.IsControl) >= 0 {

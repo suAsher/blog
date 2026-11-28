@@ -324,7 +324,7 @@ func summary(d *record, c Content) Summary {
 		CreatedAt: d.CreatedAt, UpdatedAt: d.UpdatedAt, PublishedAt: d.PublishedAt,
 		HasUnpublishedChanges: d.Published != nil && (!sameContent(d.Working, *d.Published) || !sameAliases(d.Aliases, publishedAliases(d))),
 		Kind:                  kind, Maturity: c.Maturity, Series: c.Series,
-		Related: append([]string{}, c.Related...),
+		Related: append([]string{}, c.Related...), Visibility: c.Visibility,
 	}
 }
 
@@ -350,7 +350,7 @@ func (s *Store) detail(d *record, view string) (Detail, error) {
 }
 
 func (s *Store) Update(id string, c Content, version int) (Detail, error) {
-	return s.update(id, c, version, metadataPresence{true, true, true, true})
+	return s.update(id, c, version, metadataPresence{true, true, true, true, true})
 }
 
 func (s *Store) update(id string, c Content, version int, present metadataPresence) (Detail, error) {

@@ -15,6 +15,7 @@ export const textFields = {
 export const selectFields = {
   kind: element<HTMLSelectElement>("document-kind"),
   maturity: element<HTMLSelectElement>("document-maturity"),
+  visibility: element<HTMLSelectElement>("document-visibility"),
 };
 
 export const fields = { ...textFields, ...selectFields };

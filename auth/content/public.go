@@ -1,0 +1,176 @@
+package content
+
+import (
+	"os"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+)
+
+// Public publishing exposes only the published snapshot of documents whose
+// snapshot carries visibility "public". Working drafts, private documents and
+// their titles never reach anonymous readers: links to anything that is not
+// itself public render as plain text, and only images referenced by public
+// snapshots are served.
+
+const maxPublicDocuments = 2000
+
+// PublicSummary is the anonymous view of a public document.
+type PublicSummary struct {
+	ID             string
+	Title          string
+	Description    string
+	Date           string
+	Tags           []string
+	Cover          string
+	Kind           string
+	Series         string
+	ReadingMinutes int
+	PublishedAt    string
+	UpdatedAt      string
+}
+
+// PublicArticle carries rendered HTML using public URLs only.
+type PublicArticle struct {
+	PublicSummary
+	HTML     string
+	Headings []Heading
+}
+
+// PublicIndex is a point-in-time listing of public documents and the image
+// assets they are allowed to expose.
+type PublicIndex struct {
+	Documents []PublicSummary
+	Assets    map[string]bool
+	Built     time.Time
+}
+
+var assetReference = regexp.MustCompile(`/api/assets/([a-f0-9]{64}\.(?:png|jpe?g|gif|webp))`)
+
+func isPublic(c *Content) bool { return c != nil && c.Visibility == "public" }
+
+func publicSummary(d *record) PublicSummary {
+	c := d.Published
+	kind := c.Kind
+	if kind == "" {
+		kind = "article"
+	}
+	return PublicSummary{
+		ID: d.ID, Title: c.Title, Description: c.Description, Date: c.Date,
+		Tags: append([]string{}, c.Tags...), Cover: publicURL(c.Cover), Kind: kind, Series: c.Series,
+		ReadingMinutes: readingMinutes(c.Source), PublishedAt: d.PublishedAt, UpdatedAt: d.UpdatedAt,
+	}
+}
+
+// publicURL maps an uploaded asset URL to its public path. Static /images/
+// paths belong to the private site shell and are dropped.
+func publicURL(value string) string {
+	if assetURL.MatchString(value) {
+		return "/blog/assets/" + strings.TrimPrefix(value, "/api/assets/")
+	}
+	return ""
+}
+
+// BuildPublicIndex scans published records once. Callers cache the result.
+func (s *Store) BuildPublicIndex() (PublicIndex, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	index := PublicIndex{Documents: []PublicSummary{}, Assets: map[string]bool{}, Built: time.Now()}
+	entries, err := os.ReadDir(s.root + "/documents")
+	if err != nil {
+		return index, bad(500, "文档列表暂时无法读取。")
+	}
+	for _, entry := range entries {
+		id := strings.TrimSuffix(entry.Name(), ".json")
+		if !strings.HasSuffix(entry.Name(), ".json") || !documentID.MatchString(id) {
+			continue
+		}
+		record, err := s.searchRecordLocked(id, true, false)
+		if err != nil || record.status != "published" || record.published == nil || record.published.summary.Visibility != "public" {
+			continue
+		}
+		d, err := s.loadLocked(id)
+		if err != nil || d.Status != "published" || !isPublic(d.Published) {
+			continue
+		}
+		index.Documents = append(index.Documents, publicSummary(d))
+		references := []string{d.Published.Source, d.Published.Cover}
+		for _, value := range publishedAliases(d) {
+			references = append(references, value)
+		}
+		for _, text := range references {
+			for _, match := range assetReference.FindAllStringSubmatch(text, -1) {
+				index.Assets[strings.Replace(match[1], ".jpeg", ".jpg", 1)] = true
+			}
+		}
+		if len(index.Documents) >= maxPublicDocuments {
+			break
+		}
+	}
+	sort.SliceStable(index.Documents, func(i, j int) bool {
+		a, b := index.Documents[i], index.Documents[j]
+		if a.Date != b.Date {
+			return a.Date > b.Date
+		}
+		if a.PublishedAt != b.PublishedAt {
+			return a.PublishedAt > b.PublishedAt
+		}
+		return a.ID < b.ID
+	})
+	return index, nil
+}
+
+var articleLink = regexp.MustCompile(`href="/articles/([a-f0-9]{32})/"`)
+
+// PublicArticle renders one public snapshot. Wiki links resolve only to other
+// public documents; everything else becomes plain text.
+func (s *Store) PublicArticle(id string, public map[string]bool) (PublicArticle, error) {
+	if !documentID.MatchString(id) {
+		return PublicArticle{}, bad(404, "文章不存在。")
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	d, err := s.loadLocked(id)
+	if err != nil || d.Status != "published" || !isPublic(d.Published) {
+		return PublicArticle{}, bad(404, "文章不存在。")
+	}
+	var resolver wikiResolver
+	if strings.Contains(d.Published.Source, "[[") {
+		inner := s.wikiResolverLocked("published")
+		resolver = func(target string) wikiResolution {
+			resolution := inner(target)
+			if resolution.ID != "" && public[resolution.ID] {
+				return resolution
+			}
+			return wikiResolution{Reason: "plain"}
+		}
+	} else {
+		resolver = func(string) wikiResolution { return wikiResolution{Reason: "plain"} }
+	}
+	rendered, err := renderMarkdownResolved(d.Published.Source, publishedAliases(d), resolver)
+	if err != nil {
+		return PublicArticle{}, err
+	}
+	html := strings.ReplaceAll(rendered.HTML, `"/api/assets/`, `"/blog/assets/`)
+	html = articleLink.ReplaceAllStringFunc(html, func(match string) string {
+		target := articleLink.FindStringSubmatch(match)[1]
+		if public[target] {
+			return `href="/blog/` + target + `/"`
+		}
+		return `href="/blog/"`
+	})
+	return PublicArticle{PublicSummary: publicSummary(d), HTML: html, Headings: rendered.Headings}, nil
+}
+
+// OpenPublicAsset opens an image only if a public snapshot references it.
+func (s *Store) OpenPublicAsset(name string, allowed map[string]bool) (*os.File, string, error) {
+	if !assetName.MatchString(name) || !allowed[name] {
+		return nil, "", bad(404, "图片不存在。")
+	}
+	file, err := openAsset(s.root, name)
+	if err != nil {
+		return nil, "", bad(404, "图片不存在。")
+	}
+	return file, imageMIMEs[name[strings.LastIndexByte(name, '.')+1:]], nil
+}

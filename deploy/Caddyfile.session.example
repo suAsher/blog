@@ -1,5 +1,6 @@
 # IP HTTPS with a custom login page and server-side opaque sessions.
-# This deployed example retains HTTP-01 validation through the existing proxy.
+# Certificates use HTTP-01 on the gateway's port 8081, published either directly
+# on TCP 80 (compose.http-direct.yaml) or behind an existing proxy (compose.ip-http.yaml).
 {
 	admin off
 	persist_config off
@@ -32,6 +33,15 @@ https://{$BLOG_IP} {
 	handle @login {
 		header Cache-Control no-store
 		reverse_proxy blog:8080 {
+			header_up -Authorization
+		}
+	}
+	# Public blog: anonymous, server-rendered by the Go service. It only ever
+	# serves published snapshots marked `visibility: public` and the images
+	# they reference; set PUBLIC_SITE=off on the auth service to disable it.
+	@public path /blog /blog/* /feed.xml /sitemap.xml /robots.txt
+	handle @public {
+		reverse_proxy auth:9090 {
 			header_up -Authorization
 		}
 	}
