@@ -19,6 +19,9 @@ type Content struct {
 	Maturity    string   `json:"maturity,omitempty" yaml:"maturity,omitempty"`
 	Series      string   `json:"series,omitempty" yaml:"series,omitempty"`
 	Related     []string `json:"related,omitempty" yaml:"related,omitempty"`
+	// Visibility applies to the published snapshot only: "" is private, "public"
+	// exposes that snapshot anonymously on /blog/, RSS and the sitemap.
+	Visibility string `json:"visibility,omitempty" yaml:"visibility,omitempty"`
 }
 
 type Summary struct {
@@ -42,6 +45,7 @@ type Summary struct {
 	Maturity              string   `json:"maturity"`
 	Series                string   `json:"series"`
 	Related               []string `json:"related"`
+	Visibility            string   `json:"visibility"`
 }
 type Heading struct {
 	Depth int    `json:"depth"`

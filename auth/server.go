@@ -1,6 +1,7 @@
 package main
 
 import (
+	"asher.space/auth/public"
 	"encoding/json"
 	"io"
 	"mime"
@@ -20,11 +21,16 @@ type authServer struct {
 	now         func() time.Time
 	api         http.Handler
 	apiRequests map[string]attempt
+	// Anonymous public pages use their own limiter so crawler traffic can never
+	// exhaust the owner's API budget.
+	public         http.Handler
+	ai             http.Handler
+	publicRequests map[string]attempt
 }
 
 func newAuthServer(c credentials) *authServer {
 	return &authServer{credentials: c, sessions: make(map[[32]byte]time.Time),
-		attempts: make(map[string]attempt), apiRequests: make(map[string]attempt), hashSlots: make(chan struct{}, 4), now: time.Now}
+		attempts: make(map[string]attempt), apiRequests: make(map[string]attempt), publicRequests: make(map[string]attempt), hashSlots: make(chan struct{}, 4), now: time.Now}
 }
 
 func respond(w http.ResponseWriter, status int, value any) {
@@ -38,6 +44,15 @@ func fail(w http.ResponseWriter, status int, message string) {
 }
 
 func (s *authServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if s.public != nil && public.Matches(r.URL.Path) {
+		if !s.allowPublic(clientIP(r)) {
+			w.Header().Set("Retry-After", "60")
+			http.Error(w, "请求较多，请稍后再试。", http.StatusTooManyRequests)
+			return
+		}
+		s.public.ServeHTTP(w, r)
+		return
+	}
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if strings.HasPrefix(r.URL.Path, "/api/") {

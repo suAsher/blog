@@ -1,0 +1,45 @@
+---
+import Layout from '../layouts/Layout.astro';
+import '../styles/ask.css';
+---
+<Layout title="问问知识库" active="ask" description="用自己的话提问，从已发布的笔记里找到答案和出处。">
+  <div class="shell ask-page">
+    <header class="ask-hero">
+      <span class="eyebrow">ASK YOUR NOTES / 知识库问答</span>
+      <h1>换一种问法，<br />找回<span>写过的东西。</span></h1>
+      <p>语义检索按意思而不是关键词匹配；问答只依据已发布的内容作答，并标出每一句的出处。</p>
+    </header>
+
+    <section class="ask-panel" aria-label="提问">
+      <div class="ask-modes" role="radiogroup" aria-label="模式">
+        <label><input type="radio" name="ask-mode" value="ask" checked /> 提问</label>
+        <label><input type="radio" name="ask-mode" value="search" /> 语义检索</label>
+      </div>
+      <form id="ask-form" class="ask-form">
+        <label class="sr-only" for="ask-input">问题或检索内容</label>
+        <textarea id="ask-input" rows="2" maxlength="500" required placeholder="例如：我之前是怎么排查 TCP 连接超时的？"></textarea>
+        <button id="ask-submit" class="button button-primary" type="submit">提问</button>
+      </form>
+      <p id="ask-status" class="ask-status" role="status">正在读取 AI 状态…</p>
+    </section>
+
+    <section id="ask-answer" class="ask-answer" aria-live="polite" hidden>
+      <h2>回答</h2>
+      <div id="ask-answer-body" class="ask-answer-body"></div>
+      <p class="ask-fine-print">回答由模型根据下列段落生成，请以原文为准。</p>
+    </section>
+
+    <section id="ask-results" class="ask-results" aria-live="polite" hidden>
+      <h2 id="ask-results-title">相关段落</h2>
+      <ol id="ask-hits" class="ask-hits"></ol>
+    </section>
+
+    <footer class="ask-index">
+      <span id="ask-index-status"></span>
+      <button id="ask-reindex" class="button" type="button" hidden>立即更新索引</button>
+    </footer>
+  </div>
+  <script>
+    import '../scripts/ask';
+  </script>
+</Layout>

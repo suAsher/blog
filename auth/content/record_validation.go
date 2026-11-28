@@ -72,6 +72,9 @@ func validateStoredRecord(d *record) error {
 		if c.Maturity != "" && c.Maturity != "growing" && c.Maturity != "evergreen" {
 			return bad(400, "文档成长状态无效。")
 		}
+		if c.Visibility != "" && c.Visibility != "public" {
+			return bad(400, "文档公开范围无效。")
+		}
 		if _, err := time.Parse("2006-01-02", c.Date); err != nil {
 			return bad(400, "文档日期格式无效。")
 		}

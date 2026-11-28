@@ -64,6 +64,7 @@ func parseImported(name string, data []byte) (Content, error) {
 			Maturity    yaml.Node `yaml:"maturity"`
 			Series      yaml.Node `yaml:"series"`
 			Related     yaml.Node `yaml:"related"`
+			Visibility  yaml.Node `yaml:"visibility"`
 		}
 		if yaml.Unmarshal([]byte(metadata), &front) != nil {
 			return Content{}, bad(400, "Markdown 元数据格式无效。")
@@ -75,6 +76,7 @@ func parseImported(name string, data []byte) (Content, error) {
 		}{
 			{front.Kind, &content.Kind}, {front.Maturity, &content.Maturity},
 			{front.Series, &content.Series}, {front.Related, &content.Related},
+			{front.Visibility, &content.Visibility},
 		} {
 			if field.node.Kind == 0 {
 				continue

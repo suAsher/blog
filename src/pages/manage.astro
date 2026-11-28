@@ -49,6 +49,16 @@ import { writingTemplateOptions } from '../lib/writing-templates';
                   </select>
                 </div>
                 <div class="metadata-field">
+                  <div class="metadata-field-label">
+                    <label for="document-visibility">公开范围</label>
+                    <span id="document-visibility-hint">重新发布后生效</span>
+                  </div>
+                  <select id="document-visibility" aria-label="公开范围" aria-describedby="document-visibility-hint">
+                    <option value="">仅自己（私有）</option>
+                    <option value="public">公开到 /blog/ 与 RSS</option>
+                  </select>
+                </div>
+                <div class="metadata-field">
                   <label for="document-maturity">成长状态</label>
                   <select id="document-maturity" aria-label="成长状态">
                     <option value="">未设置</option>
@@ -70,6 +80,11 @@ import { writingTemplateOptions } from '../lib/writing-templates';
                   <div class="metadata-field-label"><label for="document-related-search">相关文档</label><span>按标题选择</span></div>
                   <div class="related-picker"><input id="document-related-search" type="search" placeholder="搜索标题…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="related-suggestions" aria-label="搜索相关文档" /><div id="related-suggestions" class="connection-suggestions" role="listbox" aria-label="相关文档建议" hidden></div></div>
                   <div id="related-chips" class="related-chips" aria-live="polite"></div>
+                  <div class="ai-related">
+                    <button id="ai-related-suggest" class="button ai-related-button" type="button">AI 推荐关联</button>
+                    <span id="ai-related-status" class="ai-related-status" role="status"></span>
+                    <ul id="ai-related-list" class="ai-related-list" hidden></ul>
+                  </div>
                 </div>
                 <label class="cover-field">封面 <span>可选</span><div><input id="document-cover" type="text" placeholder="上传图片，或填写站内图片路径" maxlength="2048" /><button type="button" id="upload-cover" aria-label="上传封面图片">上传</button></div></label>
               </div>

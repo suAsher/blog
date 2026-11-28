@@ -19,6 +19,7 @@ import { enhanceContent } from "../content-blocks";
 import { fields, relatedFields, setEditorFieldsLocked } from "./fields";
 import { setupInsertionMenu, setupWikiLinkCompletion } from "./link-completion";
 import { RelatedDocumentSelector } from "./related-selector";
+import { setupAiRelated } from "./ai-related";
 import { ExplorerBlockDialog } from "./block-config";
 import "../../styles/content-blocks.css";
 
@@ -150,6 +151,11 @@ export class DocumentEditor {
       () => this.changed(),
       () => this.current?.id || "",
     );
+    setupAiRelated(
+      this.relatedSelector,
+      () => this.current?.id || "",
+      () => `${fields.title.value}\n${fields.description.value}\n${fields.source.value}`,
+    );
     this.setupImageTransfers();
     input<HTMLButtonElement>("focus-writing").addEventListener("click", () =>
       this.focusWriting(),
@@ -204,6 +210,7 @@ export class DocumentEditor {
       source: fields.source.value,
       kind: fields.kind.value as "article" | "note",
       maturity: fields.maturity.value as "" | "growing" | "evergreen",
+      visibility: fields.visibility.value === "public" ? "public" : "",
       series: fields.series.value.trim(),
       related: this.relatedSelector.values,
     };
@@ -225,6 +232,7 @@ export class DocumentEditor {
     fields.cover.value = doc.cover || "";
     fields.kind.value = doc.kind || "article";
     fields.maturity.value = doc.maturity || "";
+    fields.visibility.value = doc.visibility === "public" ? "public" : "";
     fields.series.value = doc.series || "";
     this.closeWikiCompletion();
     void this.relatedSelector.setValues(doc.related || []);
@@ -467,6 +475,8 @@ export class DocumentEditor {
         saved.content.maturity === "evergreen"
       )
         fields.maturity.value = saved.content.maturity;
+      if (saved.content.visibility === "" || saved.content.visibility === "public")
+        fields.visibility.value = saved.content.visibility;
       fields.tags.value = saved.content.tags
         .filter((tag: unknown) => typeof tag === "string")
         .join("，");
@@ -516,6 +526,7 @@ export class DocumentEditor {
         : content.maturity === "evergreen"
           ? "常青"
           : "",
+      content.visibility === "public" ? "公开" : "",
       content.series,
       ...content.tags.slice(0, 2).map((tag) => `#${tag}`),
     ].filter(Boolean);
@@ -721,6 +732,7 @@ export class DocumentEditor {
       "cover",
       "kind",
       "maturity",
+      "visibility",
       "series",
       "related",
     ]

@@ -1,10 +1,14 @@
 package main
 
 import (
+	"asher.space/auth/ai"
 	"asher.space/auth/content"
+	"asher.space/auth/public"
+	"context"
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"time"
 )
 
@@ -31,6 +35,24 @@ func main() {
 	}
 	handler := newAuthServer(c)
 	handler.api = content.NewHandler(store)
+	aiConfig, aiEnabled, err := ai.ConfigFromEnv()
+	if err != nil {
+		log.Fatalf("AI configuration is invalid: %v", err)
+	}
+	if aiEnabled {
+		engine := ai.NewEngine(aiConfig, store, filepath.Join(dataRoot, "ai"))
+		go engine.Run(context.Background())
+		handler.ai = ai.NewHandler(engine)
+		log.Print("AI features enabled for published content")
+	} else {
+		handler.ai = ai.Disabled()
+	}
+	if os.Getenv("PUBLIC_SITE") != "off" {
+		handler.public = public.New(store, public.Site{
+			Origin: c.origin, Title: os.Getenv("PUBLIC_SITE_TITLE"),
+			Description: os.Getenv("PUBLIC_SITE_DESCRIPTION"), Author: os.Getenv("PUBLIC_SITE_AUTHOR"),
+		})
+	}
 	server := &http.Server{Addr: address, Handler: handler, ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout: 180 * time.Second, WriteTimeout: 180 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	log.Print("private document and session service ready")

@@ -416,3 +416,49 @@
 .editor-readonly .source-pane textarea {
   opacity: 0.7;
 }
+
+/* AI related-document suggestions (hidden unless the AI service is enabled). */
+.ai-related {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-2);
+}
+.ai-related[hidden] {
+  display: none;
+}
+.ai-related-button {
+  font-size: var(--text-sm);
+  padding: 4px 12px;
+}
+.ai-related-status {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.ai-related-list {
+  flex-basis: 100%;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.ai-related-add {
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  padding: 3px 12px;
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.ai-related-add:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.ai-related-add small {
+  color: var(--faint);
+}

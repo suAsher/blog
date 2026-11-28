@@ -64,6 +64,8 @@ docker compose --env-file runtime.env -f compose.yaml -f compose.http.yaml -f co
 | `AUTH_CONFIG` | `/run/auth/config.json`，受保护的密码验证器 |
 | `AUTH_LISTEN` | `:9090`，仅 Docker 私有网络，不发布宿主机端口 |
 | `AUTH_DATA_DIR` | `/data/content`，文档和图片持久卷 |
+| `PUBLIC_SITE_TITLE` / `_DESCRIPTION` / `_AUTHOR` | 公开站点标题、导语与作者；`PUBLIC_SITE=off` 关闭公开站点 |
+| `AI_BASE_URL`、`AI_EMBED_MODEL`、`AI_CHAT_MODEL`、`AI_API_KEY_FILE`、`AI_MAX_CHUNKS` | 可选的 OpenAI 兼容模型服务，见 [公开博客与 AI 助手](../docs/public-and-ai.md) |
 | `CONTENT_TIMEZONE` | `Asia/Shanghai`，今日面板日界线；使用有效 IANA 名称，例如 `UTC`，无效配置启动失败 |
 | HTTP 超时 | 请求头 5 秒；正文读写 180 秒；空闲连接 30 秒 |
 | 内容 API 限速 | 每来源 IP 每分钟最多 600 次，保护搜索、预览及写入 |
@@ -146,6 +148,9 @@ Markdown 使用 Goldmark/GFM 渲染，不启用不安全原始 HTML，也不由�
 | `GET/POST /api/reading-state` | 私有收藏/阅读/进度/复习的按字段 CAS 同步与幂等批次 |
 | `GET /api/reviews?limit=20` | 已到期复习计划；limit 为 1–100，不返回正文 |
 | `GET /api/offline-revisions?ids=<32hex>,...` | 1–20 个离线副本的已发布可用性与版本；不返回标题或正文 |
+| `GET /api/ai/status`、`POST /api/ai/reindex` | AI 索引状态与手动更新；未配置时 `enabled:false` |
+| `POST /api/ai/search`、`/api/ai/ask`、`/api/ai/related` | 已发布内容的语义检索、带出处问答、关联推荐；最多 2 个并发 |
+| `GET /blog/`、`/blog/{id}/`、`/feed.xml`、`/sitemap.xml`、`/robots.txt` | **匿名**公开站点，仅含 `visibility: public` 的发布快照；独立每 IP 每分钟 120 次限流 |
 | `POST /api/preview` | 与正式阅读一致的安全 Markdown 预览 |
 | `POST /api/import`、`POST /api/assets` | 文档/目录导入与单独图片上传 |
 | `GET /api/assets/{hash}.{ext}` | 登录后的私有图片读取 |
@@ -153,7 +158,7 @@ Markdown 使用 Goldmark/GFM 渲染，不启用不安全原始 HTML，也不由�
 
 内容 JSON 使用 `{ok:true,data:...}` 包装，失败为 `{ok:false,message,code?}`。创建文档返回 201，版本冲突 409，容量不足 507。内容发布与导入行为见 [文档指南](../docs/content-guide.md)，部署边界见 [部署指南](../docs/deployment.md)。
 
-Caddy 只精确公开 `/login`、`/login/`、两个登录资源和 favicon；其他页面经 `forward_auth`。`/api/*` 送到本服务，由 Go 对每个请求再次鉴权。真实文章 `/articles/{32hex}/` 在鉴权后重写到阅读外壳 `/reader/`。不可公开整个登录资源目录或绕过 API 内部权限检查。
+Caddy 只精确公开 `/login`、`/login/`、两个登录资源、favicon 以及由 Go 渲染的公开站点路径（`/blog/*`、`/feed.xml`、`/sitemap.xml`、`/robots.txt`）；其他页面经 `forward_auth`。`/api/*` 送到本服务，由 Go 对每个请求再次鉴权。真实文章 `/articles/{32hex}/` 在鉴权后重写到阅读外壳 `/reader/`。不可公开整个登录资源目录或绕过 API 内部权限检查。
 
 ## 更新、轮换与回滚
 

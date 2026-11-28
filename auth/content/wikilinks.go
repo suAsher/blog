@@ -92,6 +92,9 @@ func (r *wikiRenderer) render(w util.BufWriter, _ []byte, node ast.Node, enterin
 	case resolution.Reason == "missing":
 		href := html.EscapeString("/manage/?new=1&title=" + url.QueryEscape(n.Target))
 		output = `<a class="wiki-link wiki-link--missing" href="` + href + `" data-wiki-target="` + target + `" title="待创建文档">` + label + `<span aria-hidden="true"> ↗</span></a>`
+	case resolution.Reason == "plain":
+		// Public pages never reveal private titles, drafts or the author workspace.
+		output = `<span class="wiki-link wiki-link--plain">` + label + `</span>`
 	case resolution.Reason == "ambiguous":
 		output = `<span class="wiki-link wiki-link--ambiguous" data-wiki-target="` + target + `" title="存在同名文档，请在编辑器选择稳定文档 ID">` + label + `（同名待选择）</span>`
 	default:

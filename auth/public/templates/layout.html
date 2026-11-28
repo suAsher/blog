@@ -1,0 +1,52 @@
+{{define "head"}}<!doctype html>
+<html lang="{{.Site.Language}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+{{if .Description}}<meta name="description" content="{{.Description}}">{{end}}
+{{if .Canonical}}<link rel="canonical" href="{{abs .Canonical}}">
+<meta property="og:url" content="{{abs .Canonical}}">{{end}}
+<meta property="og:site_name" content="{{.Site.Title}}">
+<meta property="og:title" content="{{if .Article}}{{.Article.Title}}{{else}}{{.Title}}{{end}}">
+{{if .Description}}<meta property="og:description" content="{{.Description}}">{{end}}
+<meta property="og:type" content="{{if .Type}}{{.Type}}{{else}}website{{end}}">
+<meta property="og:locale" content="zh_CN">
+{{if .Image}}<meta property="og:image" content="{{abs .Image}}">
+<meta name="twitter:card" content="summary_large_image">{{else}}<meta name="twitter:card" content="summary">{{end}}
+{{if .Published}}<meta property="article:published_time" content="{{.Published}}">{{end}}
+{{if .Modified}}<meta property="article:modified_time" content="{{.Modified}}">{{end}}
+{{if .Site.Author}}<meta name="author" content="{{.Site.Author}}">{{end}}
+<link rel="alternate" type="application/rss+xml" title="{{.Site.Title}}" href="{{abs "/feed.xml"}}">
+<link rel="stylesheet" href="/blog/style.css">
+<meta name="color-scheme" content="light dark">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/blog/">{{.Site.Title}}</a>
+    <nav aria-label="站点">
+      <a href="/blog/">文章</a>
+      <a href="/feed.xml">RSS</a>
+    </nav>
+  </div>
+</header>
+<main id="main">{{end}}
+
+{{define "foot"}}</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>{{if .Site.Author}}© {{.Site.Author}} · {{end}}<a href="/feed.xml">订阅 RSS</a></p>
+  </div>
+</footer>
+</body>
+</html>{{end}}
+
+{{define "notfound"}}{{template "head" .}}
+<section class="wrap empty">
+  <h1>页面不存在</h1>
+  <p>这篇文章可能尚未公开，或已经撤回。</p>
+  <p><a class="button" href="/blog/">返回文章列表</a></p>
+</section>
+{{template "foot" .}}{{end}}

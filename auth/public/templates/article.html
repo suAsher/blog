@@ -1,0 +1,18 @@
+{{define "article"}}{{template "head" .}}
+{{with .Article}}
+<article class="wrap article">
+  <header class="article-header">
+    <p class="meta"><time datetime="{{.Date}}">{{.Date}}</time> · 约 {{.ReadingMinutes}} 分钟{{if .Series}} · 系列「{{.Series}}」{{end}}</p>
+    <h1>{{.Title}}</h1>
+    {{if .Description}}<p class="lede">{{.Description}}</p>{{end}}
+    {{if .Tags}}<ul class="tags">{{range .Tags}}<li><a class="tag" href="{{tagURL .}}">{{.}}</a></li>{{end}}</ul>{{end}}
+  </header>
+  {{if .Cover}}<img class="cover" src="{{.Cover}}" alt="">{{end}}
+  <div class="prose">{{safe .HTML}}</div>
+  <footer class="article-footer">
+    <a href="/blog/">← 全部文章</a>
+    <a href="/feed.xml">订阅更新</a>
+  </footer>
+</article>
+{{end}}
+{{template "foot" .}}{{end}}

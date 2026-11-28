@@ -2,6 +2,8 @@
 export interface SearchArticle {
   kind?: "article" | "note";
   maturity?: "" | "growing" | "evergreen";
+  /** "public" exposes the published snapshot on /blog/; empty means private. */
+  visibility?: "" | "public";
   series?: string;
   related?: string[];
   id: string;

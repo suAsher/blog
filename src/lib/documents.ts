@@ -11,6 +11,7 @@ export interface DocumentContent {
   source: string;
   kind?: "article" | "note";
   maturity?: "" | "growing" | "evergreen";
+  visibility?: "" | "public";
   series?: string;
   related?: string[];
 }

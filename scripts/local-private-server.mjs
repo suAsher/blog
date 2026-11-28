@@ -116,6 +116,8 @@ export async function startPrivateServer(options = {}) {
     server = createHTTPS({ key: await readFile(join(temporary, 'key.pem')), cert: await readFile(join(temporary, 'cert.pem')) }, (req, res) => {
       const path = new URL(req.url, origin).pathname;
       if (path.startsWith('/auth/') || path.startsWith('/api/')) return upstream(req, res, authPort);
+      // Mirrors the Caddy @public route: anonymous, rendered by the Go service.
+      if (path === '/blog' || path.startsWith('/blog/') || ['/feed.xml', '/sitemap.xml', '/robots.txt'].includes(path)) return upstream(req, res, authPort);
       if (['/login', '/login/', '/login-assets/login.css', '/login-assets/login.js', '/favicon.svg'].includes(path)) return upstream(req, res, previewPort);
       const verify = requestHTTP({ host: '127.0.0.1', port: authPort, path: '/auth/verify', headers: { cookie: req.headers.cookie ?? '', 'x-forwarded-uri': req.url } }, response => {
         response.resume();

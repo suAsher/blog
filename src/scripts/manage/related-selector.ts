@@ -161,6 +161,23 @@ export class RelatedDocumentSelector {
     });
   }
 
+  /** Adds a suggested document unless it is already selected. */
+  include(target: { id: string; title: string }): boolean {
+    if (
+      this.locked ||
+      this.selectedIds.includes(target.id) ||
+      target.id === this.currentId() ||
+      this.selectedIds.length >= 32
+    )
+      return false;
+    this.add({ id: target.id, title: target.title, status: "published" });
+    return true;
+  }
+
+  get isLocked(): boolean {
+    return this.locked;
+  }
+
   private add(target: LinkTarget): void {
     this.selected = [...this.selected, target];
     this.selectedIds = [...this.selectedIds, target.id];

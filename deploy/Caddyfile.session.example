@@ -35,6 +35,15 @@ https://{$BLOG_IP} {
 			header_up -Authorization
 		}
 	}
+	# Public blog: anonymous, server-rendered by the Go service. It only ever
+	# serves published snapshots marked `visibility: public` and the images
+	# they reference; set PUBLIC_SITE=off on the auth service to disable it.
+	@public path /blog /blog/* /feed.xml /sitemap.xml /robots.txt
+	handle @public {
+		reverse_proxy auth:9090 {
+			header_up -Authorization
+		}
+	}
 	handle /auth/* {
 		reverse_proxy auth:9090 {
 			header_up -Authorization
