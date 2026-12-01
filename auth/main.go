@@ -34,6 +34,13 @@ func main() {
 		log.Fatal("document storage is unavailable; service refused to start")
 	}
 	handler := newAuthServer(c)
+	// Accounts live beside the content so the same backups cover them. On first
+	// start the legacy single-account verifier becomes the first administrator.
+	users, err := openUserStore(filepath.Join(dataRoot, "accounts", "users.json"), c)
+	if err != nil {
+		log.Fatalf("account storage is unavailable: %v", err)
+	}
+	handler.users = users
 	handler.api = content.NewHandler(store)
 	aiConfig, aiEnabled, err := ai.ConfigFromEnv()
 	if err != nil {

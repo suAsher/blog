@@ -146,6 +146,7 @@ test.describe("knowledge links", () => {
         : route.continue(),
     );
     await page.goto(`/manage/?id=${document.id}`);
+    await page.locator(".metadata-details").evaluate((details) => { (details as HTMLDetailsElement).open = true; });
     await page.getByLabel("文档摘要", { exact: true }).fill("只修改摘要，不应改变关系。");
     await expect(page.locator("#save-status")).toContainText("已保存");
     expect((await content.get(document.id)).related).toEqual([related.id]);

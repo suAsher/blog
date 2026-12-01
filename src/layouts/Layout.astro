@@ -9,6 +9,7 @@ import '../styles/graph.css';
 interface Props { title?: string; description?: string; active?: string; article?: boolean }
 const { title, description = '一个安静的角落，用来探索技术、连接知识，也留住思考。', active = '', article = false } = Astro.props;
 const includeExamples = exampleContentEnabled(process.env.BLOG_INCLUDE_EXAMPLES);
+const moreActive = ['library', 'graph', 'learn', 'workspaces', 'lab', 'about'].includes(active ?? '');
 ---
 <!doctype html>
 <html lang="zh-CN" data-theme="dark" data-examples={includeExamples ? 'on' : 'off'}>
@@ -56,24 +57,30 @@ const includeExamples = exampleContentEnabled(process.env.BLOG_INCLUDE_EXAMPLES)
       <div class="header-inner">
         <a class="brand" href="/" aria-label="asher · 知识空间首页"><span class="brand-symbol" aria-hidden="true" data-glyph="a"><span data-glyph="✳"></span></span><span>asher <i>·</i> <span class="brand-zh">知识空间</span></span></a>
         <nav aria-label="主导航">
-          <a href="/" aria-current={active === 'home' ? 'page' : undefined}>探索</a>
+          <a href="/" data-requires="editor" aria-current={active === 'home' ? 'page' : undefined}>探索</a>
+          <a href="/manage/" data-requires="editor" aria-current={active === 'manage' ? 'page' : undefined}>写作</a>
           <a href="/articles/" aria-current={active === 'articles' ? 'page' : undefined}>文章</a>
-          <a href="/learn/" aria-current={active === 'learn' ? 'page' : undefined}>路线</a>
-          <a href="/workspaces/" aria-current={active === 'workspaces' ? 'page' : undefined}>专题</a>
-          <a href="/graph/" aria-current={active === 'graph' ? 'page' : undefined}>图谱</a>
           <a href="/ask/" aria-current={active === 'ask' ? 'page' : undefined}>问答</a>
-          <a href="/library/" aria-current={active === 'library' ? 'page' : undefined}>我的书架</a>
-          <a href="/manage/" aria-current={active === 'manage' ? 'page' : undefined}>写作</a>
-          <a href="/lab/" aria-current={active === 'lab' ? 'page' : undefined}>实验室</a>
-          <a href="/about/" aria-current={active === 'about' ? 'page' : undefined}>关于</a>
+          <details class="nav-more action-menu">
+            <summary aria-current={moreActive ? 'page' : undefined}>更多</summary>
+            <div class="action-menu-panel">
+              <a href="/library/" aria-current={active === 'library' ? 'page' : undefined}>我的书架</a>
+              <a href="/graph/" aria-current={active === 'graph' ? 'page' : undefined}>知识图谱</a>
+              <a href="/learn/" data-requires="editor" aria-current={active === 'learn' ? 'page' : undefined}>学习路线</a>
+              <a href="/workspaces/" data-requires="editor" aria-current={active === 'workspaces' ? 'page' : undefined}>专题</a>
+              <a href="/lab/" data-requires="editor" aria-current={active === 'lab' ? 'page' : undefined}>实验室</a>
+              <a href="/about/" aria-current={active === 'about' ? 'page' : undefined}>关于</a>
+            </div>
+          </details>
         </nav>
         <div class="header-tools">
           <button class="search-trigger" data-open-search aria-label="搜索文章"><Icon name="search" size={17} /><span>搜索文章</span><kbd aria-hidden="true" data-label="⌘ K"></kbd></button>
-          <button class="quick-capture-trigger" type="button" data-open-capture aria-label="新建随手记">
+          <button class="quick-capture-trigger" data-requires="editor" type="button" data-open-capture aria-label="新建随手记">
             <span class="quick-capture-glyph" aria-hidden="true" data-glyph="＋"></span><span>随手记</span>
           </button>
           <span class="tool-divider"></span>
           <button class="icon-button theme-toggle" data-theme-toggle aria-label="切换到浅色主题"><Icon name="sun" size={19} /></button>
+          <a class="icon-button" href="/account/" aria-label="账号设置" title="账号设置"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" /></svg></a>
           <button class="icon-button" type="button" data-logout aria-label="退出登录" title="退出登录"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H4v16h6m5-13 5 5-5 5m-6-5h11" /></svg></button>
         </div>
       </div>

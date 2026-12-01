@@ -1,0 +1,33 @@
+/** The signed-in account, read once per page from /auth/session. */
+export type Role = 'admin' | 'editor' | 'reader';
+
+export interface SessionUser {
+  username: string;
+  role: Role;
+}
+
+const ROLES: readonly Role[] = ['admin', 'editor', 'reader'];
+
+export function parseSession(value: unknown): SessionUser | null {
+  if (!value || typeof value !== 'object') return null;
+  const { authenticated, user } = value as { authenticated?: unknown; user?: { username?: unknown; role?: unknown } };
+  if (authenticated !== true || !user || typeof user.username !== 'string' || !ROLES.includes(user.role as Role)) return null;
+  return { username: user.username, role: user.role as Role };
+}
+
+/** Writing tools are for editors and admins; readers only read published work. */
+export const canEdit = (user: SessionUser | null): boolean => user?.role === 'admin' || user?.role === 'editor';
+
+let pending: Promise<SessionUser | null> | undefined;
+
+/** Resolves to null when signed out or offline; callers then keep the full UI
+ *  and let the server, which enforces every permission, have the last word. */
+export function currentUser(): Promise<SessionUser | null> {
+  pending ??= fetch('/auth/session', { credentials: 'same-origin', cache: 'no-store' })
+    .then((response) => (response.ok ? response.json() : null))
+    .then(parseSession)
+    .catch(() => null);
+  return pending;
+}
+
+export const ROLE_LABELS: Record<Role, string> = { admin: '管理员', editor: '编辑', reader: '读者' };

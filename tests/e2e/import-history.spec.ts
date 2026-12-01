@@ -135,6 +135,7 @@ test("import previews actual content and lets the owner update an existing path 
     "updated body",
   );
   await page.reload();
+  await page.locator(".writing-heading .action-menu > summary").click();
   await page.locator("#open-import").click();
   await page.locator("#open-import-reports").click();
   await expect(page.locator("#import-report-history")).toContainText(
@@ -159,6 +160,7 @@ test("revision restore changes only the working copy and republish requires revi
   });
   await page.goto(`/manage/?id=${doc.id}`);
   await page.locator("#document-source").fill("working revision three");
+  await page.locator(".editor-more > summary").click();
   await page.locator("#open-document-history").click();
   await expect(page.locator("#history-dialog")).toBeVisible();
   await expect(page.locator("#revision-list button")).not.toHaveCount(0);

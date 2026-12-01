@@ -4,6 +4,7 @@ test("organizing and precise search are reachable through writing and keyboard c
   page,
 }) => {
   await page.goto("/manage/");
+  await page.locator(".writing-heading .action-menu > summary").click();
   await page.getByRole("link", { name: "资料收件箱", exact: true }).click();
   await page.waitForLoadState("load");
   await expect(page).toHaveURL(/\/inbox\/(?:\?.*)?$/);
