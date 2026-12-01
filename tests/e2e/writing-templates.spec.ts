@@ -13,6 +13,7 @@ test("a writing structure creates an editable new draft without replacing existi
     );
     await page.goto(`/manage/?id=${original.id}`);
     await expect(page.locator("#document-source")).toHaveValue(original.source);
+    await page.locator(".writing-heading .action-menu > summary").click();
     await page.getByRole("button", { name: "从模板新建", exact: true }).click();
     const dialog = page.getByRole("dialog", {
       name: "给思考一个起点。",
@@ -28,6 +29,7 @@ test("a writing structure creates an editable new draft without replacing existi
     await page
       .locator("#document-source")
       .fill(original.source + "\n\n新观察也需要保留。");
+    await page.locator(".writing-heading .action-menu > summary").click();
     await page.getByRole("button", { name: "从模板新建", exact: true }).click();
     await dialog.getByRole("radio", { name: /循序教程/ }).check();
     const created = page.waitForResponse(
@@ -51,6 +53,7 @@ test("a writing structure creates an editable new draft without replacing existi
 
     const rewritten = "## 我实际验证的结果\n\n模板里的每个段落都可以替换。";
     await page.locator("#document-source").fill(rewritten);
+    await page.locator(".editor-more > summary").click();
     await page.locator("#save-document").click();
     await expect(page.locator("#save-status")).toHaveText("所有修改已保存");
     await page.reload();
@@ -85,7 +88,7 @@ test("a configured teaching model previews safely and is inserted at the origina
       const at = node.value.indexOf("后面的结论");
       node.setSelectionRange(at, at);
     });
-    await page.getByRole("button", { name: "◇ 教学实验", exact: true }).click();
+    await page.getByRole("button", { name: "◇ 实验", exact: true }).click();
     await expect(page.locator("#explorer-config-dialog")).toHaveAccessibleName("让读者动手理解。");
     const dialog = page.getByRole("dialog", {
       name: "让读者动手理解。",
@@ -124,6 +127,7 @@ test("a configured teaching model previews safely and is inserted at the origina
       markdown.indexOf("后面的结论"),
     );
     expect(markdown).toContain('"kind": "network"');
+    await page.locator(".editor-more > summary").click();
     await page.locator("#save-document").click();
     await expect(page.locator("#save-status")).toHaveText("所有修改已保存");
     await page.getByRole("button", { name: "预览", exact: true }).click();
@@ -164,6 +168,7 @@ test("failed saves keep existing content and the template chooser available for 
     });
     const pending = "## 这段修改不能丢失\n\n即使创建模板时保存失败。";
     await page.locator("#document-source").fill(pending);
+    await page.locator(".writing-heading .action-menu > summary").click();
     await page.getByRole("button", { name: "从模板新建", exact: true }).click();
     const dialog = page.locator("#writing-template-dialog");
     await dialog
@@ -176,6 +181,7 @@ test("failed saves keep existing content and the template chooser available for 
     await dialog.getByRole("button", { name: "关闭", exact: true }).click();
     await expect(page.locator("#document-source")).toHaveValue(pending);
     await page.unroute(`**/api/documents/${original.id}`);
+    await page.locator(".editor-more > summary").click();
     await page.locator("#save-document").click();
     await expect(page.locator("#save-status")).toHaveText("所有修改已保存");
     expect((await content.get(original.id)).source).toBe(pending);

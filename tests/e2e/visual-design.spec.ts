@@ -5,6 +5,9 @@ test.describe("visual system regressions", () => {
     page, context, baseURL,
   }) => {
     for (const theme of ["dark", "light"]) {
+      // Leave the signed-in page first: once cookies are cleared, its pending
+      // requests would redirect to the login page and race this navigation.
+      await page.goto("about:blank");
       await context.clearCookies();
       await page.goto("/login/");
       await expect(page.locator("#login-title")).toBeVisible();

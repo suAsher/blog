@@ -21,6 +21,7 @@ test('repeated page navigation keeps one working search dialog and theme control
     const theme = await page.locator('html').getAttribute('data-theme');
     await page.getByRole('button', { name: /切换到.*主题/ }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme === 'dark' ? 'light' : 'dark');
+    await page.getByRole('navigation', { name: '主导航' }).getByText('更多', { exact: true }).click();
     await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '关于', exact: true }).click();
     await expect(page).toHaveURL(/\/about\//);
   }

@@ -251,7 +251,7 @@ test.describe('real accelerated writing and content publishing', () => {
       else await route.continue();
     });
     await page.goto(`/manage/?id=${document.id}`);
-    await page.getByRole('button', { name: '对照预览', exact: true }).click();
+    await page.getByRole('button', { name: '对照', exact: true }).click();
     await page.locator('#document-preview .diagram-widget').scrollIntoViewIfNeeded();
     const recovery = page.getByRole('button', { name: '刷新页面并重试流程图', exact: true });
     await expect(recovery).toBeVisible({ timeout: 30000 });
@@ -280,7 +280,7 @@ test.describe('real accelerated writing and content publishing', () => {
     await expect(source).toHaveValue(changed);
     expect((await content.get(document.id)).source).toBe(changed);
     expect(creations).toBe(0);
-    await page.getByRole('button', { name: '对照预览', exact: true }).click();
+    await page.getByRole('button', { name: '对照', exact: true }).click();
     const diagram = page.locator('#document-preview .diagram-widget');
     await diagram.scrollIntoViewIfNeeded();
     await expect(diagram.locator('svg')).toBeVisible({ timeout: 30000 });

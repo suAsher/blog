@@ -31,6 +31,7 @@ test('home introduces the demo garden and navigation opens six articles', async 
   await page.getByRole('link', { name: '查看示例文章', exact: true }).click();
   await expect(page).toHaveURL(/examples=1/);
   await expect(page.locator('#article-results .article-card:visible')).toHaveCount(6);
+  await page.getByRole('navigation', { name: '主导航' }).getByText('更多', { exact: true }).click();
   await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '关于', exact: true }).click();
   await expect(page.locator('.demo-explanation')).toContainText('不代表作者真实经历');
 });
@@ -87,6 +88,7 @@ test('bookmarks persist after reload and can be removed from the shelf', async (
   await expect(page.getByRole('button', { name: savedLabel, exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
   await expect(page.getByRole('button', { name: savedLabel, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('navigation', { name: '主导航' }).getByText('更多', { exact: true }).click();
   await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '我的书架' }).click();
   await expect(page.locator('#library-results').getByRole('link', { name: featuredTitle, exact: true })).toBeVisible();
   await expect(page.locator('.privacy-note')).toContainText('阅读记录支持跨设备同步');
