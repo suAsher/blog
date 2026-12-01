@@ -1,0 +1,175 @@
+.account-page {
+  padding-block: 68px 72px;
+  max-width: 880px;
+}
+
+.account-hero h1 {
+  margin: 18px 0 12px;
+  font-size: clamp(34px, 5vw, 52px);
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+
+.account-who,
+.account-hint {
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+.account-card {
+  margin-top: var(--space-6);
+  padding: var(--space-5);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.account-card h2 {
+  margin: 0 0 var(--space-3);
+  font-size: 20px;
+}
+
+.account-form {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 420px;
+  margin-top: var(--space-4);
+}
+
+.account-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.account-form input,
+.account-form select,
+.account-table select {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.password-row {
+  display: flex;
+  gap: var(--space-2, 8px);
+}
+
+.password-row input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono, monospace);
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.account-status {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.role-legend {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.role-legend div {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.role-legend dt {
+  min-width: 4em;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.role-legend dd {
+  margin: 0;
+}
+
+.account-create {
+  max-width: none;
+  grid-template-columns: minmax(140px, 1fr) minmax(110px, 0.6fr) minmax(220px, 1.4fr);
+  align-items: end;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.account-table-wrap {
+  margin-top: var(--space-5);
+  overflow-x: auto;
+}
+
+.account-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.account-table th,
+.account-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.account-table th {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.account-table tr.is-disabled td:first-child {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.account-self {
+  color: var(--muted);
+}
+
+.account-create .account-actions {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+  .account-create {
+    grid-template-columns: 1fr;
+  }
+}
+
+.account-row-actions {
+  text-align: right;
+}
+
+.account-row-actions > div {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.account-row-actions .button {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.account-danger {
+  color: var(--danger, #c2410c);
+}

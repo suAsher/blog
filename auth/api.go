@@ -7,7 +7,8 @@ import (
 )
 
 func (s *authServer) serveContent(w http.ResponseWriter, r *http.Request) {
-	if !s.authenticated(r) {
+	user, ok := s.authenticated(r)
+	if !ok {
 		fail(w, http.StatusUnauthorized, "登录已过期，请重新登录。")
 		return
 	}
@@ -18,6 +19,15 @@ func (s *authServer) serveContent(w http.ResponseWriter, r *http.Request) {
 	if !s.allowAPI(clientIP(r)) {
 		w.Header().Set("Retry-After", "60")
 		fail(w, http.StatusTooManyRequests, "请求较多，请稍后再试。")
+		return
+	}
+	if r.URL.Path == "/api/account" || strings.HasPrefix(r.URL.Path, "/api/account/") ||
+		r.URL.Path == "/api/users" || strings.HasPrefix(r.URL.Path, "/api/users/") {
+		s.serveAccounts(w, r, user)
+		return
+	}
+	if !authorizeAPI(user.Role, r) {
+		respondCode(w, http.StatusForbidden, "FORBIDDEN", "当前账号没有执行此操作的权限。")
 		return
 	}
 	if s.api == nil {

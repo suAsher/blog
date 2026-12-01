@@ -127,13 +127,13 @@ func TestSessionBoundAndIPLimits(t *testing.T) {
 	s := testServer(t)
 	now := time.Now()
 	s.now = func() time.Time { return now }
-	old, err := s.mintSession(false)
+	old, err := s.mintSession(s.users.List()[0].ID, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	now = now.Add(time.Second)
 	for i := 0; i < 256; i++ {
-		if _, err := s.mintSession(false); err != nil {
+		if _, err := s.mintSession(s.users.List()[0].ID, false); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -144,7 +144,7 @@ func TestSessionBoundAndIPLimits(t *testing.T) {
 		t.Fatal("session count unbounded")
 	}
 	now = now.Add(8 * 24 * time.Hour)
-	_, _ = s.mintSession(false)
+	_, _ = s.mintSession(s.users.List()[0].ID, false)
 	if len(s.sessions) != 1 {
 		t.Fatal("expired sessions not collected")
 	}

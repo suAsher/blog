@@ -15,7 +15,8 @@ import (
 type authServer struct {
 	credentials credentials
 	mu          sync.Mutex
-	sessions    map[[32]byte]time.Time
+	users       *userStore
+	sessions    map[[32]byte]session
 	attempts    map[string]attempt
 	hashSlots   chan struct{}
 	now         func() time.Time
@@ -28,8 +29,14 @@ type authServer struct {
 	publicRequests map[string]attempt
 }
 
+// newAuthServer starts with an in-memory account list holding the legacy
+// credential as administrator; main swaps in the persistent store.
 func newAuthServer(c credentials) *authServer {
-	return &authServer{credentials: c, sessions: make(map[[32]byte]time.Time),
+	users, err := openUserStore("", c)
+	if err != nil {
+		panic(err)
+	}
+	return &authServer{credentials: c, users: users, sessions: make(map[[32]byte]session),
 		attempts: make(map[string]attempt), apiRequests: make(map[string]attempt), publicRequests: make(map[string]attempt), hashSlots: make(chan struct{}, 4), now: time.Now}
 }
 
@@ -85,12 +92,21 @@ func (s *authServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			fail(w, 405, "请求方式无效")
 			return
 		}
-		valid := s.authenticated(r)
+		user, valid := s.authenticated(r)
 		if r.URL.Path == "/auth/session" {
-			respond(w, 200, map[string]bool{"authenticated": valid})
+			if !valid {
+				respond(w, 200, map[string]any{"authenticated": false})
+				return
+			}
+			respond(w, 200, map[string]any{"authenticated": true, "user": map[string]string{"username": user.Username, "role": user.Role}})
 			return
 		}
 		if valid {
+			if target := pageRedirect(user.Role, r.Header.Get("X-Forwarded-Uri")); target != "" {
+				w.Header().Set("Location", target)
+				w.WriteHeader(http.StatusFound)
+				return
+			}
 			w.WriteHeader(204)
 			return
 		}
@@ -135,7 +151,8 @@ func (s *authServer) login(w http.ResponseWriter, r *http.Request) {
 		fail(w, 429, "登录请求较多，请稍后再试")
 		return
 	}
-	if !s.credentials.matches(input.Username, input.Password) {
+	user, ok := s.users.Authenticate(input.Username, input.Password)
+	if !ok {
 		fail(w, 401, "账号或密码不正确")
 		return
 	}
@@ -143,13 +160,17 @@ func (s *authServer) login(w http.ResponseWriter, r *http.Request) {
 	delete(s.attempts, ip)
 	s.mu.Unlock()
 	s.revoke(r)
-	cookie, err := s.mintSession(input.Remember)
+	cookie, err := s.mintSession(user.ID, input.Remember)
 	if err != nil {
 		fail(w, 503, "暂时无法创建会话，请稍后重试")
 		return
 	}
 	http.SetCookie(w, cookie)
-	respond(w, 200, map[string]any{"ok": true, "redirect": safeNext(input.Next)})
+	next := safeNext(input.Next)
+	if target := pageRedirect(user.Role, next); target != "" {
+		next = target
+	}
+	respond(w, 200, map[string]any{"ok": true, "redirect": next})
 }
 
 func (s *authServer) logout(w http.ResponseWriter, r *http.Request) {

@@ -4,6 +4,7 @@ import { initReader } from './reader';
 import { initEditorialReader } from './editorial-reader';
 import { initLearningNavigation } from './learning-reader';
 import { initAnnotations } from './annotations';
+import { canEdit, currentUser } from '../lib/session';
 import { projectPublishedSnapshot } from '../lib/offline-snapshot';
 import { waitForOfflineShellReady } from '../lib/pwa-readiness';
 import { saveSnapshot, unlockVault, vaultExists, vaultUnlocked } from '../lib/offline-vault';
@@ -209,12 +210,14 @@ async function openDocument() {
     root.hidden = false; if (loading) loading.hidden = true;
     initReader(); initEditorialReader(data, body); syncBookmarkButtons();
     initPassageTarget(body, data.passageRevision, passageNavigation);
-    void initLearningNavigation(data.id);
+    const editing = currentUser().then((user) => !user || canEdit(user));
+    void editing.then((allowed) => { if (allowed) void initLearningNavigation(data.id); });
     // Highlighting is optional and must not delay the title, prose or controls.
     // Set up text anchors afterwards so highlights never replace an active range.
     void optionalEnhancement(import('./reader-highlight'),
       ({ highlightArticle }) => highlightArticle(body))
-      .then(() => { void initAnnotations(data.id, data.version); });
+      .then(() => editing)
+      .then((allowed) => { if (allowed) void initAnnotations(data.id, data.version); });
     void loadKnowledgeLinks(data.id);
   } catch (error) {
     passageNavigation.dispose();

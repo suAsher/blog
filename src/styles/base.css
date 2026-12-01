@@ -139,3 +139,10 @@ kbd {
 .skip-link:focus {
   transform: translateY(0);
 }
+
+/* Role-aware chrome: the server enforces permissions; this only hides tools
+   an account cannot use. */
+:root[data-role="reader"] [data-requires="editor"],
+:root:not([data-role="admin"]) [data-requires="admin"] {
+  display: none !important;
+}

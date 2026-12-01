@@ -6,6 +6,7 @@ import {
 import { reviewDocuments } from "../lib/daily";
 import { clearPrivateSession, releaseLogoutIntent } from '../lib/auth-lifecycle';
 import { initReadingSync } from './reading-sync';
+import { canEdit, currentUser } from '../lib/session';
 import './pwa/client';
 import "./motion";
 import {
@@ -579,4 +580,9 @@ async function updateContinueReading() {
 }
 void updateContinueReading();
 document.addEventListener("reading:change", updateContinueReading);
-initReadingSync();
+// Mark the page with the account's role so writing tools can be hidden from
+// readers. Reading progress syncs to the shared space, so only editors sync.
+void currentUser().then((user) => {
+  if (user) document.documentElement.dataset.role = user.role;
+  if (!user || canEdit(user)) initReadingSync();
+});
