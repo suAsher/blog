@@ -9,12 +9,17 @@ import { writingTemplateOptions } from '../lib/writing-templates';
 ---
 <Layout title="写作空间" active="manage" description="写下想法，整理文档，让值得留下的知识慢慢生长。">
   <div class="writing-shell">
-    <header class="writing-heading">
-      <div><span class="eyebrow">A PLACE TO THINK ON PAPER</span><h1>让思考，落在纸上<span>。</span></h1><p>从一段新想法开始，或接着已有的文档往下写。</p></div>
+    <header class="writing-heading writing-heading-compact">
+      <h1>写作<span>。</span></h1>
       <div class="writing-heading-actions">
-        <a class="button" href="/inbox/">资料收件箱</a>
-        <button class="button" id="open-import"><Icon name="download" size={16} /> 导入文档</button>
-        <button class="button" id="open-writing-templates" aria-haspopup="dialog">从模板新建</button>
+        <details class="action-menu">
+          <summary class="button">更多 <span aria-hidden="true">▾</span></summary>
+          <div class="action-menu-panel">
+            <a href="/inbox/">资料收件箱</a>
+            <button id="open-import" type="button">导入文档</button>
+            <button id="open-writing-templates" type="button" aria-haspopup="dialog">从模板新建</button>
+          </div>
+        </details>
         <button class="button button-primary" id="new-document"><span>＋</span> 新建文档</button>
       </div>
     </header>
@@ -31,16 +36,15 @@ import { writingTemplateOptions } from '../lib/writing-templates';
       <section class="writing-canvas" aria-label="文档编辑器">
         <div id="editor-empty" class="editor-empty"><span class="empty-paper" aria-hidden="true">✧</span><span class="eyebrow">YOUR NEXT IDEA STARTS HERE</span><h2>给一个想法，留一页纸。</h2><p>站内写作会自动保存草稿。也可以把 Markdown、TXT 和配套图片一起带进来。</p><div><button class="button button-primary" id="empty-new-document">写第一篇文档</button><button class="quiet-link mint" id="empty-import">导入已有文档 <Icon name="arrow" size={16} /></button></div><span class="empty-footnote">草稿只在写作空间出现，发布后才进入阅读与搜索。</span></div>
         <div id="editor-panel" hidden>
-          <div class="editor-topbar"><div class="editor-state"><span id="document-status" class="status-pill">草稿</span><span id="save-status" role="status" aria-live="polite">所有修改已保存</span></div><div class="editor-actions"><button class="small-action" id="open-document-history">历史版本</button><button class="small-action" id="focus-writing" aria-pressed="false">专注写作</button><button class="small-action" id="save-document">保存 <kbd>⌘ S</kbd></button><a class="small-action" id="view-document" href="/articles/" hidden>查看文章 ↗</a><button class="small-action" id="unpublish-document" hidden>撤回发布</button><button class="small-action" id="restore-document" hidden>恢复为草稿</button><button class="small-action danger" id="trash-document">移入垃圾箱</button><button class="small-action danger" id="delete-document" hidden>永久删除</button><button class="button button-primary publish-button" id="publish-document">发布文档 <Icon name="arrow" size={15} /></button></div></div>
+          <div class="editor-topbar"><div class="editor-state"><span id="document-status" class="status-pill">草稿</span><span id="save-status" role="status" aria-live="polite">所有修改已保存</span></div><div class="editor-actions"><a class="small-action" id="view-document" href="/articles/" hidden>查看文章 ↗</a><button class="small-action" id="restore-document" hidden>恢复为草稿</button><button class="small-action danger" id="delete-document" hidden>永久删除</button><button class="small-action" id="focus-writing" aria-pressed="false">专注写作</button><details class="action-menu editor-more"><summary class="small-action" aria-label="更多操作" title="更多操作">⋯</summary><div class="action-menu-panel"><button id="save-document" type="button">立即保存 <kbd>⌘ S</kbd></button><button id="open-document-history" type="button">历史版本</button><button id="export-markdown" type="button" title="下载包含元数据的 Markdown">导出 .md</button><button id="export-bundle" type="button" title="下载 Markdown 与配套图片 ZIP">打包导出（含图片）</button><hr /><button id="unpublish-document" type="button" hidden>撤回发布</button><button class="danger" id="trash-document" type="button">移入垃圾箱</button></div></details><button class="button button-primary publish-button" id="publish-document">发布 <Icon name="arrow" size={15} /></button></div></div>
           <div id="editor-problem" class="editor-problem" role="alert" hidden><p id="editor-problem-text"></p><div><button class="quiet-link" id="retry-save">重新保存</button><button class="quiet-link" id="reload-document" hidden>重新加载服务器版本</button><button class="quiet-link" id="download-local">下载当前未保存原文</button></div></div>
           <div class="document-metadata">
             <label class="sr-only" for="document-title">文档标题</label>
             <input id="document-title" class="document-title" type="text" maxlength="200" placeholder="给这段思考一个标题" />
-            <label class="sr-only" for="document-description">文档摘要</label>
-            <textarea id="document-description" class="document-description" rows="2" maxlength="500" placeholder="用一两句话，写下这篇文档值得阅读的理由…"></textarea>
             <details class="metadata-details">
-              <summary>文档信息 <span id="metadata-summary">类型、成长状态、标签与日期</span><span class="details-plus">＋</span></summary>
+              <summary>文档信息 <span id="metadata-summary">摘要、标签、公开范围与日期</span><span class="details-plus">＋</span></summary>
               <div class="metadata-fields">
+                <label class="metadata-description">摘要 <span>可选，列表和 RSS 中显示</span><textarea id="document-description" class="document-description" rows="2" maxlength="500" placeholder="用一两句话，写下这篇文档值得阅读的理由…"></textarea></label>
                 <div class="metadata-field">
                   <label for="document-kind">文档类型</label>
                   <select id="document-kind" aria-label="文档类型">
@@ -90,14 +94,13 @@ import { writingTemplateOptions } from '../lib/writing-templates';
               </div>
             </details>
           </div>
-          <div class="editor-modebar"><div class="editor-modes" role="group" aria-label="编辑视图"><button data-mode="write" aria-pressed="true" class="active">Markdown</button><button data-mode="split" aria-pressed="false">对照预览</button><button data-mode="preview" aria-pressed="false">预览</button></div><div class="editor-export"><button id="export-markdown" title="下载包含元数据的 Markdown">导出 .md</button><button id="export-bundle" title="下载 Markdown 与配套图片 ZIP">打包导出</button></div></div>
+          <div class="editor-modebar"><div class="editor-modes" role="group" aria-label="编辑视图"><button data-mode="write" aria-pressed="true" class="active">编辑</button><button data-mode="split" aria-pressed="false">对照</button><button data-mode="preview" aria-pressed="false">预览</button></div>
           <div class="source-toolbar" id="source-toolbar" role="group" aria-label="Markdown 格式">
             <div class="insert-menu-anchor"><button type="button" id="open-insert-menu" aria-label="插入内容块" aria-haspopup="menu" aria-expanded="false" aria-controls="insert-menu">＋ 内容块 <kbd>/</kbd></button><div id="insert-menu" class="insert-menu" role="menu" aria-label="可插入的内容块" hidden></div></div>
-            <button data-insert="heading" title="插入二级标题">H₂</button><button data-insert="bold" title="插入粗体"><strong>B</strong></button><button data-insert="code" title="插入代码块">&lt;/&gt;</button><button data-insert="link" title="插入链接">↗ 链接</button>
-            <button id="upload-inline-image"><Icon name="download" size={14} /> 图片</button>
-            <button id="configure-explorer" type="button" aria-haspopup="dialog">◇ 教学实验</button>
-            <span>空行输入 / · 可粘贴、拖入图片</span>
-          </div>
+            <button data-insert="heading" title="插入二级标题">H₂</button><button data-insert="bold" title="插入粗体"><strong>B</strong></button><button data-insert="code" title="插入代码块">&lt;/&gt;</button><button data-insert="link" title="插入链接">↗</button>
+            <button id="upload-inline-image" title="插入图片（也可直接粘贴或拖入）"><Icon name="download" size={14} /> 图片</button>
+            <button id="configure-explorer" type="button" aria-haspopup="dialog" title="插入教学实验">◇ 实验</button>
+          </div></div>
           <div class="editor-body" id="editor-body" data-mode="write"><div class="source-pane"><label class="sr-only" for="document-source">Markdown 正文</label><textarea id="document-source" spellcheck="false" placeholder="从这里开始，让一个想法慢慢清晰。&#10;输入 [[ 连接已有文档，空行输入 / 插入内容块。&#10;&#10;## 一个值得深入的问题&#10;&#10;写下观察、判断，以及下一步想验证的事…"></textarea><div id="wiki-link-suggestions" class="connection-suggestions wiki-link-suggestions" role="listbox" aria-label="知识链接建议" hidden></div></div><div class="preview-pane" id="preview-pane" hidden><div class="preview-caption"><span class="eyebrow">READING PREVIEW</span><span id="preview-status">与正式文章使用相同渲染</span></div><article class="prose writing-preview" id="document-preview"></article></div></div>
           <div class="editor-bottom"><span id="document-word-count">0 字符</span><span id="document-updated">草稿会自动保存到服务器</span></div>
         </div>

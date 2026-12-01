@@ -1,0 +1,81 @@
+/* Simplified writing surface: a compact page heading, the rarely-used
+   actions folded into menus, and view modes sharing one row with formatting. */
+.writing-heading-compact {
+  align-items: center;
+  margin-bottom: 18px;
+}
+.writing-heading-compact h1 {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: -0.5px;
+}
+.writing-heading-actions .action-menu > summary.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.editor-more > summary.small-action {
+  min-width: 30px;
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: 1px;
+}
+.editor-more .action-menu-panel kbd {
+  margin-left: 8px;
+  color: var(--faint);
+  font-size: 10px;
+}
+
+/* The summary now lives inside the folded document info. */
+.metadata-fields .metadata-description {
+  grid-column: 1 / -1;
+}
+.metadata-fields .metadata-description .document-description {
+  display: block;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+}
+
+/* One row: 编辑 / 对照 / 预览 on the left, formatting tools beside them. */
+.editor-modebar {
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.editor-modebar .source-toolbar {
+  flex: 1;
+  justify-content: flex-end;
+  padding: 6px 0;
+  border-bottom: 0;
+}
+.editor-modebar .source-toolbar[hidden] {
+  display: none;
+}
+@media (max-width: 760px) {
+  .editor-modebar .source-toolbar {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    padding: 4px 0 8px;
+  }
+  .writing-heading-compact {
+    flex-direction: row;
+  }
+}
+.writing-heading-compact,
+.writing-heading-compact .writing-heading-actions {
+  flex-direction: row;
+  align-items: center;
+  width: auto;
+}
+.writing-heading-compact {
+  justify-content: space-between;
+  gap: 12px;
+}

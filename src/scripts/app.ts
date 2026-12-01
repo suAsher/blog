@@ -8,6 +8,7 @@ import { clearPrivateSession, releaseLogoutIntent } from '../lib/auth-lifecycle'
 import { initReadingSync } from './reading-sync';
 import { canEdit, currentUser } from '../lib/session';
 import './pwa/client';
+import './action-menu';
 import "./motion";
 import {
   articleUrl,
