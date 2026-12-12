@@ -12,6 +12,7 @@ export default defineConfig({
         "src/lib/animation-clock.ts",
         "src/lib/daily.ts",
         "src/lib/experiment.ts",
+        "src/lib/experiment-archive.ts",
         "src/lib/search-preview.ts",
         "src/lib/course-manifest.ts",
         "src/lib/quick-note.ts",

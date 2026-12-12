@@ -129,7 +129,14 @@ const query = document.querySelector<HTMLInputElement>("#quick-search");
 const results = document.querySelector<HTMLElement>("#quick-results");
 const searchStatus = document.getElementById("quick-search-status");
 const scopes = document.getElementById("quick-scopes");
-let searchDrafts = false;
+const scopeHints = {
+  published: "搜索已发布文章，或输入 > 执行操作…",
+  draft: "搜索草稿与随手记…",
+  annotations: "搜索批注、摘录或文章标题…",
+  attachments: "搜索文件名、图片说明、格式或文档标题…",
+};
+type SearchScope = keyof typeof scopeHints;
+let searchScope: SearchScope = "published";
 let editorAccess = false;
 let searchVersion = 0;
 let quickTimer: ReturnType<typeof setTimeout>;
@@ -320,7 +327,107 @@ function renderActions(term: string) {
   });
   return actions.length;
 }
-async function quickSearch() {
+interface ResourceHit {
+  documentId: string;
+  title: string;
+  status: "published" | "working" | "draft";
+  annotationId?: string;
+  quote?: string;
+  body?: string;
+  asset?: string;
+  source?: string;
+  caption?: string;
+  available?: boolean;
+}
+interface ResourcePage {
+  items: ResourceHit[];
+  total: number;
+  hasMore: boolean;
+  truncated: boolean;
+}
+
+function appendResource(container: HTMLElement, hit: ResourceHit, term: string) {
+  const item = element("div", "resource-result");
+  const link = row(element("a", "search-result")) as HTMLAnchorElement;
+  const state = { published: "已发布", working: "工作稿", draft: "草稿" }[hit.status];
+  const anchor = hit.annotationId ? "#annotation-" + encodeURIComponent(hit.annotationId) : "";
+  link.href = hit.status === "published" ? articleUrl(hit.documentId) + anchor : `/manage/?id=${encodeURIComponent(hit.documentId)}`;
+  link.addEventListener("click", () => dialog?.close());
+  const title = element("strong");
+  displayMatches(title, hit.title, term);
+  const format = hit.asset?.split(".").pop()?.toUpperCase();
+  const detail = hit.asset ? `${hit.source} · ${format} · ${state}` : "批注 · 已发布文章";
+  link.append(element("small", "", detail), title);
+  const excerpt = (value: string) => {
+    const line = element("p");
+    displayMatches(line, value, term);
+    link.append(line);
+  };
+  if (hit.quote) excerpt(`摘录「${hit.quote}」`);
+  if (hit.body) excerpt(hit.body);
+  item.append(link);
+  if (hit.asset && /^[a-f0-9]{64}\.(png|jpg|gif|webp)$/.test(hit.asset)) {
+    if (hit.caption) excerpt(hit.caption);
+    if (!hit.caption || term.split(/\s+/).some(t => hit.asset!.includes(t.toLowerCase()))) excerpt(hit.asset);
+    if (hit.available) {
+      const image = row(element("a", "quiet-link mint", "查看原图 ↗")) as HTMLAnchorElement;
+      image.href = "/api/assets/" + hit.asset;
+      image.target = "_blank";
+      image.rel = "noopener noreferrer";
+      image.setAttribute("aria-label", "查看原图 · " + (hit.caption || hit.asset));
+      item.append(image);
+    } else item.append(element("small", "", "原图不可用"));
+  }
+  container.append(item);
+}
+
+async function resourceSearch(scope: "annotations" | "attachments", term: string, offset: number, version: number, signal: AbortSignal) {
+  if (!results || !searchStatus) return;
+  const attachments = scope === "attachments";
+  const label = attachments ? "图片附件" : "批注";
+  const hint = attachments
+    ? "查找正文和封面引用的站内图片，含草稿与工作稿。可搜原名（如有）、说明、格式、来源或标题，不识别图中文字。"
+    : "查找已发布文章的共享批注。可搜批注内容、保存的原文摘录或文章标题。";
+  results.append(element("p", "resource-hint", hint));
+  searchStatus.textContent = "仅编辑和管理员可查阅";
+  if (!term) return;
+  const limit = 8;
+  const params = new URLSearchParams({ q: term, limit: String(limit), offset: String(offset) });
+  const loading = element("p", "search-hint", "正在查找…");
+  results.append(loading);
+  try {
+    const data = await requestJSON<ResourcePage>(`/api/search/${scope}?${params}`, { signal });
+    if (version !== searchVersion) return;
+    loading.remove();
+    searchStatus.textContent = `${label} · ${data.total} 条匹配${data.truncated ? " · 仅部分结果" : ""}`;
+    if (data.truncated) results.append(element("p", "resource-hint", "已达到检索上限，部分内容未扫描。"));
+    if (!data.items.length) results.append(element("p", "search-hint", `${label}中没有匹配项。`));
+    for (const hit of data.items) appendResource(results, hit, term);
+    if (offset || data.hasMore) {
+      const pager = element("div", "resource-pages");
+      const addPage = (text: string, start: number) => {
+        const button = row(element("button", "quiet-link mint", text)) as HTMLButtonElement;
+        button.type = "button";
+        button.addEventListener("click", () => {
+          query?.focus();
+          void quickSearch(start);
+        });
+        pager.append(button);
+      };
+      if (offset) addPage("上一页", Math.max(0, offset - limit));
+      pager.append(element("span", "", `第 ${offset / limit + 1} 页`));
+      if (data.hasMore) addPage("下一页", offset + limit);
+      results.append(pager);
+    }
+  } catch {
+    if (version !== searchVersion) return;
+    loading.remove();
+    results.append(element("p", "search-hint", "暂时无法查找，请检查连接、登录状态与编辑权限后重试。"));
+    searchStatus.textContent = "搜索暂时不可用";
+  }
+}
+
+async function quickSearch(offset = 0) {
   if (!results || !query) return;
   const version = ++searchVersion;
   quickRequest?.abort();
@@ -329,7 +436,11 @@ async function quickSearch() {
   const term = query.value.trim();
   renderedTerm = term;
   results.replaceChildren();
-  const drafts = editorAccess && searchDrafts && !term.startsWith(">");
+  results.scrollTop = 0;
+  if (editorAccess && (searchScope === "annotations" || searchScope === "attachments") && !term.startsWith(">")) {
+    return resourceSearch(searchScope, term, offset, version, quickRequest.signal);
+  }
+  const drafts = editorAccess && searchScope === "draft" && !term.startsWith(">");
   if (drafts && !term) {
     results.append(element("p", "search-hint", "输入关键词查找未发布的草稿和随手记。"));
     if (searchStatus) searchStatus.textContent = "仅编辑和管理员可查阅";
@@ -404,30 +515,46 @@ async function quickSearch() {
     }
   }
 }
-function selectScope(drafts: boolean) {
-  searchDrafts = drafts && editorAccess;
+function selectScope(scope: SearchScope) {
+  searchScope = editorAccess && !usingExamples() ? scope : "published";
   scopes?.querySelectorAll<HTMLButtonElement>("[data-quick-scope]").forEach(button => {
-    button.setAttribute("aria-pressed", String((button.dataset.quickScope === "draft") === searchDrafts));
+    button.setAttribute("aria-pressed", String(button.dataset.quickScope === searchScope));
   });
-  if (query) query.placeholder = searchDrafts ? "搜索草稿与随手记…" : "搜索已发布文章，或输入 > 执行操作…";
+  if (query) query.placeholder = scopeHints[searchScope];
 }
 scopes?.addEventListener("click", event => {
   const button = (event.target as Element).closest<HTMLButtonElement>("[data-quick-scope]");
   if (!button) return;
   clearTimeout(quickTimer);
-  selectScope(button.dataset.quickScope === "draft");
+  selectScope(button.dataset.quickScope as SearchScope);
   query?.focus();
   void quickSearch();
 });
 document.getElementById("quick-search-form")?.addEventListener("submit", event => {
-  if (!searchDrafts) return;
+  if (searchScope === "published") return;
   event.preventDefault();
-  if (editorAccess) location.assign(draftSearchHref(query?.value || ""));
+  if (!editorAccess) return;
+  if (searchScope === "draft") location.assign(draftSearchHref(query?.value || ""));
+  else if (renderedTerm === query?.value.trim()) results?.querySelector<HTMLAnchorElement>(".search-result")?.click();
+  else {
+    clearTimeout(quickTimer);
+    void quickSearch();
+  }
 });
+function resetPrivateSearch() {
+  if (searchScope === "published") return;
+  if (query) query.value = "";
+  results?.replaceChildren();
+  selectScope("published");
+}
 async function openSearch() {
   resumeArticle = undefined;
   document.querySelector<HTMLDialogElement>("#capture-dialog[open]")?.close();
-  if (!dialog?.open) dialog?.showModal();
+  if (!dialog?.open) {
+    // A rapid reopen can happen before the queued close event runs.
+    resetPrivateSearch();
+    dialog?.showModal();
+  }
   query?.focus();
   void quickSearch();
   const state = getState();
@@ -465,7 +592,7 @@ query?.addEventListener("input", (event) => {
   clearTimeout(quickTimer);
   if ((event as InputEvent).isComposing) return;
   if (query.value.trim().startsWith(">")) {
-    selectScope(false);
+    selectScope("published");
     void quickSearch();
   }
   else quickTimer = setTimeout(() => void quickSearch(), 180);
@@ -473,7 +600,7 @@ query?.addEventListener("input", (event) => {
 query?.addEventListener("compositionend", () => {
   clearTimeout(quickTimer);
   if (query.value.trim().startsWith(">")) {
-    selectScope(false);
+    selectScope("published");
     void quickSearch();
   }
   else quickTimer = setTimeout(() => void quickSearch(), 180);
@@ -481,11 +608,7 @@ query?.addEventListener("compositionend", () => {
 dialog?.addEventListener("close", () => {
   // The close event is queued. A rapid Cmd+K reopen must keep its new request.
   if (dialog.open) return;
-  if (searchDrafts) {
-    if (query) query.value = "";
-    results?.replaceChildren();
-    selectScope(false);
-  }
+  resetPrivateSearch();
   searchVersion++;
   quickRequest?.abort();
   clearTimeout(quickTimer);

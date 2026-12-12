@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import ExperimentArchive from '../components/ExperimentArchive.astro';
 import Experiment from '../components/Experiment.astro';
 import Icon from '../components/Icon.astro';
 import { blockTemplate } from '../lib/content-blocks';
@@ -12,6 +13,7 @@ const chart = blockTemplate('chart')!.replace(/^```chart\n|\n```$/g, '');
   <div class="shell lab-shell">
     <header class="lab-heading"><div><span class="eyebrow">TECHNICAL LAB</span><h1>技术<span class="gradient-text">实验室</span></h1><p>对比实验结果，保存复测记录，或用下方模板绘制流程图和数据图。</p></div><div class="lab-mark" aria-hidden="true"><span></span><span></span><span></span><i>✳</i></div></header>
     <Experiment />
+    <ExperimentArchive />
     <div class="lab-intro"><span class="demo-pill">交互演示</span><p>以下均为演示内容，不代表真实经历或指标。组件本地运行，无在线 API；复制定义或带入草稿后，替换成自己的内容。</p></div>
     <nav class="lab-index" aria-label="实验室内容"><a href="#diagram">01 <span>把关系画出来</span> ↗</a><a href="#chart">02 <span>让数据自己说话</span> ↗</a><a href="#callout">03 <span>给重点一个位置</span> ↗</a><a href="#motion">04 <span>一束克制的微光</span> ↗</a></nav>
     <section class="lab-section" id="diagram"><div class="lab-section-heading"><div><span class="eyebrow">01 / CONNECT THE DOTS</span><h2>把关系，画出来<span>。</span></h2><p>用一段 Mermaid 语法组织思路。放大细节，缩回全貌，原文始终在旁边。</p></div><div class="lab-actions"><button class="button" data-copy-template="mermaid"><Icon name="copy" size={14} />复制模板</button><a class="button button-primary" href="/manage/?template=mermaid">带入草稿 <Icon name="arrow" size={15} /></a></div></div><div class="prose lab-content" id="lab-diagram"><pre><code class="language-mermaid">{diagram}</code></pre></div><p class="lab-footnote">支持流程图、时序图、类图、状态图、关系图与思维导图。图表按需加载，定义不包含脚本、HTML 或外部资源。</p></section>

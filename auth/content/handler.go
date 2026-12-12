@@ -57,6 +57,8 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case path == "/api/inbox" || strings.HasPrefix(path, "/api/inbox/"):
 		h.inbox(w, r, path)
+	case path == "/api/search/annotations" || path == "/api/search/attachments":
+		h.resources(w, r, path == "/api/search/attachments")
 	case path == "/api/search/passages":
 		h.passages(w, r)
 	case path == "/api/learning-paths" || strings.HasPrefix(path, "/api/learning-paths/"):

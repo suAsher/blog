@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import ReferencePane from '../components/ReferencePane.astro';
+import ArticleOutline from '../components/ArticleOutline.astro';
 import Icon from '../components/Icon.astro';
 import '../styles/article.css';
 import '../styles/manage.css';
@@ -96,6 +97,10 @@ import { writingTemplateOptions } from '../lib/writing-templates';
             </details>
           </div>
           <div class="editor-modebar"><div class="editor-modes" role="group" aria-label="编辑视图"><button data-mode="write" aria-pressed="true" class="active">编辑</button><button data-mode="split" aria-pressed="false">对照</button><button data-mode="reference" aria-pressed="false" aria-controls="reference-pane">查阅</button><button data-mode="preview" aria-pressed="false">预览</button></div>
+          <div class="outline-actions">
+            <button id="open-outline" type="button" aria-haspopup="dialog" aria-controls="outline-dialog"><svg viewBox="0 0 16 16" width="15" height="15" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 3h14M5 8h10M5 13h8"/></svg>大纲</button>
+            <button id="undo-outline" type="button" hidden>撤销编排</button>
+          </div>
           <div class="source-toolbar" id="source-toolbar" role="group" aria-label="Markdown 格式">
             <div class="insert-menu-anchor"><button type="button" id="open-insert-menu" aria-label="插入内容块" aria-haspopup="menu" aria-expanded="false" aria-controls="insert-menu">＋ 内容块 <kbd>/</kbd></button><div id="insert-menu" class="insert-menu" role="menu" aria-label="可插入的内容块" hidden></div></div>
             <button data-insert="heading" title="插入二级标题">H₂</button><button data-insert="bold" title="插入粗体"><strong>B</strong></button><button data-insert="code" title="插入代码块">&lt;/&gt;</button><button data-insert="link" title="插入链接">↗</button>
@@ -108,6 +113,7 @@ import { writingTemplateOptions } from '../lib/writing-templates';
       </section>
     </div>
   </div>
+  <ArticleOutline />
   <dialog id="writing-template-dialog" class="authoring-dialog" aria-labelledby="writing-template-title">
     <form>
       <header class="authoring-dialog-heading">

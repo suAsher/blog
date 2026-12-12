@@ -1,0 +1,226 @@
+.outline-actions,
+.outline-actions button,
+#outline-dialog header,
+#outline-dialog header div,
+#outline-dialog footer,
+#outline-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.editor-modebar .source-toolbar {
+  flex-wrap: wrap;
+}
+.outline-actions button {
+  font-size: 12px;
+  color: var(--accent);
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--accent-bg);
+  white-space: nowrap;
+}
+#outline-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  margin: auto;
+  width: min(650px, calc(100vw - 24px));
+  max-height: min(88dvh, 780px);
+  padding: 22px;
+  overflow: hidden;
+}
+#outline-dialog header {
+  justify-content: space-between;
+}
+#outline-title {
+  margin: 0;
+  font-size: 19px;
+}
+#outline-count,
+#outline-help,
+#outline-status,
+#outline-empty p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+#outline-count {
+  margin-left: 5px;
+}
+#outline-help {
+  margin: 9px 0 16px;
+}
+#outline-help span {
+  display: block;
+}
+#outline-status {
+  margin: 10px 0;
+  min-height: 22px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#outline-list {
+  margin: 0;
+  padding: 3px 0;
+  border-block: 1px solid var(--line);
+  list-style: none;
+  overflow: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  user-select: none;
+}
+#outline-list li {
+  margin-left: calc(var(--depth) * 16px);
+  border-radius: 7px;
+  position: relative;
+  min-height: 46px;
+  gap: 3px;
+}
+#outline-list li:is(:focus-within, .moving) {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+#outline-list .fixed-section .outline-grip {
+  cursor: default;
+  touch-action: auto;
+}
+#outline-list .fixed-section .outline-grip::before {
+  width: 12px;
+  height: 9px;
+  background: none;
+  border: solid var(--line-strong);
+  border-width: 0 0 1px 1px;
+  border-bottom-left-radius: 3px;
+}
+#outline-list .fixed-section .outline-arrow {
+  visibility: hidden;
+}
+#outline-list .moving {
+  opacity: 0.55;
+}
+#outline-list li[data-drop]::before {
+  content: "";
+  position: absolute;
+  height: 3px;
+  inset-inline: 0;
+  background: var(--accent);
+  border-radius: 4px;
+  z-index: 1;
+}
+#outline-list li[data-drop="after"]::before {
+  bottom: -1px;
+}
+#outline-list li[data-drop="before"]::before {
+  top: -1px;
+}
+.outline-grip {
+  width: 38px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+}
+.outline-grip::before {
+  content: "";
+  width: 12px;
+  height: 18px;
+  background: radial-gradient(var(--muted) 1.3px, transparent 1.6px) 0 0/6px 6px;
+}
+.outline-grip:active {
+  cursor: grabbing;
+}
+.outline-level {
+  font: 12px monospace;
+  color: var(--muted);
+  padding-right: 7px;
+}
+.outline-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-size: 14px;
+  padding: 9px 0;
+}
+#outline-close,
+.outline-arrow {
+  width: 40px;
+  height: 40px;
+  font-size: 18px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+#outline-dialog button:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+#outline-dialog button:not(:disabled, .outline-name):hover {
+  color: var(--accent);
+  background: var(--surface-raised);
+}
+@media (hover: hover) {
+  #outline-list li:not(.fixed-section):hover {
+    background: var(--accent-bg);
+  }
+  #outline-list li:not(.fixed-section) .outline-name {
+    cursor: grab;
+  }
+}
+#outline-empty {
+  padding: 32px 16px;
+  text-align: center;
+  background: var(--bg);
+  border-radius: 10px;
+}
+#outline-empty p {
+  margin: 12px 0 0;
+}
+#outline-dialog footer {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+#outline-dialog footer button {
+  min-height: 40px;
+  font-size: 13px;
+  padding: 0 13px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+#outline-cancel {
+  margin-left: auto;
+}
+#outline-dialog #outline-apply {
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+#outline-dialog #outline-apply:not(:disabled):hover {
+  filter: brightness(0.92);
+}
+@media (max-width: 560px) {
+  #outline-dialog[open] {
+    padding: 14px;
+  }
+  #outline-dialog footer button {
+    padding: 0 9px;
+  }
+  #outline-dialog footer {
+    gap: 5px;
+  }
+  #outline-help span {
+    display: none;
+  }
+  #outline-list li {
+    margin-left: calc(var(--depth) * 9px);
+  }
+  #outline-list .outline-grip {
+    width: 34px;
+  }
+  #outline-list .outline-level {
+    padding-right: 3px;
+  }
+}

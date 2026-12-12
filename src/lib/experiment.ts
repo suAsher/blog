@@ -68,7 +68,7 @@ export function delta(base: number, value: number) {
 }
 
 export const runName = (i: number) => (i ? "复测 " + i : "基线");
-const escape = (value: string) =>
+export const escapeMeasurement = (value: string) =>
   value.replace(/[\\`*_{}[\]()<>|!~&]/gu, "\\$&");
 
 export function chartFor(metric: Metric): ChartSpec {
@@ -82,6 +82,8 @@ export function chartFor(metric: Metric): ChartSpec {
   );
 }
 
+export const contextPlaceholder =
+  "待填写硬件、软件版本、测试参数和每轮改变的变量。";
 export function experimentDraft(
   title: string,
   input: string,
@@ -101,8 +103,8 @@ export function experimentDraft(
     headers,
     headers.map(() => "---"),
     ...metrics.map(({ name, unit, values }) => [
-      escape(name),
-      escape(unit),
+      escapeMeasurement(name),
+      escapeMeasurement(unit),
       ...values.map(String),
       delta(values[0], values[values.length - 1]),
     ]),
@@ -123,9 +125,9 @@ export function experimentDraft(
       ? context
           .trim()
           .split(/\r?\n/)
-          .map((line) => "> " + escape(line))
+          .map((line) => "> " + escapeMeasurement(line))
           .join("\n")
-      : "待填写硬件、软件版本、测试参数和每轮改变的变量。",
+      : contextPlaceholder,
     "## 复测对比",
     table,
     "变化率按（末次 − 基线）÷ 基线计算。基线为零时不计算百分比。请结合指标含义判断改善或退化。",

@@ -1,0 +1,25 @@
+---
+import "../styles/manage/outline.css";
+---
+<dialog id="outline-dialog" aria-labelledby="outline-title" aria-describedby="outline-help">
+  <header>
+    <div><h2 id="outline-title">文章大纲</h2><span id="outline-count"></span></div>
+    <button type="button" id="outline-close" aria-label="关闭大纲，取消本次编排">×</button>
+  </header>
+  <p id="outline-help">
+    拖动或点箭头调整同级小节，正文和子节一起移动。
+    <span>选中小节后也可按 <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd>。</span>
+  </p>
+  <ol id="outline-list" aria-label="文档小节"></ol>
+  <div id="outline-empty" hidden>
+    <strong>正文里还没有标题</strong>
+    <p>在正文中另起一行输入 <code>## 实验条件</code>，再用 <code>### 硬件配置</code> 添加子节。</p>
+  </div>
+  <p id="outline-status" role="status" aria-live="polite"></p>
+  <footer>
+    <button type="button" id="outline-undo" title="撤销上一次移动 (⌘ / Ctrl + Z)">撤销</button>
+    <button type="button" id="outline-redo" title="重做移动 (⌘ / Ctrl + Shift + Z)">重做</button>
+    <button type="button" id="outline-cancel">取消</button>
+    <button type="button" id="outline-apply">应用顺序</button>
+  </footer>
+</dialog>

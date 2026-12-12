@@ -21,6 +21,7 @@ import { setupInsertionMenu, setupWikiLinkCompletion } from "./link-completion";
 import { RelatedDocumentSelector } from "./related-selector";
 import { setupAiRelated } from "./ai-related";
 import { ExplorerBlockDialog } from "./block-config";
+import { setupOutline } from "./outline";
 import "../../styles/content-blocks.css";
 
 const input = <T extends HTMLElement>(id: string) =>
@@ -51,7 +52,20 @@ export class DocumentEditor {
   private closeWikiCompletion: () => void = () => undefined;
   private relatedSelector: RelatedDocumentSelector;
   private explorerDialog: ExplorerBlockDialog;
+  private outline: ReturnType<typeof setupOutline>;
   constructor(private callbacks: Callbacks) {
+    this.outline = setupOutline(
+      fields.source,
+      () =>
+        Boolean(
+          this.current &&
+          this.current.status !== "trash" &&
+          !this.locked &&
+          !this.conflict &&
+          !this.uploading,
+        ),
+      callbacks.notice,
+    );
     this.explorerDialog = new ExplorerBlockDialog({
       target: () => {
         if (!this.current || this.current.status === "trash" || this.locked)
@@ -216,6 +230,7 @@ export class DocumentEditor {
     };
   }
   open(doc: DocumentDetail) {
+    this.outline.reset();
     this.explorerDialog.close();
     clearTimeout(this.saveTimer);
     clearTimeout(this.previewTimer);
@@ -248,6 +263,7 @@ export class DocumentEditor {
     if (this.mode === "split" || this.mode === "preview") void this.preview();
   }
   clear() {
+    this.outline.reset();
     this.explorerDialog.close();
     clearTimeout(this.saveTimer);
     clearTimeout(this.previewTimer);
@@ -282,6 +298,7 @@ export class DocumentEditor {
     this.syncImageButtons();
   }
   private syncImageButtons() {
+    this.outline.sync();
     const disabled =
       this.locked ||
       Boolean(this.uploading) ||
@@ -309,9 +326,11 @@ export class DocumentEditor {
       "trash-document",
       "upload-cover",
       "upload-inline-image",
-      "source-toolbar",
+      "open-outline",
     ])
       input(id).hidden = trash;
+    input("source-toolbar").hidden = trash || this.mode === "preview";
+    this.outline.sync();
     input("restore-document").hidden = !trash;
     input("delete-document").hidden = !trash;
     input("unpublish-document").hidden = doc.status !== "published";
@@ -325,6 +344,7 @@ export class DocumentEditor {
   }
   private changed() {
     if (!this.current || this.current.status === "trash") return;
+    this.outline.sync();
     if (this.imageAnchor)
       this.imageAnchor = {
         ...mapSelection(
@@ -404,6 +424,7 @@ export class DocumentEditor {
     status.classList.toggle("is-unsaved", unsaved);
   }
   private problem(message: string) {
+    this.outline.sync();
     input("editor-problem").hidden = false;
     input("editor-problem-text").textContent = message;
     input("reload-document").hidden = !this.conflict;

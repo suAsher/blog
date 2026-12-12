@@ -1,0 +1,94 @@
+<section id="archive" aria-labelledby="archive-title">
+  <header class="archive-heading">
+    <div>
+      <span class="eyebrow">EXPERIMENT ARCHIVE</span>
+      <h2 id="archive-title">实验档案</h2>
+    </div>
+    <a class="quiet-link mint" href="#compare">新建实验 ↑</a>
+  </header>
+  <p>从「实验记录」中选择 2 至 6 份工作稿。只对比同名、同单位的指标，选中后可复用数据或导出。</p>
+  <div class="archive-body">
+    <div>
+      <form id="archive-filter" role="search" aria-label="实验档案">
+        <input type="search" maxlength="256" aria-label="搜索实验" placeholder="搜索实验、指标或环境" />
+        <button class="button" type="submit">查询</button>
+      </form>
+      <p id="archive-count" role="status"></p>
+      <div id="archive-list"></div>
+      <div class="archive-controls" id="archive-pages" hidden>
+        <button type="button" class="button" id="archive-prev">上一页</button>
+        <button type="button" class="button" id="archive-next">下一页</button>
+      </div>
+    </div>
+    <div class="archive-detail">
+      <header class="archive-heading">
+        <h3>跨实验对比 <span id="archive-size">0 / 6</span></h3>
+        <button type="button" id="archive-clear" hidden>清空选择</button>
+      </header>
+      <p id="archive-error" role="alert"></p>
+      <p id="archive-empty">勾选记录后，可查看测试环境。第一份选中的实验默认为参照。</p>
+      <div id="archive-selected"></div>
+      <div id="archive-compare" hidden>
+        <div class="archive-controls">
+          <label>参照实验<select id="archive-reference"></select></label>
+          <label>复测取值<select id="archive-method">
+            <option value="last">末次</option>
+            <option value="mean">平均值</option>
+            <option value="median">中位数</option>
+          </select></label>
+        </div>
+        <p>不计每份记录的初始基线。各图单独缩放，变化率相对于所选参照计算。横线表示缺项，增减不代表优劣。</p>
+        <p id="archive-hint" role="status"></p>
+        <div id="archive-results"></div>
+        <div class="archive-controls">
+          <button class="button" id="archive-csv" type="button">导出 CSV</button>
+          <button class="button" id="archive-json" type="button" title="包含原始测量值和环境说明">导出原始 JSON</button>
+          <button class="button button-primary" id="archive-save" type="button">保存分析草稿</button>
+        </div>
+        <p role="status" id="archive-status"></p>
+      </div>
+    </div>
+  </div>
+</section>
+<script>import "../scripts/experiment-archive";</script>
+<style is:global>
+  #archive {padding:30px 0 48px;border-top:1px solid var(--line);scroll-margin-top:112px;overflow-wrap:anywhere;}
+  #archive h2 {font-size:clamp(25px,3vw,38px);font-weight:560;margin-top:6px}
+  #archive h3 {font-size:18px;font-weight:560}
+  #archive p,#archive small,#archive-size {color:var(--muted);font-size:13px;line-height:1.75;margin-top:6px}
+  #archive p:empty {display:none}
+  #archive [hidden] {display:none}
+  .archive-heading,.archive-controls,#archive-filter,.archive-item,.archive-row {display:flex;align-items:center;gap:10px;justify-content:space-between}
+  .archive-heading,.archive-controls {flex-wrap:wrap}
+  .archive-body {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:40px;margin-top:22px}
+  .archive-detail {padding:24px;border-radius:18px;border:1px solid var(--line-strong);background:linear-gradient(135deg,var(--accent-bg),var(--violet-bg));align-self:start;}
+  #archive input[type=search],#archive select {min-width:0;background:var(--input);color:var(--text);font-size:14px;padding:10px;border-radius:10px;border:1px solid var(--line-strong)}
+  #archive-filter input {flex:1}
+  #archive select {display:block;width:100%;margin-top:6px}
+  #archive label {font-size:14px;min-width:0;cursor:pointer}
+  #archive input[type=checkbox] {width:18px;height:18px;flex:none;accent-color:var(--accent)}
+  #archive-list label {display:flex;align-items:center;gap:12px;flex:1}
+  #archive small {display:block;margin:2px 0 0}
+  .archive-item,.archive-row {font-size:14px;border-bottom:1px solid var(--line);padding:14px 0}
+  .archive-row {align-items:baseline}
+  .archive-row details {min-width:0;flex:1}
+  .archive-row summary {cursor:pointer}
+  .archive-row p {white-space:pre-wrap}
+  .archive-item a,.archive-row a,.archive-row button,#archive-clear,#archive-status a {color:var(--accent);font-size:13px;flex:none;min-height:32px;display:inline-flex;align-items:center}
+  .archive-controls {justify-content:flex-start;margin-top:18px}
+  .archive-controls label {flex:1 1 136px}
+  #archive #archive-error,#archive #archive-hint {color:var(--text);font-weight:550}
+  #archive-results figure {margin:24px 0 0}
+  #archive-results figcaption {font-weight:550;font-size:15px}
+  .archive-point {display:grid;grid-template-columns:1.5em minmax(0,1fr) 24% 22%;gap:10px;align-items:center;font:13px/1.6 var(--mono);margin:9px 0}
+  .archive-point i {background:var(--accent);height:7px;border-radius:2px}
+  .archive-point.reference i {background:var(--violet)}
+  .archive-point span:nth-child(3) {text-align:right}
+  .archive-point span:last-child {text-align:right;color:var(--muted)}
+  @media(max-width:800px) {
+    .archive-body {grid-template-columns:minmax(0,1fr);gap:16px}
+    .archive-detail {padding:16px}
+    .archive-controls .button {flex:1 1 130px}
+    .archive-point {font-size:12px;gap:6px;grid-template-columns:1.2em minmax(0,1fr) 32% 28%}
+  }
+</style>

@@ -34,6 +34,14 @@ func (s *authServer) serveContent(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusServiceUnavailable, "文档服务暂时不可用，请稍后重试。")
 		return
 	}
+	// A known content hash is not sufficient permission to read a draft image.
+	if user.Role == roleReader && strings.HasPrefix(r.URL.Path, "/api/assets/") {
+		assets, ok := s.api.(interface{ PublishedAsset(string) bool })
+		if !ok || !assets.PublishedAsset(strings.TrimPrefix(r.URL.Path, "/api/assets/")) {
+			fail(w, http.StatusNotFound, "图片不存在。")
+			return
+		}
+	}
 	if s.ai != nil && strings.HasPrefix(r.URL.Path, "/api/ai/") {
 		s.ai.ServeHTTP(w, r)
 		return

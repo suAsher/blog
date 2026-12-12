@@ -74,7 +74,45 @@ function onChange() {
     : "";
   render();
 }
+document.addEventListener(
+  "click",
+  (event) => {
+    if (
+      !(event.target instanceof Element) ||
+      !event.target.closest("[data-logout]")
+    )
+      return;
+    if (
+      pending ||
+      (modified && !confirm("实验输入尚未保存，确定丢弃并退出登录？"))
+    ) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (pending) status.textContent = "实验草稿正在保存，请稍后再退出。";
+    }
+  },
+  true,
+);
 form.addEventListener("input", onChange);
+form.addEventListener("experiment:reuse", (event) => {
+  if (pending || (modified && !window.confirm("替换上方未保存的实验输入？")))
+    return;
+  const record = (
+    event as CustomEvent<import("../lib/experiment-archive").ExperimentRecord>
+  ).detail;
+  title.value = ("复测 · " + record.title).slice(0, 120);
+  data.value = record.metrics
+    .map((m) => [m.name, m.unit, ...m.values].join("\t"))
+    .join("\n");
+  context.value = record.context.slice(0, context.maxLength);
+  onChange();
+  status.textContent =
+    (record.context.length > context.maxLength
+      ? "环境过长，已截取前 2400 字。"
+      : "") + "已带入原记录的测量值。请替换本次数据，保存将新建草稿。";
+  form.closest("section")?.scrollIntoView();
+  data.focus({ preventScroll: true });
+});
 example.addEventListener("click", () => {
   if (data.value || title.value || context.value) return;
   title.value = "示例 · 推理队列复测";
@@ -117,6 +155,7 @@ form.addEventListener("submit", async (event) => {
       ? "上一版已保存，当前改动尚未保存。"
       : "已保存实验草稿。";
     status.append(link);
+    form.dispatchEvent(new Event("experiment:saved"));
   } catch (error) {
     status.textContent = (error as Error).message;
   } finally {

@@ -27,6 +27,10 @@ class FakeServer:
         self.writes = []
 
     def call(self, method, path, payload=None):
+        if path.startswith("/api/documents?"):
+            assert method == "GET"
+            docs = [] if self.doc["status"] == "trash" else [self.doc.copy()]
+            return {"documents": docs, "total": len(docs)}
         if path.endswith("/export"):
             assert method == "GET"
             return ("---\ntitle: 标题\n---\n\n" + self.doc["source"]).encode()
@@ -59,6 +63,72 @@ class SyncTests(unittest.TestCase):
 
     def inspect(self):
         return syncer.inspect(self.server, self.fd, ID)[0]
+
+    def test_folder_scope_selection_and_last_second_remote_change(self):
+        (self.root / "nested").mkdir()
+        for name in ("nested/ignore.md", ".ignore.md", "picture.jpg", "新稿.md"):
+            (self.root / name).write_text("内容")
+        changes, issues, available = syncer.scan(self.server, self.fd)
+        self.assertEqual(([x.name for x in changes], issues, available), (["新稿.md"], [], 1))
+        with patch("builtins.input", side_effect=["标题", "1"]), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(syncer.choose(self.server, True), [ID])
+        plan = syncer.scan(self.server, self.fd, include_all=True)[0][0]
+        self.assertEqual(plan.action, "下载")
+        self.server.doc["version"] += 1
+        with self.assertRaises(syncer.SyncError):
+            syncer.apply_plan(self.server, self.fd, plan)
+        self.assertFalse(self.file.exists())
+
+    def test_folder_does_not_propagate_deletions(self):
+        self.run_sync()
+        original = self.file.read_bytes()
+        self.server.doc["status"] = "trash"
+        self.assertEqual(tuple(map(len, syncer.scan(self.server, self.fd)[:2])), (0, 1))
+        self.assertEqual(self.file.read_bytes(), original)
+        self.server.doc["status"] = "draft"
+        self.file.unlink()
+        self.assertEqual(tuple(map(len, syncer.scan(self.server, self.fd)[:2])), (0, 1))
+        self.assertFalse(self.server.writes)
+
+    def test_rejects_invalid_and_changed_new_files(self):
+        name = "report.md"
+        path = self.root / name
+        for data in (b"", b"\xff", b"\xef\xbb\xbftext", b"text\r\n", b"---\nvisibility: public\n---\nhello"):
+            path.write_bytes(data)
+            self.assertEqual(tuple(map(len, syncer.scan(self.server, self.fd)[:2])), (0, 1))
+        path.write_bytes(b"valid")
+        plan = syncer.new_plan(self.fd, ORIGIN, name)
+        path.write_bytes(b"different")
+        with self.assertRaises(syncer.SyncError):
+            syncer.create_draft(self.server, self.fd, plan)
+        self.assertEqual(list(self.root.iterdir()), [path])
+
+    def test_watch_and_declined_auto_never_write(self):
+        preview = syncer.scan(self.server, self.fd, [ID])
+        with contextlib.redirect_stdout(io.StringIO()), patch.object(syncer.time, "sleep", side_effect=[None, KeyboardInterrupt]), self.assertRaises(KeyboardInterrupt):
+            syncer.watch(self.server, self.fd, [ID], False, 30, False, preview)
+        with contextlib.redirect_stdout(io.StringIO()), patch("builtins.input", return_value="no"), self.assertRaises(syncer.SyncError):
+            syncer.watch(self.server, self.fd, [ID], False, 30, True, preview)
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_auto_requires_stability_again_after_disconnect(self):
+        preview = syncer.scan(self.server, self.fd, [ID])
+        with patch.object(syncer, "scan", side_effect=[syncer.Disconnected("断线"), preview, preview]), \
+                patch.object(syncer.time, "sleep", side_effect=[None, None, None, KeyboardInterrupt]) as wait, \
+                patch.object(syncer, "run_changes") as writes, patch("builtins.input", return_value="AUTO"), \
+                contextlib.redirect_stdout(io.StringIO()), self.assertRaises(KeyboardInterrupt):
+            syncer.watch(self.server, self.fd, [ID], False, 30, True, preview)
+        self.assertEqual([call.args[0] for call in wait.call_args_list], [30, 60, 30, 30])
+        self.assertEqual([call.args[2] for call in writes.call_args_list], [[], preview[0]])
+
+    def test_auto_requires_reconfirmation_after_expiry(self):
+        preview = syncer.scan(self.server, self.fd, [ID])
+        with patch.object(syncer, "scan", side_effect=syncer.Expired()), patch.object(syncer.time, "sleep"), \
+                patch.object(syncer, "sign_in") as login, patch("builtins.input", side_effect=["AUTO", "no"]), \
+                contextlib.redirect_stdout(io.StringIO()), self.assertRaises(syncer.SyncError):
+            syncer.watch(self.server, self.fd, [ID], False, 30, True, preview)
+        login.assert_called_once()
+        self.assertFalse(self.file.exists())
 
     def test_read_only_preview_and_cancel_never_write(self):
         self.run_sync(apply=False)

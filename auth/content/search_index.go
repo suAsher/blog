@@ -16,6 +16,8 @@ const maxRecordBytes = MaxSourceBytes*5 + (192 << 10) + maxHistoryBytes
 
 type searchView struct {
 	summary                        Summary
+	imageAliases                   map[string]string
+	images                         []imageReference
 	source                         string
 	title, description, tags, body string
 	ready                          bool
@@ -120,6 +122,12 @@ func viewBytes(view *searchView) int64 {
 	// Include string/slice headers, map/list bookkeeping and generous fixed
 	// metadata overhead rather than charging only the normalized Markdown bytes.
 	total := int64(1024 + len(view.source) + len(view.title) + len(view.description) + len(view.tags) + len(view.body))
+	for name, uri := range view.imageAliases {
+		total += int64(96 + len(name) + len(uri))
+	}
+	for _, image := range view.images {
+		total += int64(128 + len(image.name) + len(image.caption) + len(image.source))
+	}
 	metadata := view.summary
 	for _, text := range []string{metadata.ID, metadata.Title, metadata.Description, metadata.Date, metadata.Category, metadata.Cover, metadata.CreatedAt, metadata.UpdatedAt, metadata.PublishedAt, metadata.Kind, metadata.Maturity, metadata.Series} {
 		total += int64(len(text))
@@ -170,9 +178,12 @@ func (c *searchCache) get(id string, info os.FileInfo, published, query bool, lo
 	if query {
 		value = value.prepare(published)
 	}
+	return c.putLocked(id, info, value), nil
+}
+func (c *searchCache) putLocked(id string, info os.FileInfo, value searchRecord) searchRecord {
 	size := recordBytes(value)
 	if size > c.limit {
-		return value, nil
+		return value
 	}
 	if element := c.entries[id]; element != nil {
 		c.remove(element)
@@ -183,16 +194,16 @@ func (c *searchCache) get(id string, info os.FileInfo, published, query bool, lo
 	element := c.order.PushFront(searchEntry{id: id, info: info, value: value, size: size})
 	c.entries[id] = element
 	c.bytes += size
-	return value, nil
+	return value
 }
 func indexRecord(d *record) searchRecord {
-	working := &searchView{summary: summary(d, d.Working), source: d.Working.Source}
+	working := &searchView{summary: summary(d, d.Working), source: d.Working.Source, imageAliases: copyAliases(d.Aliases)}
 	result := searchRecord{status: d.Status, working: working, activity: append([]activityBucket{}, d.Activity...), workingAliases: append([]string{}, d.WorkingTitleAliases...), publishedAliases: append([]string{}, d.PublishedTitleAliases...)}
 	if d.Published != nil {
-		if sameContent(d.Working, *d.Published) {
+		if sameContent(d.Working, *d.Published) && sameAliases(d.Aliases, publishedAliases(d)) {
 			result.published = working
 		} else {
-			result.published = &searchView{summary: summary(d, *d.Published), source: d.Published.Source}
+			result.published = &searchView{summary: summary(d, *d.Published), source: d.Published.Source, imageAliases: copyAliases(publishedAliases(d))}
 		}
 	}
 	return result

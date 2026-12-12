@@ -2,7 +2,9 @@
 
 一个支持自托管的技术知识空间，适合长期记录、学习、实验和分享。Astro 与 TypeScript 提供工作台、阅读器和编辑器，Go 服务负责账号、Markdown 文档、图片、全文检索、发布快照和修订历史。基础功能无需数据库或外部模型服务。
 
-**[1.3 使用指南](docs/workbench.md)** · [学习与实践](docs/learning-workflow.md) · [Markdown 同步](docs/markdown-sync.md) · [公开站点与 AI](docs/public-and-ai.md) · [部署](docs/deployment.md)
+**[1.4 使用指南](docs/workbench.md)** · [学习与实践](docs/learning-workflow.md) · [Markdown 同步](docs/markdown-sync.md) · [公开站点与 AI](docs/public-and-ai.md) · [部署](docs/deployment.md)
+
+1.4 增加了[实验档案与跨实验对比](docs/workbench.md#实验档案与跨实验对比)、[批注和图片检索](docs/resource-search.md)、[文章大纲编排](docs/article-outline.md)与[本机目录自动同步](docs/markdown-sync.md)。也可安装[网页剪藏](tools/clipper/README.md)，把选中的资料带入随手记。
 
 管理员和编辑共享写作空间，读者可以浏览空间内已发布的文章。访客只能通过公开站点查看明确公开发布的文章。草稿、编辑中的改动和课程资料不会因程序升级而自动发布。示例文章单独标注，需主动选择「查看示例」。
 

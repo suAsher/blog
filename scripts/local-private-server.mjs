@@ -127,7 +127,8 @@ export async function startPrivateServer(options = {}) {
       verify.once('error', () => { res.writeHead(502); res.end(); }); verify.end();
     });
     await new Promise((yes, no) => { server.once('error', no); server.listen(port, '127.0.0.1', yes); });
-    return { origin, fixture, stop };
+    // Expose only the ephemeral public certificate for clients with their own trust store.
+    return { origin, fixture, stop, certificatePEM: certificate.toString() };
   } catch (error) { await stop(); throw error; }
 }
 
