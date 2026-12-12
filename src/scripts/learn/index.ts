@@ -54,6 +54,12 @@ export async function loadLearningPaths(selectId?: string) {
       : "";
     renderPaths();
     renderDetail();
+    // Initial fragments arrive before the asynchronous chapter list exists.
+    if (!selectId && /^#(?:chapter|practice)-[a-zA-Z0-9_-]{1,80}$/.test(location.hash)) {
+      const target = get("learn-detail").querySelector<HTMLElement>(location.hash);
+      target?.scrollIntoView({ block: "start" });
+      target?.querySelector<HTMLElement>(".learn-record-create, summary")?.focus({ preventScroll: true });
+    }
   } catch (error) {
     get("learn-status").textContent =
       error instanceof Error ? error.message : "路线读取失败。";
@@ -75,6 +81,7 @@ function selectPath(id: string) {
   currentId = id;
   const url = new URL(location.href);
   url.searchParams.set("id", id);
+  url.hash = "";
   history.replaceState(null, "", url);
   renderPaths();
   renderDetail();

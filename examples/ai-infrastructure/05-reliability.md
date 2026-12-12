@@ -109,10 +109,16 @@ assert partial_deadline == "partial_timeout" and len(deadline_trace) == 1
 assert simulate([(1, "transient")] * 3, max_attempts=2)[0] == "attempt_budget"
 assert simulate([(4, "transient"), (1, "ok")], deadline=6)[0] == "no_retry_window"
 assert all(end <= 10 and end >= start for _, start, end, _ in trace)
-print("normal: result=ok attempts=2 finished_at=9")
-print("short_budget: result=deadline attempts=2 finished_at=7")
-print("partial_output: automatic_retry=False")
-print("partial_timeout: automatic_retry=False attempts=1 finished_at=5")
+
+# 在这里改变练习条件，保留上方基准测试。
+outcomes = [(3, "transient"), (4, "ok")]
+for label, budget in [("normal", 10), ("short_budget", 7)]:
+    result, events = simulate(outcomes, deadline=budget)
+    print(f"{label}: result={result} attempts={len(events)} finished_at={events[-1][2]}")
+_, partial = simulate([(1, "partial"), (1, "ok")])
+print(f"partial_output: automatic_retry={len(partial) > 1}")
+print(f"{partial_timeout}: automatic_retry={len(partial_trace) > 1} "
+      f"attempts={len(partial_trace)} finished_at={partial_trace[-1][2]}")
 ```
 
 运行输出：

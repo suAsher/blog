@@ -44,7 +44,7 @@ test('full-text search finds code in the body and handles zero results', async (
   await expect(page.locator('#article-results')).toContainText(featuredTitle);
   await expect(page.getByRole('status').filter({ hasText: '共 1 篇文章' })).toBeVisible();
   await query.fill('a-phrase-that-does-not-exist-713');
-  await expect(page.getByRole('heading', { name: '还没有找到这片叶子' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '已发布文章中没有匹配项' })).toBeVisible();
   await expect(page.locator('#article-results .article-card:visible')).toHaveCount(0);
   await page.getByRole('button', { name: '清除搜索与筛选' }).click();
   await expect(query).toHaveValue('');

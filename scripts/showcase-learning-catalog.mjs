@@ -188,7 +188,7 @@ try {
   const navigation = page.getByRole("region", { name: "技术路线章节导航" });
   await expect(navigation).toContainText("第 1 / 6 篇可读文章");
   await navigation
-    .getByRole("button", { name: "完成本节，继续学习 →" })
+    .getByRole("button", { name: "标记已读，继续学习 →" })
     .click();
   await expect(page).toHaveURL(
     new URL(`/articles/${linux.second}/?path=${linux.id}`, service.origin).href,

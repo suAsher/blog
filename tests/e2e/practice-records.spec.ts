@@ -57,6 +57,12 @@ test("chapter evidence can be created, reopened and unlinked without changing pr
     const title = uniqueName("亲手验证");
     const dialog = page.getByRole("dialog", { name: "记录这次实践" });
     await dialog.getByLabel("记录标题", { exact: true }).fill(title);
+    await dialog
+      .getByRole("combobox", { name: "记录模板", exact: true })
+      .selectOption("comparison");
+    await expect(
+      dialog.getByRole("link", { name: "打开实验室对比数据 ↗" }),
+    ).toHaveAttribute("href", "/lab/#compare");
     const createdResponse = page.waitForResponse(
       (response) =>
         response.url().endsWith("/api/documents") &&
@@ -69,6 +75,7 @@ test("chapter evidence can be created, reopened and unlinked without changing pr
     content.track(document);
     expect(document.status).toBe("draft");
     expect(document.source).toContain("## 失败原因");
+    expect(document.source).toContain("## 基线与复测");
     await expect(dialog.getByRole("status")).toContainText("已关联");
     await expect(
       dialog.getByRole("link", { name: "继续写作", exact: true }),
@@ -195,7 +202,20 @@ test("existing published evidence is readable and unavailable evidence remains r
       page
         .locator(".learn-record-list")
         .getByRole("link", { name: document.title, exact: true }),
-    ).toHaveAttribute("href", `/articles/${document.id}/?path=${id}`);
+    ).toHaveAttribute(
+      "href",
+      `/articles/${document.id}/?path=${id}&practice=first`,
+    );
+    await page
+      .locator(".learn-record-list")
+      .getByRole("link", { name: document.title, exact: true })
+      .click();
+    const nav = page.getByRole("region", { name: "技术路线章节导航" });
+    await expect(nav).toContainText("实践记录");
+    await expect(nav).not.toContainText("已不在当前可读路线");
+    await nav.getByRole("link", { name: "返回本章 · 动手验证" }).click();
+    await expect(page).toHaveURL(`/learn/?id=${id}#chapter-first`);
+    await expect(page.locator("#chapter-first summary")).toBeInViewport();
     await content.action(document, "trash");
     await page.reload();
     await expect(page.locator(".learn-record-list")).toContainText(

@@ -92,8 +92,8 @@ def validate(raw, window=16):
 
 sample = {"request_id": "r-1", "input_ids": [1, 2, 3],
           "max_output": 4, "deadline_ms": 200}
-assert validate(sample).input_ids == (1, 2, 3)
-assert validate({**sample, "input_ids": [1] * 12}).max_output == 4
+accepted = [validate(sample), validate({**sample, "input_ids": [1] * 12})]
+assert accepted[0].input_ids == (1, 2, 3) and accepted[1].max_output == 4
 invalid = [
     {**sample, "max_output": True},
     {**sample, "input_ids": [False]},
@@ -109,7 +109,8 @@ for value in invalid:
         continue
     raise AssertionError("invalid request accepted")
 assert sample["input_ids"] == [1, 2, 3]
-print("accepted=2 rejected=6 input_unchanged=True")
+print(f"accepted={len(accepted)} rejected={len(invalid)} "
+      f"input_unchanged={sample['input_ids'] == [1, 2, 3]}")
 ```
 
 运行输出：

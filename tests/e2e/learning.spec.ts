@@ -67,9 +67,12 @@ test("learning routes keep chapter sequence, published isolation and completion 
     await page.goto(`/articles/${first.id}/?path=${route!.id}`);
     const navigation = page.getByRole("region", { name: "技术路线章节导航" });
     await expect(navigation).toContainText("第 1 / 2 篇可读文章");
+    await expect(navigation.getByRole("link", { name: "记录本章实践" })).toHaveAttribute(
+      "href", `${baseURL}/learn/?id=${route!.id}#practice-start`,
+    );
     await expect(page.locator("#article-body")).toContainText("发布的学习正文");
     await navigation
-      .getByRole("button", { name: "完成本节，继续学习 →" })
+      .getByRole("button", { name: "标记已读，继续学习 →" })
       .click();
     await expect(page).toHaveURL(new RegExp(`/articles/${second.id}/\\?path=`));
     await expect(navigation).toContainText("第 2 / 2 篇可读文章");

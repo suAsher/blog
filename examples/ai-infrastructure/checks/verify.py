@@ -39,6 +39,16 @@ def main():
                 capture_output=True, text=True, timeout=10, check=True,
             )
             assert len(completed.stdout) < 4096 and not completed.stderr
+            if name == "03-memory-budget.md":
+                for output, block, expected in [(1024, 16, 64), (513, 16, 126), (513, 32, 124)]:
+                    changed = blocks[0].replace("second_output = 512", f"second_output = {output}")
+                    changed = changed.replace("block_size = 16", f"block_size = {block}")
+                    script.write_text(changed)
+                    run = subprocess.run(
+                        [sys.executable, "-I", str(script)], cwd=directory,
+                        capture_output=True, text=True, timeout=10, check=True,
+                    )
+                    assert run.stdout.strip().endswith(f"free_MiB={expected}"), run.stdout
         expected = re.findall(r"(?ms)^```text\n(.*?)^```$", source)
         assert len(expected) == 1, name
         assert completed.stdout.strip() == expected[0].strip(), name

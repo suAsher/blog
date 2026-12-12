@@ -245,7 +245,7 @@ export class DocumentEditor {
     this.updateChrome();
     this.restoreBackup();
     this.wordCount();
-    if (this.mode !== "write") void this.preview();
+    if (this.mode === "split" || this.mode === "preview") void this.preview();
   }
   clear() {
     this.explorerDialog.close();
@@ -303,6 +303,7 @@ export class DocumentEditor {
         : "草稿";
     status.classList.toggle("published", doc.status === "published");
     for (const id of [
+      "milestone-document",
       "save-document",
       "publish-document",
       "trash-document",
@@ -343,7 +344,7 @@ export class DocumentEditor {
     }, 800);
     clearTimeout(this.previewTimer);
     this.previewTimer = setTimeout(() => {
-      if (this.mode !== "write") void this.preview();
+      if (this.mode === "split" || this.mode === "preview") void this.preview();
     }, 550);
   }
   async flush(): Promise<boolean> {
@@ -519,6 +520,7 @@ export class DocumentEditor {
     input("document-word-count").textContent =
       `${fields.source.value.replace(/\s/g, "").length.toLocaleString("zh-CN")} 字符`;
     const content = this.content;
+    input("publish-label").textContent = content.visibility === "public" ? "公开发布" : "发布到空间";
     const summary = [
       content.kind === "note" ? "随手记" : "文章",
       content.maturity === "growing"
@@ -526,7 +528,7 @@ export class DocumentEditor {
         : content.maturity === "evergreen"
           ? "常青"
           : "",
-      content.visibility === "public" ? "公开" : "",
+      content.visibility === "public" ? "所有人可见" : "空间成员可见",
       content.series,
       ...content.tags.slice(0, 2).map((tag) => `#${tag}`),
     ].filter(Boolean);
@@ -536,7 +538,8 @@ export class DocumentEditor {
   private setMode(mode: string) {
     this.mode = mode;
     input("editor-body").dataset.mode = mode;
-    input("preview-pane").hidden = mode === "write";
+    input("preview-pane").hidden = mode === "write" || mode === "reference";
+    input("reference-pane").hidden = mode !== "reference";
     input("source-toolbar").hidden =
       mode === "preview" || this.current?.status === "trash";
     document
@@ -546,7 +549,7 @@ export class DocumentEditor {
         button.classList.toggle("active", selected);
         button.setAttribute("aria-pressed", String(selected));
       });
-    if (mode !== "write") void this.preview();
+    if (mode === "split" || mode === "preview") void this.preview();
   }
   private async preview() {
     if (!this.current) return;

@@ -12,6 +12,7 @@ import {
 } from "../../lib/import-inbox";
 import { errorMessage } from "./utilities";
 import { appendImportRoute } from "./import-route";
+import { readCourseManifest, type CourseManifest } from "../../lib/course-manifest";
 
 const element = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -30,6 +31,9 @@ export class DocumentImporter {
   private selection: SelectedImport[] = [];
   private skipped: string[] = [];
   private choices: Record<string, ImportAction> = {};
+  private manifestFile?: SelectedImport;
+  private course?: CourseManifest;
+  private courseNotice = "";
   private preview: ImportPreview | undefined;
   private previewTask: Promise<void> | undefined;
   private selectionVersion = 0;
@@ -124,8 +128,13 @@ export class DocumentImporter {
       file,
       path: file.webkitRelativePath || file.name,
     }));
+    const manifests = entries.filter(item =>
+      /^(?:[^/]+\/)?index\.json$/i.test(item.path) && !unsafe.test(item.path));
+    this.manifestFile = manifests.length === 1 ? manifests[0] : undefined;
+    this.course = undefined;
+    this.courseNotice = manifests.length > 1 ? "一次只能编排一份课程清单。本次将按目录建议章节。" : "";
     this.skipped = entries
-      .filter((item) => !allowed.test(item.path) || unsafe.test(item.path))
+      .filter((item) => item !== this.manifestFile && (!allowed.test(item.path) || unsafe.test(item.path)))
       .map((item) => item.path);
     this.selection = entries.filter(
       (item) => allowed.test(item.path) && !unsafe.test(item.path),
@@ -162,7 +171,9 @@ export class DocumentImporter {
     element("import-skip-note").textContent =
       `已跳过 ${this.skipped.length} 个不支持、隐藏或可能包含凭据的文件；它们不会上传。`;
     this.problem =
-      total > 32 * 1024 * 1024
+      this.manifestFile && !this.selection.length
+        ? "请同时选择课程清单和其中的 Markdown 或 TXT 文章。"
+        : total > 32 * 1024 * 1024
         ? "本批超过 32 MB，请分批选择文档与配图。"
         : this.selection.length > 500
           ? "每批最多 500 个文件，请分批导入。"
@@ -193,6 +204,25 @@ export class DocumentImporter {
       try {
         const result = await previewImport(this.selection);
         if (version !== this.selectionVersion) return;
+        if (this.manifestFile) {
+          const file = this.manifestFile.file;
+          try {
+            const course = await readCourseManifest(file);
+            if (version !== this.selectionVersion) return;
+            this.course = course;
+            const files = course.chapters.flatMap(chapter => chapter.files);
+            const prefix = this.manifestFile.path.slice(0, -file.name.length);
+            const readme = result.candidates.find(item => item.path === prefix + "README.md");
+            if (readme && !files.includes("README.md") && !this.choices[readme.path])
+              this.choices[readme.path] = "skip";
+            this.courseNotice = "已识别课程《" + course.title + "》 · " + course.chapters.length + " 章，" +
+              files.length + " 篇。index.json 仅在本机读取。导入后可预览章节并确认创建路线。";
+          } catch (error) {
+            if (version !== this.selectionVersion) return;
+            this.course = undefined;
+            this.courseNotice = (error instanceof Error ? error.message : "课程清单读取失败。") + " 仍可导入正文并按目录编排。";
+          }
+        }
         this.preview = result;
         this.callbacks.quota(result.quota);
         this.renderPreview(result);
@@ -217,6 +247,12 @@ export class DocumentImporter {
     intro.textContent =
       "新文档默认创建草稿，已有文档默认跳过。更新只写入工作副本，线上版本仍需手动发布。";
     area.append(heading, intro);
+    if (this.courseNotice) {
+      const note = document.createElement("p");
+      note.className = "course-manifest-notice";
+      note.textContent = this.courseNotice;
+      area.append(note);
+    }
     const list = document.createElement("div");
     list.className = "import-candidates";
     preview.candidates.forEach((candidate) =>
@@ -307,7 +343,9 @@ export class DocumentImporter {
         this.requestId,
       );
       this.callbacks.quota(result.quota);
-      this.renderReport(result);
+      this.renderReport(result, this.course);
+      this.manifestFile = undefined;
+      this.course = undefined;
       this.selection = [];
       this.skipped = [];
       this.preview = undefined;
@@ -373,7 +411,7 @@ export class DocumentImporter {
     }
   }
 
-  private renderReport(report: SavedImportReport) {
+  private renderReport(report: SavedImportReport, course?: CourseManifest) {
     const area = element("import-report");
     area.hidden = false;
     area.replaceChildren();
@@ -405,7 +443,7 @@ export class DocumentImporter {
       );
     }
     if (report.warnings.length) this.lines(area, report.warnings);
-    appendImportRoute(area, report);
+    appendImportRoute(area, report, course);
     const affected = [...report.imported, ...(report.updated || [])];
     if (affected.length) {
       const list = document.createElement("div");

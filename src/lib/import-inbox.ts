@@ -41,6 +41,7 @@ export type RevisionSummary = {
   title: string;
   savedAt: string;
   reason: string;
+  milestone?: boolean;
 };
 export interface RevisionDetail extends RevisionSummary {
   content: DocumentContent;
@@ -126,6 +127,7 @@ const metadata = [
   ["cover", "封面"],
   ["kind", "文档类型"],
   ["maturity", "成长状态"],
+  ["visibility", "发布范围"],
   ["series", "系列"],
   ["related", "相关文档"],
 ] as const;
@@ -139,8 +141,10 @@ export function compareContent(
 ) {
   let metadataTruncated = false;
   const fields = metadata.flatMap(([key, label]) => {
-    const left = value(before[key]),
-      right = value(after[key]);
+    const describe = (doc: DocumentContent) => key === "visibility"
+      ? doc.visibility === "public" ? "所有人可见（博客与 RSS）" : "空间成员可见（含读者）"
+      : value(doc[key]);
+    const left = describe(before), right = describe(after);
     if (left.length > 2000 || right.length > 2000) metadataTruncated = true;
     return left === right
       ? []

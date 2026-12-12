@@ -168,6 +168,7 @@ Markdown 使用 Goldmark/GFM 渲染，不启用不安全原始 HTML，也不由�
 | `GET /api/ai/status`、`POST /api/ai/reindex` | AI 索引状态与手动更新；未配置时 `enabled:false` |
 | `POST /api/ai/search`、`/api/ai/ask`、`/api/ai/related` | 已发布内容的语义检索、带出处问答、关联推荐；最多 2 个并发 |
 | `GET /blog/`、`/blog/{id}/`、`/feed.xml`、`/sitemap.xml`、`/robots.txt` | **匿名**公开站点，仅含 `visibility: public` 的发布快照；独立每 IP 每分钟 120 次限流 |
+| `POST /api/documents/{id}/milestone` | 保存当前工作稿里程碑，需提供当前版本号 `version`，沿用历史版本的数量与容量上限 |
 | `POST /api/preview` | 与正式阅读一致的安全 Markdown 预览 |
 | `POST /api/import`、`POST /api/assets` | 文档/目录导入与单独图片上传 |
 | `GET /api/assets/{hash}.{ext}` | 登录后的私有图片读取 |

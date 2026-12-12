@@ -1,3 +1,5 @@
+import { foldSearchText } from "./search-preview";
+
 export interface HighlightSegment { text: string; match: boolean }
 export function commandMatches(title: string, aliases: string[], query: string): boolean {
   const term = query.replace(/^\s*>\s*/, '').trim().toLocaleLowerCase();
@@ -5,8 +7,8 @@ export function commandMatches(title: string, aliases: string[], query: string):
 }
 export function highlightSegments(text: string, query: string): HighlightSegment[] {
   if (!text) return [];
-  const lower = text.toLocaleLowerCase();
-  const tokens = [...new Set(query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean))].slice(0, 12);
+  const lower = foldSearchText(text);
+  const tokens = [...new Set(foldSearchText(query.trim()).split(/\s+/).filter(Boolean))].slice(0, 12);
   const ranges: { start: number; end: number }[] = [];
   for (const token of tokens) {
     let at = lower.indexOf(token);

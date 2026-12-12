@@ -100,6 +100,13 @@ export function passageParams(state: PassageQuery): URLSearchParams {
   return params;
 }
 
+/** Copy a stable Wiki citation without a private search term, title or route. */
+export function passageCitation(passage: Pick<Passage, "documentId" | "anchor">): string | null {
+  const { documentId, anchor } = passage;
+  if (!identifier.test(documentId) || !passageAnchor.test(anchor) || documentId.length + anchor.length + 1 > 200) return null;
+  return `[[${documentId}#${anchor}|查看引用段落]]`;
+}
+
 export function passageHref(
   passage: Passage,
   query: string,

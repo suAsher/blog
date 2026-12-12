@@ -115,10 +115,13 @@ def simulate(requests, prefill_ms=2, decode_ms=10):
     return rows
 
 
+baseline = simulate([("A", 0, 20, 3), ("B", 5, 80, 2)])
+assert [row["ttft"] for row in baseline] == [50, 235]
+assert [row["end"] for row in baseline] == [70, 250]
+
+# 在这里调整请求，保留上方的基准检查。
 requests = [("A", 0, 20, 3), ("B", 5, 80, 2)]
 rows = simulate(requests)
-assert [row["ttft"] for row in rows] == [50, 235]
-assert [row["end"] for row in rows] == [70, 250]
 for row in rows:
     print(row["name"], row["wait"], row["ttft"], row["latency"])
 ```

@@ -105,3 +105,27 @@
     font-size: 10px;
   }
 }
+
+#quick-scopes:not([hidden]) {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+#quick-scopes button {
+  border-radius: 7px;
+  padding: 8px 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+#quick-scopes button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+#quick-results > .quiet-link {
+  display: block;
+  padding: 9px 12px;
+}
+#quick-results .search-result strong {
+  overflow-wrap: anywhere;
+}

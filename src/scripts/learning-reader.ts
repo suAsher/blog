@@ -1,15 +1,11 @@
 import { requestJSON, type DocumentSummary } from "../lib/documents";
-import { lessonNeighbors } from "../lib/learning-navigation";
+import type { LearningPath } from "../lib/learning-paths";
+import { lessonNeighbors, practiceChapters } from "../lib/learning-navigation";
 import { element, patchEntry } from "./shared";
 
-type Path = {
-  id: string;
-  title: string;
-  chapters: { title: string; documentIds: string[] }[];
-};
-
 export async function initLearningNavigation(documentId: string) {
-  const pathId = new URLSearchParams(location.search).get("path");
+  const params = new URLSearchParams(location.search);
+  const pathId = params.get("path");
   const target = document.getElementById("learning-navigation");
   if (!pathId || !/^[a-f0-9]{32}$/.test(pathId) || !target) return;
   target.hidden = false;
@@ -22,7 +18,36 @@ export async function initLearningNavigation(documentId: string) {
   }
   target.replaceChildren(back, element("p", "", "正在连接这篇文章的学习路线…"));
   try {
-    const path = await requestJSON<Path>(`/api/learning-paths/${pathId}`);
+    const path = await requestJSON<LearningPath>(
+      `/api/learning-paths/${pathId}`,
+    );
+    const practice = params.get("practice");
+    const chapters = practiceChapters(path.chapters, documentId, practice);
+    if (chapters.length || practice) {
+      const links = element("div", "learning-reader-links");
+      for (const chapter of chapters) {
+        const link = element("a", "button", `返回本章 · ${chapter.title}`);
+        link.href = `${back.href}#chapter-${encodeURIComponent(chapter.id)}`;
+        links.append(link);
+        if (chapters.length === 1 && breadcrumb instanceof HTMLAnchorElement) {
+          breadcrumb.href = link.href;
+          breadcrumb.textContent = "← 返回本章";
+        }
+      }
+      target.replaceChildren(
+        back,
+        element("h2", "", path.title),
+        element(
+          "p",
+          "",
+          chapters.length
+            ? "实践记录 · 阅读这份成果不会改变章节的实践完成标记。"
+            : "此章节与实践记录的关联已移除。",
+        ),
+        links,
+      );
+      return;
+    }
     const documents: DocumentSummary[] = [];
     for (let offset = 0; offset < 10000; offset += 1000) {
       const page = await requestJSON<{
@@ -70,10 +95,18 @@ export async function initLearningNavigation(documentId: string) {
       link.href = `/articles/${id}/?path=${pathId}`;
       links.append(link);
     }
+    const chapter = path.chapters.find((item) =>
+      item.documentIds.includes(documentId),
+    );
+    if (chapter) {
+      const practiceLink = element("a", "button", "记录本章实践");
+      practiceLink.href = `${back.href}#practice-${encodeURIComponent(chapter.id)}`;
+      links.append(practiceLink);
+    }
     const complete = element(
       "button",
       "button button-primary",
-      neighbors.next ? "完成本节，继续学习 →" : "完成本节，返回路线",
+      neighbors.next ? "标记已读，继续学习 →" : "标记已读，返回路线",
     );
     complete.type = "button";
     complete.addEventListener("click", () => {
@@ -101,7 +134,7 @@ export async function initLearningNavigation(documentId: string) {
 }
 
 function renderRouteOutline(
-  path: Path,
+  path: LearningPath,
   titles: Map<string, string>,
   pathId: string,
   current: string,

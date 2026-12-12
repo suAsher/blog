@@ -7,6 +7,8 @@ import {
 import {
   practiceRecordDraft,
   practiceRecordUpdate,
+  practiceTemplates,
+  type PracticeTemplate,
 } from "../../lib/practice-records";
 import type { LearningPath } from "../../lib/learning-paths";
 import { button, element } from "../workspaces/dom";
@@ -53,6 +55,26 @@ export function openPracticeRecords(
     .slice(0, 160)
     .join("");
   titleLabel.append(titleInput);
+  const templateLabel = element("label", "", "记录模板");
+  const template = element("select");
+  for (const [key, item] of Object.entries(practiceTemplates))
+    template.add(new Option(item.title, key));
+  templateLabel.append(template);
+  const hint = element(
+    "p",
+    "learn-record-help",
+    practiceTemplates.general.hint,
+  );
+  hint.setAttribute("aria-live", "polite");
+  const compare = element("a", "quiet-link", "打开实验室对比数据 ↗");
+  compare.href = "/lab/#compare";
+  compare.target = "_blank";
+  compare.rel = "noopener";
+  template.addEventListener("change", () => {
+    hint.textContent =
+      practiceTemplates[template.value as PracticeTemplate].hint;
+    if (template.value === "comparison") hint.append(" ", compare);
+  });
   const selectLabel = element("label", "", "选择已有文档");
   const select = element("select");
   select.required = true;
@@ -84,7 +106,9 @@ export function openPracticeRecords(
   );
   submit.type = "submit";
   submit.hidden = mode === "recover";
-  form.append(titleLabel, selectLabel, submit);
+  form.append(titleLabel);
+  if (mode === "create") form.append(templateLabel, hint);
+  form.append(selectLabel, submit);
   const status = element("p", "learn-record-status");
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");
@@ -113,6 +137,7 @@ export function openPracticeRecords(
     close.disabled = reload.disabled = retry.disabled = value;
     titleInput.disabled =
       value || mode !== "create" || Boolean(pending) || finished;
+    template.disabled = titleInput.disabled;
     select.disabled =
       value || mode !== "associate" || Boolean(pending) || finished;
     submit.disabled =
@@ -207,6 +232,8 @@ export function openPracticeRecords(
         path,
         context.chapter.id,
         titleInput.value,
+        new Date(),
+        template.value as PracticeTemplate,
       );
       submitted = true;
       const doc = await requestJSON<DocumentDetail>(

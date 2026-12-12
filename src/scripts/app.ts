@@ -1,8 +1,10 @@
 import {
   commandMatches,
-  highlightSegments,
   nextCommandIndex,
 } from "../lib/commands";
+import { draftSearchHref, resultExcerpt } from "../lib/search-preview";
+import { displayMatches } from "./search-highlight";
+import { requestJSON, type DocumentList } from "../lib/documents";
 import { reviewDocuments } from "../lib/daily";
 import { clearPrivateSession, releaseLogoutIntent } from '../lib/auth-lifecycle';
 import { initReadingSync } from './reading-sync';
@@ -126,6 +128,9 @@ const dialog = document.querySelector<HTMLDialogElement>("#search-dialog");
 const query = document.querySelector<HTMLInputElement>("#quick-search");
 const results = document.querySelector<HTMLElement>("#quick-results");
 const searchStatus = document.getElementById("quick-search-status");
+const scopes = document.getElementById("quick-scopes");
+let searchDrafts = false;
+let editorAccess = false;
 let searchVersion = 0;
 let quickTimer: ReturnType<typeof setTimeout>;
 let quickRequest: AbortController | undefined;
@@ -133,6 +138,7 @@ let selectedIndex = -1;
 let renderedTerm = "";
 let resumeArticle: { id: string; title: string } | undefined;
 interface Command {
+  editorOnly?: boolean;
   title: string;
   detail: string;
   aliases: string[];
@@ -143,6 +149,7 @@ function commands(): Command[] {
   const actions: Command[] = [
     {
       title: "随手记",
+      editorOnly: true,
       detail: "快速保存一个想法为草稿",
       aliases: ["note", "capture", "笔记", "记录"],
       action: () =>
@@ -150,6 +157,7 @@ function commands(): Command[] {
     },
     {
       title: "新建文档",
+      editorOnly: true,
       detail: "从一个新想法开始",
       aliases: ["new", "write", "写作"],
       href: "/manage/?new=1",
@@ -162,12 +170,14 @@ function commands(): Command[] {
     },
     {
       title: "导入文档",
+      editorOnly: true,
       detail: "带入 Markdown、TXT 与配图",
       aliases: ["import", "upload", "上传"],
       href: "/manage/?import=1",
     },
     {
       title: "资料收件箱",
+      editorOnly: true,
       detail: "整理待验证资料，找到尚未归入路线的文档",
       aliases: ["inbox", "整理", "收件箱", "验证"],
       href: "/inbox/",
@@ -180,12 +190,14 @@ function commands(): Command[] {
     },
     {
       title: "技术学习路线",
+      editorOnly: true,
       detail: "按方向、章节循序学习，回到上次读到的地方",
       aliases: ["learn", "course", "路线", "课程", "章节"],
       href: "/learn/",
     },
     {
       title: "专题工作台",
+      editorOnly: true,
       detail: "整理阅读路径、问题与对照研究",
       aliases: ["workspace", "topic", "研究", "专题", "对照"],
       href: "/workspaces/",
@@ -210,12 +222,14 @@ function commands(): Command[] {
     },
     {
       title: "首页",
+      editorOnly: true,
       detail: "返回今日与最新内容",
       aliases: ["home", "today", "今天"],
       href: "/",
     },
     {
       title: "内容实验室",
+      editorOnly: true,
       detail: "试用交互图表、流程图和内容模板",
       aliases: ["lab", "实验", "模板"],
       href: "/lab/",
@@ -259,19 +273,10 @@ function row(node: HTMLAnchorElement | HTMLButtonElement) {
   node.id = `command-result-${results?.querySelectorAll("[data-command-row]").length || 0}`;
   return node;
 }
-function appendHighlighted(parent: HTMLElement, value: string, term: string) {
-  highlightSegments(value, term).forEach((segment) =>
-    parent.append(
-      segment.match
-        ? element("mark", "", segment.text)
-        : document.createTextNode(segment.text),
-    ),
-  );
-}
 function renderActions(term: string) {
   if (!results) return;
   const actions = commands().filter((command) =>
-    commandMatches(command.title, command.aliases, term),
+    (!command.editorOnly || editorAccess) && commandMatches(command.title, command.aliases, term),
   );
   if (actions.length)
     results.append(element("p", "command-section-title", "快速行动"));
@@ -324,7 +329,13 @@ async function quickSearch() {
   const term = query.value.trim();
   renderedTerm = term;
   results.replaceChildren();
-  const actionCount = renderActions(term);
+  const drafts = editorAccess && searchDrafts && !term.startsWith(">");
+  if (drafts && !term) {
+    results.append(element("p", "search-hint", "输入关键词查找未发布的草稿和随手记。"));
+    if (searchStatus) searchStatus.textContent = "仅编辑和管理员可查阅";
+    return;
+  }
+  const actionCount = drafts ? 0 : renderActions(term);
   if (!term || term.startsWith(">")) {
     if (!actionCount)
       results.append(
@@ -337,51 +348,44 @@ async function quickSearch() {
     if (searchStatus)
       searchStatus.textContent = term
         ? `${actionCount || 0} 个操作`
-        : "搜索全文，或输入 > 执行操作";
+        : usingExamples() ? "搜索示例文章" : "搜索已发布内容 · 输入 > 执行操作";
     return;
   }
   const loading = element("p", "search-hint", "正在查找…");
   results.append(loading);
   const started = performance.now();
   try {
-    const matches = (
-      await queryPublished(term, "", "", 0, 7, quickRequest.signal)
-    ).documents;
+    const data = drafts
+      ? await requestJSON<DocumentList>(
+          "/api/documents?" + new URLSearchParams({ status: "draft", q: term, limit: "7" }),
+          { signal: quickRequest.signal },
+        )
+      : await queryPublished(term, "", "", 0, 7, quickRequest.signal);
     if (version !== searchVersion) return;
     loading.remove();
+    const scope = drafts ? "草稿与随手记" : usingExamples() ? "示例文章" : "已发布文章";
     if (searchStatus)
-      searchStatus.textContent = `${matches.length}${matches.length === 7 ? "+" : ""} 篇匹配 · ${Math.max(1, Math.round(performance.now() - started))} ms`;
-    if (!matches.length)
+      searchStatus.textContent = `${scope} · ${data.total} 篇匹配 · ${Math.max(1, Math.round(performance.now() - started))} ms`;
+    if (!data.documents.length)
       results.append(
-        element("p", "search-hint", "没有找到相关内容，试试其他关键词。"),
+        element("p", "search-hint", `${scope}中没有匹配项。`),
       );
-    else results.append(element("p", "command-section-title", "文章全文"));
-    matches.forEach((article) => {
-      const link = row(element("a", "search-result"));
-      (link as HTMLAnchorElement).href = articleUrl(article.id);
-      const token = term.split(/\s+/)[0].toLocaleLowerCase();
-      const at = article.body.toLocaleLowerCase().indexOf(token);
-      const excerpt =
-        at >= 0
-          ? `…${article.body.slice(Math.max(0, at - 30), at + 90).replace(/[#*`>]/g, "")}…`
-          : article.description;
+    else results.append(element("p", "command-section-title", scope));
+    data.documents.forEach((article) => {
+      const link = row(element("a", "search-result")) as HTMLAnchorElement;
+      link.href = drafts ? `/manage/?id=${encodeURIComponent(article.id)}` : articleUrl(article.id);
       const title = element("strong");
-      appendHighlighted(title, article.title, term);
+      displayMatches(title, article.title, term);
       const snippet = element("p");
-      appendHighlighted(snippet, excerpt, term);
-      link.append(
-        element("small", "", article.demo ? "示例文章" : "文章"),
-        title,
-        snippet,
-      );
+      displayMatches(snippet, resultExcerpt(article, term), term);
+      const kind = drafts ? (article.kind === "note" ? "随手记 · 草稿" : "草稿") : article.demo ? "示例文章" : "已发布";
+      link.append(element("small", "", kind), title, snippet);
       results?.append(link);
     });
-    const all = row(
-      element("a", "quiet-link mint", "查看全部搜索结果 →"),
-    ) as HTMLAnchorElement;
-    all.href = `/articles/?q=${encodeURIComponent(term)}${usingExamples() ? "&examples=1" : ""}`;
+    const all = row(element("a", "quiet-link mint", drafts ? "在写作空间查看全部草稿结果 →" : "查看全部搜索结果 →")) as HTMLAnchorElement;
+    all.href = drafts ? draftSearchHref(term) : `/articles/?q=${encodeURIComponent(term)}${usingExamples() ? "&examples=1" : ""}`;
     results.append(all);
-    if (!usingExamples()) {
+    if (!drafts && !usingExamples()) {
       const passages = row(element("a", "quiet-link mint", "定位正文与代码中的段落 →"));
       (passages as HTMLAnchorElement).href = `/search/?q=${encodeURIComponent(term)}`;
       results.append(passages);
@@ -400,6 +404,26 @@ async function quickSearch() {
     }
   }
 }
+function selectScope(drafts: boolean) {
+  searchDrafts = drafts && editorAccess;
+  scopes?.querySelectorAll<HTMLButtonElement>("[data-quick-scope]").forEach(button => {
+    button.setAttribute("aria-pressed", String((button.dataset.quickScope === "draft") === searchDrafts));
+  });
+  if (query) query.placeholder = searchDrafts ? "搜索草稿与随手记…" : "搜索已发布文章，或输入 > 执行操作…";
+}
+scopes?.addEventListener("click", event => {
+  const button = (event.target as Element).closest<HTMLButtonElement>("[data-quick-scope]");
+  if (!button) return;
+  clearTimeout(quickTimer);
+  selectScope(button.dataset.quickScope === "draft");
+  query?.focus();
+  void quickSearch();
+});
+document.getElementById("quick-search-form")?.addEventListener("submit", event => {
+  if (!searchDrafts) return;
+  event.preventDefault();
+  if (editorAccess) location.assign(draftSearchHref(query?.value || ""));
+});
 async function openSearch() {
   resumeArticle = undefined;
   document.querySelector<HTMLDialogElement>("#capture-dialog[open]")?.close();
@@ -440,17 +464,28 @@ query?.addEventListener("input", (event) => {
   quickRequest?.abort();
   clearTimeout(quickTimer);
   if ((event as InputEvent).isComposing) return;
-  if (query.value.trim().startsWith(">")) void quickSearch();
+  if (query.value.trim().startsWith(">")) {
+    selectScope(false);
+    void quickSearch();
+  }
   else quickTimer = setTimeout(() => void quickSearch(), 180);
 });
 query?.addEventListener("compositionend", () => {
   clearTimeout(quickTimer);
-  if (query.value.trim().startsWith(">")) void quickSearch();
+  if (query.value.trim().startsWith(">")) {
+    selectScope(false);
+    void quickSearch();
+  }
   else quickTimer = setTimeout(() => void quickSearch(), 180);
 });
 dialog?.addEventListener("close", () => {
   // The close event is queued. A rapid Cmd+K reopen must keep its new request.
   if (dialog.open) return;
+  if (searchDrafts) {
+    if (query) query.value = "";
+    results?.replaceChildren();
+    selectScope(false);
+  }
   searchVersion++;
   quickRequest?.abort();
   clearTimeout(quickTimer);
@@ -532,58 +567,28 @@ document.addEventListener("click", (event) => {
 });
 syncBookmarkButtons();
 
-const continueInvitation = document
-  .getElementById("continue-reading")
-  ?.cloneNode(true) as HTMLElement | undefined;
-async function updateContinueReading() {
-  const area = document.getElementById("continue-reading");
-  if (!area) return;
-  try {
-    const state = getState();
-    if (
-      !Object.values(state).some((entry) => entry.progress > 0 && !entry.read)
-    ) {
-      if (continueInvitation)
-        area.replaceChildren(
-          ...[...continueInvitation.childNodes].map((node) =>
-            node.cloneNode(true),
-          ),
-        );
-      return;
-    }
-    const articles = await loadLibraryIndex();
-    const article = articles
-      .filter((a) => state[a.id]?.progress > 0 && !state[a.id]?.read)
-      .sort((a, b) => state[b.id].updatedAt - state[a.id].updatedAt)[0];
-    if (!article) {
-      if (continueInvitation)
-        area.replaceChildren(
-          ...[...continueInvitation.childNodes].map((node) =>
-            node.cloneNode(true),
-          ),
-        );
-      return;
-    }
-    const link = element("a", "quiet-link mint", "接着上次读 →");
-    link.href = articleUrl(article.id, true);
-    area.replaceChildren(
-      element("h3", "", article.title),
-      element(
-        "p",
-        "",
-        `上次读到 ${Math.round(state[article.id].progress)}%，让思考继续。`,
-      ),
-      link,
-    );
-  } catch {
-    /* Default reading invitation remains usable when the index is unavailable. */
-  }
-}
-void updateContinueReading();
-document.addEventListener("reading:change", updateContinueReading);
 // Mark the page with the account's role so writing tools can be hidden from
 // readers. Reading progress syncs to the shared space, so only editors sync.
 void currentUser().then((user) => {
   if (user) document.documentElement.dataset.role = user.role;
+  editorAccess = canEdit(user);
+  if (scopes) scopes.hidden = !editorAccess || usingExamples();
+  if (dialog?.open && editorAccess) void quickSearch();
   if (!user || canEdit(user)) initReadingSync();
 });
+
+const density = document.querySelector<HTMLButtonElement>("#compact-view");
+if (density) {
+  const setCompact = (active: boolean) => {
+    document.documentElement.classList.toggle("compact-view", active);
+    density.setAttribute("aria-pressed", String(active));
+    density.textContent = active ? "紧凑列表 ✓" : "紧凑列表";
+  };
+  try { setCompact(localStorage.getItem("asher-compact") === "1"); } catch { /* optional */ }
+  density.addEventListener("click", () => {
+    const active = !document.documentElement.classList.contains("compact-view");
+    setCompact(active);
+    try { localStorage.setItem("asher-compact", active ? "1" : "0"); } catch { /* this page only */ }
+    toast(active ? "文章和书架已切换为紧凑列表" : "文章和书架已恢复卡片展示");
+  });
+}

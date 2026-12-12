@@ -7,6 +7,8 @@ import {
   type DocumentSummary,
   type Quota,
 } from "../../lib/documents";
+import { resultExcerpt } from "../../lib/search-preview";
+import { displayMatches } from "../search-highlight";
 import { DocumentEditor, errorMessage, today } from "./editor";
 import { DocumentImporter } from "./import";
 import { RevisionDialogs } from "./history";
@@ -107,7 +109,7 @@ function renderList() {
       editor.current?.id === doc.id ? "true" : "false",
     );
     const title = document.createElement("strong");
-    title.textContent = doc.title;
+    displayMatches(title, doc.title, query);
     const meta = document.createElement("span");
     meta.className = "document-list-meta";
     const state = document.createElement("span");
@@ -132,7 +134,14 @@ function renderList() {
       changed.title = "工作副本有未发布的修改";
       meta.append(changed);
     }
-    button.append(title, meta);
+    button.append(title);
+    if (query && doc.body) {
+      const preview = document.createElement("span");
+      preview.className = "document-list-hit";
+      displayMatches(preview, resultExcerpt(doc, query), query);
+      button.append(preview);
+    }
+    button.append(meta);
     button.addEventListener("click", () => void selectDocument(doc.id));
     area.append(button);
   });
@@ -275,7 +284,7 @@ async function openImport() {
   importer.open();
 }
 async function mutate(
-  action: "publish" | "unpublish" | "trash" | "restore" | "delete",
+  action: "publish" | "unpublish" | "trash" | "restore" | "delete" | "milestone",
 ) {
   if (busy || !editor.current) return;
   const title = editor.current.title;
@@ -294,6 +303,7 @@ async function mutate(
   busy = true;
   editor.lock(true);
   const buttons = [
+    "milestone-document",
     "publish-document",
     "unpublish-document",
     "trash-document",
@@ -308,7 +318,7 @@ async function mutate(
     const doc = editor.current;
     if (
       action === "publish" &&
-      doc.status === "published" &&
+      (doc.status === "published" || doc.visibility === "public") &&
       !(await revisions.reviewPublished(doc))
     )
       return;
@@ -326,8 +336,11 @@ async function mutate(
         jsonRequest("POST", { version: doc.version }),
       );
       editor.open(result);
+      if (action === "milestone") notice("已保留当前工作稿，可在「历史版本」中找回里程碑。");
       if (action === "publish")
-        notice("文档已发布，可以在首页、文章列表和搜索中阅读。");
+        notice(result.visibility === "public"
+          ? "文档已公开发布，访客可在博客与 RSS 查看。"
+          : "文档已发布，所有已登录的空间成员均可阅读。");
       if (action === "unpublish") notice("已撤回发布，文档保留为草稿。");
       if (action === "trash") {
         status = "trash";
@@ -391,6 +404,7 @@ for (const id of ["new-document", "empty-new-document"])
 for (const id of ["open-import", "empty-import"])
   element(id).addEventListener("click", () => void openImport());
 for (const action of [
+  "milestone",
   "publish",
   "unpublish",
   "trash",
@@ -480,8 +494,15 @@ document.addEventListener(
   { capture: true },
 );
 void (async () => {
+  const params = new URLSearchParams(location.search);
+  const intent = manageIntent(params);
+  if (!intent) {
+    if (params.get("status") === "draft") status = "draft";
+    query = Array.from(params.get("q") || "").slice(0, 256).join("").trim();
+    element<HTMLInputElement>("manage-search").value = query;
+    syncTabs();
+  }
   await loadList();
-  const intent = manageIntent(new URLSearchParams(location.search));
   if (intent?.kind === "document") await selectDocument(intent.id);
   if (intent?.kind === "new" || intent?.kind === "template") {
     // Consume before the request: a reload must never repeat a create intent.

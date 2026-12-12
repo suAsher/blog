@@ -112,6 +112,7 @@
 .practice-record-dialog {
   overflow-wrap: anywhere;
 }
+.learn-records { scroll-margin-top: 112px; }
 .practice-record-dialog {
   width: min(620px, calc(100vw - 32px));
   padding: 28px;

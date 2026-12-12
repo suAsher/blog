@@ -16,8 +16,12 @@ export interface ImportRouteDraft {
   reportId: string;
   title: string;
   description: string;
-  chapters: { id: string; title: string }[];
+  accent?: LearningInput["accent"];
+  objectives?: string[];
+  prerequisites?: string[];
+  chapters: { id: string; title: string; description?: string; goal?: string; exercise?: string }[];
   lessons: { id: string; title: string; path: string; chapterId: string }[];
+  guide?: { chapterId: string; documentId: string };
   excluded: number;
 }
 const idPattern = /^[a-f0-9]{32}$/;
@@ -94,12 +98,17 @@ export function moveImportItem<T>(items: T[], value: T, direction: -1 | 1): T[] 
 
 export function routeInput(draft: ImportRouteDraft): LearningInput & { creationKey: string } {
   const chapters = draft.chapters.map(chapter => ({
-    ...chapter, title: chapter.title.trim(), description: "",
-    documentIds: draft.lessons.filter(item => item.chapterId === chapter.id).map(item => item.id),
+    ...chapter, title: chapter.title.trim(), description: chapter.description ?? "",
+    documentIds: [
+      ...(draft.guide?.chapterId === chapter.id ? [draft.guide.documentId] : []),
+      ...draft.lessons.filter(item => item.chapterId === chapter.id).map(item => item.id),
+    ],
   })).filter(chapter => chapter.documentIds.length > 0);
   const value = {
     title: draft.title.trim(), description: draft.description.trim(),
-    accent: "blue" as const, chapters, creationKey: `import-${draft.reportId}`,
+    accent: draft.accent ?? "blue",
+    objectives: draft.objectives, prerequisites: draft.prerequisites,
+    chapters, creationKey: `import-${draft.reportId}`,
   };
   if (!chapters.length) throw new Error("请至少安排一篇文档，空章不会写入路线。");
   const invalid = validateLearningPath(value);

@@ -4,11 +4,62 @@
 .annotations-heading h2 { margin: .65rem 0; color: var(--text); font-size: 1.35rem; font-weight: 500; }
 .annotation-status, .annotation-help, .annotation-anchor-state { color: var(--muted); font-size: .8rem; line-height: 1.8; }
 .annotation-status[data-error="true"] { color: var(--text); border-left: 2px solid var(--accent); padding-left: .75rem; }
-.annotation-capture[data-ready="true"] { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1.5rem, env(safe-area-inset-bottom)); z-index: 45; background: var(--surface, var(--bg)); border: 1px solid var(--accent); box-shadow: 0 6px 24px #0002; }
-.annotation-editor { margin: 1.5rem 0; padding: 1.25rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface, var(--bg)); }
+.annotations .annotation-capture {
+  position: fixed;
+  z-index: 45;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-pill);
+  color: var(--accent);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  white-space: nowrap;
+  user-select: none;
+}
+.article-page:has(#annotation-capture:not([hidden]), #annotation-panel[open]) :is(.quick-capture-fab, #exit-focus) {
+  visibility: hidden;
+}
+html:has(#annotation-panel[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+#annotation-panel {
+  inset: 0;
+  width: clamp(300px, calc(var(--annotation-gutter, 427px) - 32px), 395px);
+  margin: auto auto auto 16px;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#annotation-panel::backdrop { background: #030a103d; backdrop-filter: none; }
+.annotation-editor { padding: 24px; }
+.annotation-editor h2 { margin-bottom: 16px; font-size: 1.1rem; font-weight: 550; }
+.annotation-editor #annotation-selected-quote {
+  max-height: 18dvh;
+  overflow: auto;
+  border-color: var(--accent);
+}
+.annotation-editor .annotation-palette {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0;
+}
+.annotation-editor .annotation-palette label { margin: 0; }
+.annotation-editor:has(option[value="violet"]:checked) #annotation-selected-quote { border-color: var(--violet); }
+.annotation-editor:has(option[value="amber"]:checked) #annotation-selected-quote { border-color: #c98b29; }
+.annotation-editor .annotation-actions { justify-content: flex-end; }
+.annotation-editor .annotation-actions button { min-height: 44px; padding-inline: 16px; }
+.annotation-editor #annotation-save { background: var(--accent); color: var(--bg); }
+.annotation-editor #annotation-reload { margin-top: 10px; }
 .annotation-editor label { display: block; margin: .75rem 0 .35rem; color: var(--text); font-size: .85rem; }
 .annotation-editor textarea { display: block; width: 100%; min-height: 7rem; resize: vertical; box-sizing: border-box; }
-.annotation-editor textarea, .annotation-editor select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: .65rem; font: inherit; font-size: .9rem; }
+.annotation-editor textarea, .annotation-editor select { background: var(--bg); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: .65rem; font: inherit; font-size: 1rem; }
 .annotation-editor select { max-width: 100%; }
 .annotation-list { list-style: none; padding: 0; display: grid; gap: 1rem; margin-top: 1.5rem; }
 .annotation-card { padding: 1.25rem; border: 1px solid var(--line); border-radius: 8px; scroll-margin-top: 6rem; min-width: 0; }
@@ -27,3 +78,20 @@
 ::highlight(annotation-amber) { background-color: #dfb45e40; color: inherit; }
 ::highlight(annotation-current) { background-color: #dfb45e90; color: inherit; }
 @media (max-width: 600px) { .annotations { margin: 2.5rem 0; } .annotation-card, .annotation-editor { padding: 1rem; } .annotation-actions button { min-height: 44px; } .annotations-heading h2 { font-size: 1.2rem; } }
+.reader-toolbar .reader-quick-note { display: none; }
+@media (max-width: 900px) {
+  .article-page:has(.reader-quick-note) .quick-capture-fab { display: none; }
+  .reader-toolbar .reader-quick-note { display: inline-flex; }
+  #annotation-panel {
+    bottom: var(--annotation-inset, 0px);
+    width: min(560px, 100%);
+    max-width: 100%;
+    margin: auto auto 0;
+    max-height: min(88dvh, var(--annotation-height, 100dvh));
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: 20px 20px 0 0;
+  }
+  .annotation-editor textarea { min-height: 5rem; }
+  .annotation-editor .annotation-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .annotation-editor .annotation-actions button { padding-inline: 6px; }
+}

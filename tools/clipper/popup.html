@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>asher · 网页剪藏</title>
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <header><strong>asher</strong><span>网页剪藏</span></header>
+  <label for="preview">Markdown 预览</label>
+  <textarea id="preview" rows="10" disabled spellcheck="false" autocomplete="off"></textarea>
+  <p id="status" role="status" aria-live="polite">正在读取当前网页的选区…</p>
+  <div class="actions">
+    <button id="copy" type="button" disabled>复制 Markdown</button>
+    <button id="open" type="button" disabled>打开随手记 ↗</button>
+  </div>
+  <details id="settings">
+    <summary>知识空间地址</summary>
+    <label for="origin">填写 HTTPS 站点根地址</label>
+    <div class="actions">
+      <input id="origin" type="url" placeholder="https://" spellcheck="false" autocomplete="off">
+      <button id="save" type="button">保存</button>
+    </div>
+    <p id="config-status" role="status">只在此浏览器保存站点地址。清空后保存可移除设置。</p>
+  </details>
+  <footer>请检查引文和来源路径。复制后需自行粘贴并保存。</footer>
+</body>
+</html>

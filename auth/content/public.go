@@ -121,7 +121,7 @@ func (s *Store) BuildPublicIndex() (PublicIndex, error) {
 	return index, nil
 }
 
-var articleLink = regexp.MustCompile(`href="/articles/([a-f0-9]{32})/"`)
+var articleLink = regexp.MustCompile(`href="/articles/([a-f0-9]{32})/(?:\?[^"#]*)?(` + wikiPassagePattern + `)?"`)
 
 // PublicArticle renders one public snapshot. Wiki links resolve only to other
 // public documents; everything else becomes plain text.
@@ -154,9 +154,10 @@ func (s *Store) PublicArticle(id string, public map[string]bool) (PublicArticle,
 	}
 	html := strings.ReplaceAll(rendered.HTML, `"/api/assets/`, `"/blog/assets/`)
 	html = articleLink.ReplaceAllStringFunc(html, func(match string) string {
-		target := articleLink.FindStringSubmatch(match)[1]
+		parts := articleLink.FindStringSubmatch(match)
+		target, fragment := parts[1], parts[2]
 		if public[target] {
-			return `href="/blog/` + target + `/"`
+			return `href="/blog/` + target + `/` + fragment + `"`
 		}
 		return `href="/blog/"`
 	})

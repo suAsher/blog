@@ -3,6 +3,7 @@ import {
   parsePassageQuery,
   passageParams,
   passageHref,
+  passageCitation,
   highlightSegments,
   type Passage,
   type PassageResults,
@@ -136,7 +137,33 @@ function renderPassage(passage: Passage, number: number) {
   );
   const hint = node("span", "passage-open-hint", "打开对应段落 ↗");
   hint.setAttribute("aria-hidden", "true");
-  footer.append(tags, hint);
+  footer.append(tags);
+  const citation = passageCitation(passage);
+  if (citation) {
+    const copy = node("button", "passage-copy", "复制段落引用");
+    copy.type = "button";
+    copy.title = "复制后可粘贴到 Markdown 正文中";
+    const feedback = node("span", "sr-only");
+    feedback.setAttribute("role", "status");
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(citation);
+        copy.textContent = "已复制引用";
+        feedback.textContent = "引用已复制，可粘贴到写作空间。";
+        setTimeout(() => { copy.textContent = "复制段落引用"; }, 2200);
+      } catch {
+        const manual = node("input", "passage-copy-manual");
+        manual.readOnly = true;
+        manual.value = citation;
+        manual.setAttribute("aria-label", "请手动复制此段落引用");
+        copy.replaceWith(manual);
+        manual.select();
+        feedback.textContent = "自动复制不可用，请手动复制选中的引用。";
+      }
+    });
+    footer.append(copy, feedback);
+  }
+  footer.append(hint);
   row.append(footer);
   return row;
 }

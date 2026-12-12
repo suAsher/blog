@@ -1,0 +1,58 @@
+<section class="compare" id="compare" aria-labelledby="compare-title">
+  <div class="compare-intro">
+    <div>
+      <span class="eyebrow">EXPERIMENT LOG</span>
+      <h2 id="compare-title">复测对比</h2>
+    </div>
+    <a href="/learn/" class="quiet-link mint">查看章节实践 ↗</a>
+  </div>
+  <form id="measurements">
+    <div class="compare-input">
+      <label for="run-title">实验名称</label>
+      <input id="run-title" required maxlength="120" placeholder="例如：推理队列调度复测" />
+      <div class="compare-intro">
+        <label for="run-data">测量数据</label>
+        <button type="button" id="run-example">填入示例</button>
+      </div>
+      <p id="run-format">每行依次填写指标、单位、基线、复测值，可再追加复测列。用逗号隔开，或从表格粘贴不带表头的数据。</p>
+      <textarea id="run-data" rows="4" required maxlength="16000" aria-describedby="run-format" placeholder={"吞吐量, tok/s, 120, 144\n首字延迟, ms, 250, 200"}></textarea>
+      <label for="run-context">环境与变量（选填）</label>
+      <textarea id="run-context" rows="2" maxlength="2400" placeholder="记录设备、版本和本次改变的参数，请勿填写密钥。"></textarea>
+    </div>
+    <div class="compare-report">
+      <h3>末次相对基线</h3>
+      <p>不同指标独立绘图。变化率只表示增减，需按指标判断优劣。</p>
+      <div id="run-preview" aria-live="polite"></div>
+      <div class="compare-actions">
+        <button type="button" class="button" id="run-copy">复制 Markdown</button>
+        <button type="submit" class="button button-primary">保存实验草稿 ↗</button>
+      </div>
+      <p id="run-status" role="status">数据在本页计算，保存后进入写作空间。不会自动发布。</p>
+    </div>
+  </form>
+</section>
+<script>import "../scripts/experiment";</script>
+<style>
+  .compare { border-top: 1px solid var(--line); padding-block: 30px 48px; scroll-margin-top: 112px; }
+  .compare-intro, .compare-actions { display:flex; align-items:center; justify-content:space-between; gap: 12px; flex-wrap:wrap; }
+  .compare h2 { font-size:clamp(25px,3vw,38px); font-weight:560; margin-top: 6px; }
+  .compare h3 { font-size: 18px; font-weight:550; }
+  .compare form { display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 40px; margin-top:22px; }
+  .compare-input, .compare-report { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .compare label { font-size:14px; font-weight:560; }
+  .compare textarea, .compare input { color: var(--text); background: var(--input); font: 14px/1.65 var(--font-sans); border:1px solid var(--line-strong); border-radius:10px; padding:10px 14px; width:100%; resize:vertical; margin-bottom:6px; }
+  #run-data {font-family: var(--mono);}
+  #run-example {color:var(--accent); font-size:13px; min-height:30px;}
+  .compare p, #run-preview { color:var(--muted); font-size:13px; line-height:1.75; }
+  .compare-report { padding:26px; background:linear-gradient(135deg, var(--accent-bg), var(--violet-bg)); border:1px solid var(--line-strong); border-radius:18px; }
+  .compare-actions {margin-top:auto; justify-content:flex-start; padding-top: 12px;}
+  #run-preview { padding-top: 10px; overflow-wrap:anywhere; }
+  #run-preview :global(figure) {margin: 0 0 16px;}
+  #run-preview :global(figcaption) {color:var(--text); font-size:15px; display:flex; justify-content:space-between; gap:12px; }
+  #run-preview :global(b) {font-family:var(--mono); color:var(--accent); font-weight:500;}
+  #run-preview :global(.run-bar) {display:grid; grid-template-columns:56px 1fr minmax(56px,auto); align-items:center; gap:12px; font-size:12px; font-family:var(--mono); margin-top:5px;}
+  #run-preview :global(i) {height:7px; border-radius:2px; background:var(--accent);}
+  #run-preview :global(.run-bar:first-of-type i) {background:var(--violet);}
+  #run-status :global(a) {color:var(--accent); text-decoration:underline;}
+  @media(max-width:800px){.compare form { grid-template-columns:minmax(0,1fr); gap:16px; } .compare-report {padding:18px;} .compare .button {flex:1 1 155px;} }
+</style>

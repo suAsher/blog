@@ -59,3 +59,24 @@
   .import-route-chapter > button:last-child { justify-self: end; }
   .import-route-lesson { grid-template-columns: minmax(0, 1fr); }
 }
+.course-selection:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; }
+.course-preview {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.course-preview strong { color: var(--accent); }
+.course-preview summary { cursor: pointer; }
+.course-preview button { justify-self: start; }
+.course-chapter-info { grid-column: 2 / -1; min-width: 0; }
+.course-chapter-info p,
+.course-preview p { margin: 0; overflow-wrap: anywhere; }
+.import-preview .course-manifest-notice {
+  border-left: 2px solid var(--accent);
+  padding-inline-start: 12px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}

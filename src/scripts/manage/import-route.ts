@@ -5,6 +5,7 @@ import {
   assignImportLesson, importRouteCandidates, moveImportItem,
   proposeImportRoute, routeInput, type ImportRouteDraft, type RouteImportReport,
 } from "../../lib/import-route";
+import { arrangeCourse, readCourseManifest, type CourseManifest } from "../../lib/course-manifest";
 import type { LearningPath } from "../../lib/learning-paths";
 import "../../styles/import-route.css";
 
@@ -47,7 +48,7 @@ async function currentDocuments(report: RouteImportReport) {
 }
 
 /** The saved report is the durable source of identity; no private draft is stored in the browser. */
-export function appendImportRoute(area: HTMLElement, report: RouteImportReport) {
+export function appendImportRoute(area: HTMLElement, report: RouteImportReport, course?: CourseManifest) {
   if (!/^[a-f0-9]{32}$/.test(report.id) || !report.outcomes?.length) return;
   const section = node("section");
   section.className = "import-route";
@@ -57,19 +58,54 @@ export function appendImportRoute(area: HTMLElement, report: RouteImportReport) 
   status.setAttribute("role", "status");
   const open = action("编排为学习路线", () => void load());
   open.classList.add("button-primary");
+  const notice = node("p");
+  const manifest = node("input");
+  manifest.type = "file";
+  manifest.accept = ".json";
+  manifest.hidden = true;
+  const select = action("选择课程清单", () => manifest.click());
+  const choose = node("div");
+  choose.className = "course-selection";
+  choose.append(open, select, manifest);
+  const showCourse = () => {
+    notice.textContent = course
+      ? `《${course.title}》 · 将按课程清单建议章节，确认后才会创建路线。文档保留原发布状态。`
+      : "按文件夹建议章节，也可以选择本地 index.json 恢复课程清单。创建路线不会发布文章。";
+    select.textContent = course ? "更换课程清单" : "选择课程清单";
+    select.setAttribute("aria-label", select.textContent);
+  };
+  showCourse();
+  manifest.addEventListener("change", async () => {
+    const file = manifest.files?.[0];
+    if (!file) return;
+    open.disabled = select.disabled = true;
+    try {
+      course = await readCourseManifest(file);
+      showCourse();
+      status.textContent = "清单仅在本机读取。点击编排预览匹配结果。";
+    } catch (error) {
+      status.textContent = errorText(error);
+    } finally {
+      manifest.value = "";
+      open.disabled = select.disabled = false;
+    }
+  });
   section.append(node("span", "FROM FILES TO A LEARNING PATH"),
-    node("h3", "让资料有一条阅读顺序"),
-    node("p", "按原文件夹建议章节，你可以改名、合并归属和调整顺序。保存只创建目录，文档仍保留原发布状态。"),
-    open, status);
+    node("h3", "让资料有一条阅读顺序"), notice, choose, status);
   area.append(section);
   const creationKey = `import-${report.id}`;
   let draft: ImportRouteDraft | undefined;
   let form: HTMLFormElement | undefined;
+  let folderDraft: ImportRouteDraft;
+  let plan: ReturnType<typeof arrangeCourse> | undefined;
+  const guides: DocumentSummary[] = [];
+  let courseError = "";
+  let usingCourse = false;
 
   function done(route: LearningPath) {
     if (!section.isConnected) return;
     form?.remove();
-    open.hidden = true;
+    choose.hidden = notice.hidden = true;
     status.textContent = "这份报告已编排为路线。后续调整请进入路线页；不会重复创建或覆盖已有编排。";
     const link = node("a", `打开路线：${route.title} →`);
     link.className = "button button-primary";
@@ -81,7 +117,7 @@ export function appendImportRoute(area: HTMLElement, report: RouteImportReport) 
     return paths.find(path => path.creationKey === creationKey);
   }
   async function load() {
-    open.disabled = true;
+    open.disabled = select.disabled = true;
     status.textContent = "正在核对导入收据与文档状态…";
     try {
       const prior = await existing();
@@ -93,12 +129,32 @@ export function appendImportRoute(area: HTMLElement, report: RouteImportReport) 
         status.textContent = "没有可编排的文档：跳过项、缺图文档、已删除文档及无法核对的记录不会自动加入。可修复后重新导入，或到路线页手动整理。";
         return;
       }
-      open.hidden = true;
+      folderDraft = draft;
+      if (course) {
+        const paths = draft.lessons.map(lesson => lesson.path.split("/"));
+        const root = paths.every(parts => parts.length > 1 && parts[0] === paths[0][0]) ? paths[0][0] + "/" : "";
+        try {
+          plan = arrangeCourse(draft, course, root);
+          draft = plan.route;
+          usingCourse = true;
+          if (plan.guide) {
+            const imported = new Set(documents.map(doc => doc.id));
+            for (let offset = 0; offset < 10000; offset += 1000) {
+              const page = await requestJSON<DocumentList>(`/api/documents?status=published&limit=1000&offset=${offset}`);
+              guides.push(...page.documents.filter(doc => !imported.has(doc.id)));
+              if (!page.documents.length || offset + page.documents.length >= page.total) break;
+            }
+          }
+        } catch (error) {
+          courseError = errorText(error);
+        }
+      }
+      choose.hidden = notice.hidden = true;
       render();
     } catch (error) {
       status.textContent = errorText(error);
     } finally {
-      open.disabled = false;
+      open.disabled = select.disabled = false;
     }
   }
   function render(focusKey?: string) {
@@ -107,6 +163,48 @@ export function appendImportRoute(area: HTMLElement, report: RouteImportReport) 
     form = node("form");
     form.className = "import-route-form";
     form.addEventListener("submit", event => { event.preventDefault(); void save(); });
+    if (courseError) form.append(node("p", courseError));
+    if (plan) {
+      const preview = node("div");
+      preview.className = "course-preview";
+      const switchMode = action(usingCourse ? "按文件夹编排" : "按课程清单编排", () => {
+        if (usingCourse) {
+          plan!.route = draft!;
+          draft = folderDraft;
+        } else {
+          folderDraft = draft!;
+          draft = plan!.route;
+        }
+        usingCourse = !usingCourse;
+        render();
+      });
+      if (usingCourse) {
+        const count = draft.chapters.filter(chapter => chapter.exercise).length;
+        preview.append(node("strong", `清单匹配 ${plan.matched} 篇 · ${count} 项实践`));
+        if (plan.missing.length) preview.append(node("p", `未匹配或已跳过 · ${plan.missing.join("、")}`));
+        for (const [label, lines] of [["课程目标", draft.objectives], ["先修知识", draft.prerequisites]] as const) {
+          if (!lines?.length) continue;
+          const details = node("details");
+          details.append(node("summary", label), ...lines.map(line => node("p", line)));
+          preview.append(details);
+        }
+        const guide = plan.guide;
+        if (guide) {
+          const picker = node("select");
+          picker.add(new Option("暂不关联，空章不会保存", ""));
+          picker.setAttribute("aria-label", "关联已发布的导读");
+          for (const doc of guides) picker.add(new Option(doc.title, doc.id));
+          picker.value = draft.guide?.documentId || "";
+          picker.addEventListener("change", () => {
+            draft!.guide = picker.value ? {chapterId:guide.id, documentId:picker.value} : undefined;
+          });
+          preview.append(field(`${guide.title} · 关联已发布的导读`, picker));
+          if (!guides.length) preview.append(node("p", "暂无可关联的已发布文章。你也可以在下方为序章指定本批资料。"));
+        }
+      }
+      preview.append(switchMode);
+      form.append(preview);
+    }
     const title = node("input");
     title.value = draft.title;
     title.maxLength = 160;
@@ -144,6 +242,14 @@ export function appendImportRoute(area: HTMLElement, report: RouteImportReport) 
         move.dataset.focusKey = `${chapter.id}-${direction}`;
         row.append(move);
       }
+      if (chapter.description || chapter.goal || chapter.exercise) {
+        const summary = node("div");
+        summary.className = "course-chapter-info";
+        if (chapter.description) summary.append(node("p", chapter.description));
+        if (chapter.goal) summary.append(node("p", "目标 · " + chapter.goal));
+        if (chapter.exercise) summary.append(node("p", "实践 · " + chapter.exercise));
+        row.append(summary);
+      }
       chapters.append(row);
     });
     form.append(node("h4", "01 / 整理章节"), chapters, action("添加一个章节", () => {
@@ -153,7 +259,7 @@ export function appendImportRoute(area: HTMLElement, report: RouteImportReport) 
       const names = form?.querySelectorAll<HTMLInputElement>(".import-route-chapter input");
       names?.[names.length - 1]?.focus();
     }));
-    form.append(node("h4", "02 / 安排文章"), node("p", "原路径只用于建议分类。选择同一章节可合并资料，选择「不加入」会保留文档但不加入本路线。空章不会保存。"));
+    form.append(node("h4", "02 / 安排文章"), node("p", "选择同一章节可合并资料。「不加入」会保留文档。空章和对应实践不会保存。"));
     const lessons = node("div");
     lessons.className = "import-route-lessons";
     draft.lessons.forEach((lesson, index) => {
@@ -186,7 +292,18 @@ export function appendImportRoute(area: HTMLElement, report: RouteImportReport) 
     const submit = node("button", "确认创建学习路线");
     submit.type = "submit";
     submit.className = "button button-primary";
-    form.append(lessons, submit);
+    const total = node("p");
+    total.setAttribute("aria-live", "polite");
+    const summary = () => {
+      const ids = new Set(draft!.lessons.map(item => item.chapterId).filter(Boolean));
+      if (draft!.guide) ids.add(draft!.guide.chapterId);
+      const active = draft!.chapters.filter(item => ids.has(item.id));
+      const exercises = active.filter(item => item.exercise).length;
+      total.textContent = `将创建 ${active.length} 章，包含 ${exercises} 项实践。空章不会保存。`;
+    };
+    form.addEventListener("change", summary);
+    summary();
+    form.append(lessons, total, submit);
     status.textContent = `${draft.lessons.length} 篇可编排文档${draft.excluded ? `；${draft.excluded} 项因跳过、重复、缺图或不可用而排除` : ""}。关闭窗口后可从最近导入报告重新开始。`;
     section.append(form);
     if (focusKey) {

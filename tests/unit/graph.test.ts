@@ -4,9 +4,22 @@ import {
   graphTagColor,
   normalizeGraphSnapshot,
   neighborIds,
+  placeGraphLabel,
 } from "../../src/lib/graph";
 
 describe("knowledge graph data", () => {
+  it("keeps graph labels within narrow screens and avoids nodes and previous labels", () => {
+    const viewport = { width: 320, height: 240 };
+    const point = { x: 270, y: 100, width: 14, height: 14 };
+    const left = placeGraphLabel(point, 140, viewport, [point]);
+    expect(left).toEqual({ x: 114, y: 96, width: 152, height: 22 });
+    const above = placeGraphLabel(point, 140, viewport, [point, { ...left!, y: 100 }]);
+    expect(above).toEqual({ x: 164, y: 74, width: 152, height: 22 });
+    const wall = { x: 0, y: 0, ...viewport };
+    expect(placeGraphLabel(point, 140, viewport, [wall])).toBeUndefined();
+    expect(placeGraphLabel(point, 140, viewport, [wall], true)).toEqual(left);
+    expect(placeGraphLabel(point, 350, viewport, [])).toBeUndefined();
+  });
   it("limits snapshots to 300 valid unique nodes and connected edges", () => {
     const snapshot = normalizeGraphSnapshot({
       nodes: Array.from({ length: 305 }, (_, index) => ({

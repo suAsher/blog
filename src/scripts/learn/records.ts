@@ -14,6 +14,7 @@ export function practiceRecords(context: PracticeRecordsContext) {
   const { path, chapter, documents, onSaved } = context;
   const key = recordsKey(context);
   const panel = element("section", "learn-records");
+  panel.id = `practice-${chapter.id}`;
   panel.setAttribute("aria-label", `${chapter.title}的实践记录`);
   const heading = element("div", "learn-record-heading");
   const headingText = element("div");
@@ -51,7 +52,7 @@ export function practiceRecords(context: PracticeRecordsContext) {
       const link = element("a", "learn-record-title", doc.title);
       link.href =
         doc.status === "published"
-          ? `/articles/${id}/?path=${path.id}`
+          ? `/articles/${id}/?path=${path.id}&practice=${encodeURIComponent(chapter.id)}`
           : `/manage/?id=${id}`;
       body.append(link);
       if (doc.description) body.append(element("p", "", doc.description));

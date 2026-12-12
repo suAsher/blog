@@ -15,10 +15,11 @@ const maxHistoryEntries = 12
 const maxHistoryBytes = 6 << 20
 
 type HistorySummary struct {
-	Revision int    `json:"revision"`
-	Title    string `json:"title"`
-	SavedAt  string `json:"savedAt"`
-	Reason   string `json:"reason"`
+	Revision  int    `json:"revision"`
+	Title     string `json:"title"`
+	SavedAt   string `json:"savedAt"`
+	Reason    string `json:"reason"`
+	Milestone bool   `json:"milestone,omitempty"`
 }
 type HistorySnapshot struct {
 	HistorySummary
@@ -43,14 +44,58 @@ func historySize(history []HistorySnapshot) int {
 	_ = enc.Encode(history)
 	return b.Len()
 }
-func rememberHistory(d *record, reason string) {
+
+// When the budget fills, keep the most recent undo point, then favour
+// up to three manual milestones and two publishing/import/restore snapshots.
+// Within each tier evict oldest first. Chronological order stays intact.
+func historyEvictionIndex(history []HistorySnapshot) int {
+	victim, priority := 0, 3
+	manual, special := 0, 0
+	for i := len(history) - 2; i >= 0; i-- {
+		entry, rank := history[i], 0
+		if entry.Milestone {
+			manual++
+			if manual <= 3 {
+				rank = 2
+			}
+		} else if entry.Reason != "update" {
+			special++
+			if special <= 2 {
+				rank = 1
+			}
+		}
+		if rank <= priority {
+			victim, priority = i, rank
+		}
+	}
+	return victim
+}
+
+func rememberHistory(d *record, reason string) bool {
+	manual := reason == "milestone"
+	// Keep the existing on-disk reason vocabulary for rollback compatibility.
+	if manual {
+		reason = "update"
+	}
+	entry := HistorySnapshot{
+		HistorySummary: HistorySummary{Revision: d.Version, Title: d.Working.Title, SavedAt: d.UpdatedAt, Reason: reason, Milestone: manual},
+		Content:        copyContent(d.Working), Aliases: copyAliases(d.Aliases),
+	}
 	history := append([]HistorySnapshot{}, d.History...)
-	history = append(history, HistorySnapshot{HistorySummary{d.Version, d.Working.Title, d.UpdatedAt, reason}, copyContent(d.Working), copyAliases(d.Aliases)})
+	history = append(history, entry)
 	for len(history) > maxHistoryEntries || historySize(history) > maxHistoryBytes {
-		history = history[1:]
+		// A single heavily escaped Markdown body can exceed the entire budget.
+		// Never evict all existing snapshots for an entry that cannot be kept.
+		if len(history) == 1 {
+			return false
+		}
+		victim := historyEvictionIndex(history)
+		history = append(history[:victim], history[victim+1:]...)
 	}
 	d.History = history
+	return true
 }
+
 func validateHistory(d *record) error {
 	if len(d.History) > maxHistoryEntries || historySize(d.History) > maxHistoryBytes {
 		return bad(413, "版本历史超出保留预算。")
@@ -120,7 +165,7 @@ func (s *Store) publishedHistory(id string) (HistorySnapshot, error) {
 	if d.Published == nil {
 		return HistorySnapshot{}, bad(404, "文档尚未发布。")
 	}
-	return HistorySnapshot{HistorySummary: HistorySummary{d.Version, d.Published.Title, d.PublishedAt, "published"}, Content: copyContent(*d.Published)}, nil
+	return HistorySnapshot{HistorySummary: HistorySummary{Revision: d.Version, Title: d.Published.Title, SavedAt: d.PublishedAt, Reason: "published"}, Content: copyContent(*d.Published)}, nil
 }
 func (s *Store) RestoreHistory(id string, version, revision int) (Detail, error) {
 	s.mu.Lock()

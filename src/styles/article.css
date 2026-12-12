@@ -22,14 +22,28 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   font-size: 11px;
   color: var(--muted);
   padding: 33px 0;
+}
+.article-breadcrumb .reader-resume {
+  padding: 5px 12px;
+  background: var(--accent-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  color: var(--accent);
+  font-size: 12px;
+}
+.article-breadcrumb:has(.reader-resume:not([hidden])) > span {
+  display: none;
 }
 .article-breadcrumb > a {
   display: flex;
   align-items: center;
   gap: 9px;
+  min-height: 32px;
 }
 .article-breadcrumb > a:hover {
   color: var(--accent);

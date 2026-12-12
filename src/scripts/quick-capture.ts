@@ -1,3 +1,4 @@
+import { currentUser } from "../lib/session";
 import { dailyDocumentHref } from "../lib/daily";
 import {
   matchesQuickNoteShortcut,
@@ -36,7 +37,8 @@ function persistDraft() {
     if (status) status.textContent = "浏览器无法临时备份内容，请保持本页打开。";
   }
 }
-function open() {
+async function open() {
+  if ((await currentUser())?.role === "reader") return;
   const search = document.querySelector<HTMLDialogElement>(
     "#search-dialog[open]",
   );
@@ -73,7 +75,7 @@ form?.addEventListener("submit", async (event) => {
     const doc = await saveQuickNote(submitted);
     source.value = retainedDraftAfterSave(source.value, submitted);
     persistDraft();
-    status.replaceChildren(document.createTextNode("已保存为草稿。"));
+    status.replaceChildren(document.createTextNode("已保存为草稿。可在搜索的「草稿与随手记」里找回。"));
     const link = element("a", "quiet-link mint", "继续编辑 →");
     link.href = dailyDocumentHref(doc);
     status.append(link);

@@ -4,6 +4,7 @@ import {
   parsePassageQuery,
   passageParams,
   passageHref,
+  passageCitation,
   highlightSegments,
   passageTargetState,
   passageRecoveryHref,
@@ -187,4 +188,10 @@ describe("unavailable publication recovery", () => {
     expect(passageRecoveryHref("#" + anchor, "")).toBe("/search/");
     expect(passageRecoveryHref("#heading", "?q=cache")).toBeNull();
   });
+});
+
+it("copies Wiki passage citations without including private search parameters", () => {
+  expect(passageCitation(passage)).toBe(`[[${id}#${anchor}|查看引用段落]]`);
+  expect(passageCitation({...passage, anchor: "not-valid"})).toBeNull();
+  expect(passageCitation({...passage, documentId: "../"})).toBeNull();
 });

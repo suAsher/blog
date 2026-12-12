@@ -1,3 +1,23 @@
+import type { LearningChapter } from "./learning-paths";
+
+/** A record may belong to several chapters and may itself be a lesson. */
+export function practiceChapters(
+  chapters: LearningChapter[],
+  current: string,
+  requested: string | null,
+) {
+  if (
+    !requested &&
+    chapters.some((chapter) => chapter.documentIds.includes(current))
+  )
+    return [];
+  return chapters.filter(
+    (chapter) =>
+      (!requested || chapter.id === requested) &&
+      chapter.practiceDocumentIds?.includes(current),
+  );
+}
+
 /** Reading order uses published availability, never a working draft fallback. */
 export function lessonNeighbors(
   chapters: { title: string; documentIds: string[] }[],

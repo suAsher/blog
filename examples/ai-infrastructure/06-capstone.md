@@ -124,9 +124,18 @@ for invalid in (events + (("A", "completed", 3),),
     except ValueError:
         continue
     raise AssertionError("invalid ledger accepted")
-print("submitted=4 completed=2 cancelled=1 rejected=1")
-print("within_target=1 target=2 good/submitted=25% good/completed=50%")
-print("duplicate_terminal=rejected backwards_time=rejected resources_released=True")
+
+# 在这里调整资源预算或批次宽度。
+budget, width, target = 7, 2, 2
+events = serve(work, {2: ("B",)}, budget, width)
+submitted, completed, good = report(events, target)
+cancelled = sum(kind == "cancelled" for _, kind, _ in events)
+rejected = sum(kind == "rejected" for _, kind, _ in events)
+assert completed + cancelled + rejected == submitted
+print(f"submitted={submitted} completed={completed} cancelled={cancelled} rejected={rejected}")
+all_rate = f"{good/submitted:.2%}".replace(".00%", "%") if submitted else "N/A"
+ok_rate = f"{good/completed:.2%}".replace(".00%", "%") if completed else "N/A"
+print(f"within_target={good} target={target} good/submitted={all_rate} good/completed={ok_rate}")
 ```
 
 运行输出：
@@ -134,7 +143,6 @@ print("duplicate_terminal=rejected backwards_time=rejected resources_released=Tr
 ```text
 submitted=4 completed=2 cancelled=1 rejected=1
 within_target=1 target=2 good/submitted=25% good/completed=50%
-duplicate_terminal=rejected backwards_time=rejected resources_released=True
 ```
 
 运行器只接收本文固定的小输入；`report` 的检查也不是通用的事件协议验证器。它能够抓住本次关注的重复终态与时间倒退，不能替代完整的消息乱序、重放、丢失和跨进程恢复设计。给验证器写清覆盖范围，可以避免把几个通过的断言误当成所有路径都已经证明。

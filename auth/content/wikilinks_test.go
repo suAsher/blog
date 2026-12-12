@@ -265,3 +265,32 @@ func TestWikiDuplicateTitlesAreAmbiguousAndExactTitleWinsAliases(t *testing.T) {
 		t.Fatal("exact current title did not outrank historical alias")
 	}
 }
+
+func TestWikiPassagePreservesAnchorAndPublicScope(t *testing.T) {
+	s := testStore(t)
+	target := publishWiki(t, s, "内部预算", "body")
+	anchor := "#passage-12345678901234567890-1"
+	source := "[[" + target.ID + anchor + "|内部预算细节]]"
+	refs := extractWikiLinks(source)
+	if len(refs) != 1 || refs[0].Target != target.ID {
+		t.Fatal("wrong graph target", refs)
+	}
+	c := input(source)
+	c.Visibility = "public"
+	doc := mustCreate(t, s, c)
+	doc, err := s.Action(doc.ID, "publish", doc.Version)
+	if err != nil || !strings.Contains(doc.HTML, "/articles/"+target.ID+"/"+anchor) {
+		t.Fatal(doc.HTML, err)
+	}
+	masked, err := s.PublicArticle(doc.ID, map[string]bool{doc.ID: true})
+	if err != nil || strings.Contains(masked.HTML, target.ID) || strings.Contains(masked.HTML, anchor) || strings.Contains(masked.HTML, "内部预算") {
+		t.Fatal(masked.HTML, err)
+	}
+	visible, err := s.PublicArticle(doc.ID, map[string]bool{doc.ID: true, target.ID: true})
+	if err != nil || !strings.Contains(visible.HTML, "/blog/"+target.ID+"/"+anchor) {
+		t.Fatal(visible.HTML, err)
+	}
+	if refs := extractWikiLinks("[[C# 基础]]"); len(refs) != 1 || refs[0].Target != "C# 基础" {
+		t.Fatal("ordinary title changed", refs)
+	}
+}

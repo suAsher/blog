@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"html"
 	"net/url"
+	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -20,12 +21,17 @@ import (
 const maxWikiLinks = 256
 const maxWikiTokenBytes = 2048
 
+const wikiPassagePattern = `#passage-[a-f0-9]{20}-[0-9]+(?:-a)*`
+
+var wikiPassage = regexp.MustCompile(`^` + wikiPassagePattern + `$`)
+
 type wikiReference struct{ Target, Label string }
 type wikiResolution struct{ ID, Reason string }
 type wikiResolver func(string) wikiResolution
 type wikiNode struct {
 	ast.BaseInline
 	wikiReference
+	fragment string
 }
 
 var kindWiki = ast.NewNodeKind("KnowledgeWikiLink")
@@ -66,7 +72,16 @@ func (p *wikiParser) Parse(_ ast.Node, reader text.Reader, context parser.Contex
 	}
 	reader.Advance(end + 4)
 	p.count++
-	return &wikiNode{wikiReference: wikiReference{target, label}}
+	// Keep graph and backlinks keyed by the document, not the passage.
+	// Titles containing # still work unless this is an exact anchored ID.
+	fragment := ""
+	if id, anchor, ok := strings.Cut(target, "#"); ok && documentID.MatchString(id) && wikiPassage.MatchString("#"+anchor) {
+		target, fragment = id, "#"+anchor
+		if !alias {
+			label = "查看引用段落"
+		}
+	}
+	return &wikiNode{wikiReference: wikiReference{target, label}, fragment: fragment}
 }
 
 type wikiRenderer struct{ resolve wikiResolver }
@@ -88,12 +103,17 @@ func (r *wikiRenderer) render(w util.BufWriter, _ []byte, node ast.Node, enterin
 	var output string
 	switch {
 	case documentID.MatchString(resolution.ID):
-		output = `<a class="wiki-link" href="/articles/` + resolution.ID + `/" data-wiki-target="` + target + `">` + label + `</a>`
+		output = `<a class="wiki-link" href="/articles/` + resolution.ID + `/` + n.fragment + `" data-wiki-target="` + target + `">` + label + `</a>`
+	case resolution.Reason == "missing" && n.fragment != "":
+		output = `<span class="wiki-link wiki-link--unavailable" title="引用的文章不可用">` + label + `</span>`
 	case resolution.Reason == "missing":
 		href := html.EscapeString("/manage/?new=1&title=" + url.QueryEscape(n.Target))
 		output = `<a class="wiki-link wiki-link--missing" href="` + href + `" data-wiki-target="` + target + `" title="待创建文档">` + label + `<span aria-hidden="true"> ↗</span></a>`
 	case resolution.Reason == "plain":
 		// Public pages never reveal private titles, drafts or the author workspace.
+		if n.fragment != "" {
+			label = "引用段落"
+		}
 		output = `<span class="wiki-link wiki-link--plain">` + label + `</span>`
 	case resolution.Reason == "ambiguous":
 		output = `<span class="wiki-link wiki-link--ambiguous" data-wiki-target="` + target + `" title="存在同名文档，请在编辑器选择稳定文档 ID">` + label + `（同名待选择）</span>`

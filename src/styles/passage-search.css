@@ -456,3 +456,26 @@
     animation: none !important;
   }
 }
+
+.passage-result-footer {
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 8px;
+}
+.passage-result-footer .passage-result-tags { margin-right: auto; }
+.passage-copy {
+  padding: 6px 10px;
+  color: var(--muted);
+  font-size: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+.passage-copy:is(:hover, :focus-visible) { color: var(--accent); }
+.passage-copy-manual {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 13px;
+  padding: 8px;
+  color: var(--text);
+  background: var(--surface);
+}

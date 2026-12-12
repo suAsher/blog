@@ -18,9 +18,17 @@ const focus = document.getElementById('focus-toggle');
 const exit = document.getElementById('exit-focus');
 let lastSaved = getState()[id]?.progress || 0;
 let progress = 0;
-let scrolled = false;
+let pendingScroll = false;
 let scheduled = false;
 let saveTimer: ReturnType<typeof setTimeout>;
+const panel = document.querySelector<HTMLDialogElement>('#annotation-panel');
+const resume = document.createElement('button');
+resume.type = 'button';
+resume.className = 'reader-resume';
+resume.hidden = true;
+root.querySelector('.article-breadcrumb')?.append(resume);
+let resumeRequested = new URLSearchParams(location.search).get('resume') === '1' && !location.hash;
+let resumeY: number | undefined;
 
 function syncRead() {
   const read = Boolean(getState()[id]?.read);
@@ -114,11 +122,15 @@ document.querySelectorAll<HTMLTableElement>('.prose table').forEach(table => {
 });
 
 function saveProgress() {
-  if (!scrolled || !id || Math.abs(lastSaved - progress) < .4) return;
+  if (!pendingScroll || !id) return;
+  pendingScroll = false;
+  // Looking at the cover or controls should not erase an existing checkpoint.
+  if (progress === 0 || Math.abs(lastSaved - progress) < .4) return;
   lastSaved = progress; patchEntry(id, { progress });
 }
 function updateProgress() {
-  if (!body) return;
+  scheduled = false;
+  if (!body || panel?.open) return;
   const top = body.getBoundingClientRect().top + window.scrollY;
   const distance = Math.max(1, body.offsetHeight - window.innerHeight + 100);
   progress = Math.min(100, Math.max(0, (window.scrollY - top + 100) / distance * 100));
@@ -128,24 +140,57 @@ function updateProgress() {
   const headings = [...body.querySelectorAll<HTMLElement>('h2,h3')];
   const active = [...headings].reverse().find(h => h.getBoundingClientRect().top <= 150) || headings[0];
   document.querySelectorAll<HTMLAnchorElement>('.toc-sidebar nav a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === `#${active?.id}`));
-  scheduled = false;
-  clearTimeout(saveTimer); saveTimer = setTimeout(saveProgress, 350);
-}
-window.addEventListener('scroll', () => { scrolled = true; if (!scheduled) { scheduled = true; requestAnimationFrame(updateProgress); } }, { passive: true });
-window.addEventListener('resize', updateProgress);
-window.addEventListener('pagehide', saveProgress);
-document.addEventListener('visibilitychange', () => { if (document.hidden) saveProgress(); });
-function resumeReading() {
-  if (!body) return;
-  if (new URLSearchParams(location.search).get('resume') === '1' && lastSaved > 0 && !location.hash) {
-    const top = body.getBoundingClientRect().top + window.scrollY;
-    const distance = Math.max(1, body.offsetHeight - window.innerHeight + 100);
-    window.scrollTo({ top: top - 100 + distance * lastSaved / 100, behavior: 'instant' });
-    toast(`已回到上次读到的 ${Math.round(lastSaved)}%`);
+  if (pendingScroll) {
+    clearTimeout(saveTimer); saveTimer = setTimeout(saveProgress, 350);
   }
+}
+window.addEventListener('scroll', () => {
+  if (panel?.open) return;
+  if (resumeY === undefined || Math.abs(window.scrollY - resumeY) > 1) {
+    resumeRequested = false;
+    resumeY = undefined;
+    pendingScroll = true;
+  }
+  if (!scheduled) { scheduled = true; requestAnimationFrame(updateProgress); }
+}, { passive: true });
+window.addEventListener('resize', updateProgress);
+function flushProgress() {
+  if (scheduled) updateProgress();
+  clearTimeout(saveTimer);
+  saveProgress();
+}
+window.addEventListener('pagehide', flushProgress);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushProgress(); });
+panel?.addEventListener('close', updateProgress);
+
+function resumeReading() {
+  if (!body || panel?.open || !lastSaved) return;
+  resumeRequested = false;
+  pendingScroll = false;
+  resume.hidden = true;
+  const top = body.getBoundingClientRect().top + window.scrollY;
+  const distance = Math.max(1, body.offsetHeight - window.innerHeight + 100);
+  window.scrollTo({ top: top - 100 + distance * lastSaved / 100, behavior: 'instant' });
+  resumeY = window.scrollY;
+  toast(`已回到上次读到的 ${Math.round(lastSaved)}%`);
   updateProgress();
 }
-if (document.readyState === 'complete') resumeReading(); else window.addEventListener('load', resumeReading, { once: true });
+function syncCheckpoint() {
+  if (pendingScroll) return;
+  const entry = getState()[id];
+  lastSaved = entry?.progress || 0;
+  resume.hidden = !lastSaved || Boolean(entry?.read) || resumeY !== undefined;
+  resume.textContent = `继续上次 ${Math.round(lastSaved)}% ↗`;
+  if (resumeRequested && lastSaved && !location.hash && document.readyState === 'complete') {
+    resumeReading();
+  }
+}
+resume.addEventListener('click', resumeReading);
+// A new device may receive its first server checkpoint after the article loads.
+document.addEventListener('reading:change', syncCheckpoint);
+if (document.readyState !== 'complete') window.addEventListener('load', syncCheckpoint, { once: true });
+// Defer one frame so the live reader has finished creating its overview and code layout.
+requestAnimationFrame(() => { syncCheckpoint(); updateProgress(); });
 
 }
 initReader();

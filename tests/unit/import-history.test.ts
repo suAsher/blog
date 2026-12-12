@@ -192,3 +192,12 @@ it("reads version summaries and a selected revision from the server", async () =
     "/api/documents/a%2Fb/history?revision=12",
   ]);
 });
+
+it("shows audience changes even if a legacy snapshot omitted visibility", () => {
+  const diff = compareContent(content, { ...content, visibility: "public" });
+  expect(diff.fields).toEqual([{
+    key: "visibility", label: "发布范围",
+    before: "空间成员可见（含读者）", after: "所有人可见（博客与 RSS）",
+  }]);
+  expect(compareContent(content, {...content, visibility:""}).fields).toEqual([]);
+});

@@ -27,6 +27,44 @@ export interface PositionedGraphNode {
   y: number;
 }
 
+export interface GraphBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Work in screen pixels so zoom never shrinks the type or clips its edges. */
+export function placeGraphLabel(
+  point: GraphBox,
+  textWidth: number,
+  viewport: { width: number; height: number },
+  occupied: GraphBox[],
+  priority = false,
+): GraphBox | undefined {
+  const width = Math.ceil(textWidth) + 12;
+  const height = 22;
+  const gap = 4;
+  if (width + 2 * gap > viewport.width || height + 2 * gap > viewport.height) return;
+  const middle = point.y + (point.height - height) / 2;
+  const centered = Math.max(gap, Math.min(
+    point.x + (point.width - width) / 2, viewport.width - width - gap,
+  ));
+  const candidates = [
+    { x: point.x + point.width + gap, y: middle, width, height },
+    { x: point.x - width - gap, y: middle, width, height },
+    { x: centered, y: point.y - height - gap, width, height },
+    { x: centered, y: point.y + point.height + gap, width, height },
+  ].filter(box => box.x >= gap && box.y >= gap &&
+    box.x + width + gap <= viewport.width && box.y + height + gap <= viewport.height);
+  const free = candidates.find(box => !occupied.some(other =>
+    box.x < other.x + other.width + gap && box.x + width + gap > other.x &&
+    box.y < other.y + other.height + gap && box.y + height + gap > other.y,
+  ));
+  // The focused node is drawn first, before any other label has been placed.
+  return free ?? (priority ? candidates[0] : undefined);
+}
+
 const GRAPH_LIMIT = 300;
 const GRAPH_EDGE_LIMIT = 2400;
 const GRAPH_PALETTE = [

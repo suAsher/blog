@@ -399,3 +399,8 @@
     transition: none !important;
   }
 }
+
+.lab-shell .lab-heading { padding-block: 36px; }
+.lab-shell .lab-heading h1 { margin-block: 8px; font-size: clamp(32px, 4vw, 52px); }
+.lab-shell .lab-mark { width: 150px; height:150px; }
+.lab-shell .lab-mark i { font-size:44px; }

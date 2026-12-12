@@ -1,5 +1,6 @@
+import { resolve } from "node:path";
 import { test, expect } from "./fixtures";
-import { ContentHarness, unwrap, uniqueName } from "./content-helpers";
+import { ContentHarness, unwrap, uniqueName, sampleContent } from "./content-helpers";
 import type { LearningPath } from "../../src/lib/learning-paths";
 import type { SavedImportReport } from "../../src/lib/import-inbox";
 
@@ -87,6 +88,89 @@ test("directory report keeps edited ordering and safely recovers a lost route re
   } finally {
     await page.unroute("**/api/learning-paths");
     if (route) await context.request.delete(`/api/learning-paths/${route.id}`,{headers:{Origin:content.origin},data:{version:route.version}});
+    await content.cleanup();
+  }
+});
+
+test("a local course manifest maps only accepted documents and an explicitly linked guide", async ({page,context,baseURL}) => {
+  const content = new ContentHarness(context.request,baseURL!);
+  let route: LearningPath | undefined;
+  try {
+    const title = uniqueName("课程清单");
+    const guide = await content.action(await content.create(sampleContent("序章")), "publish");
+    const manifest = {
+      title, objectives:["形成可复查的记录"], prerequisites:["基础知识"], accent:"violet",
+      chapters:[
+        {id:"intro",title:"序章",existingGuide:"inference",exercise:"画时间线"},
+        {id:"memory",title:"资源预算",file:"kv.md",goal:"理解预留",exercise:"改变一个参数"},
+        {id:"missing",title:"缺失",file:"missing.md"},
+      ],
+    };
+    await page.goto("/manage/?import=1");
+    await page.locator("#import-files").setInputFiles([
+      {name:"index.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(manifest))},
+      {name:"kv.md",mimeType:"text/markdown",buffer:Buffer.from(`---\ntitle: "${title} KV"\n---\n\n${title} 内容`)},
+      {name:"README.md",mimeType:"text/markdown",buffer:Buffer.from(`# ${title} 说明`)},
+    ]);
+    await expect(page.locator("#import-preview")).toContainText("已识别课程");
+    await expect(page.getByLabel("导入操作：README.md")).toHaveValue("skip");
+    const upload = page.waitForResponse(r=>r.url().endsWith("/api/import") && r.request().method()==="POST");
+    await page.locator("#confirm-import").click();
+    const reply = await upload;
+    const report = await unwrap<SavedImportReport & {outcomes: {path:string}[]}>(reply);
+    report.imported.forEach(item=>content.track(item));
+    expect(report.imported).toHaveLength(1);
+    expect(report.outcomes.map(item=>item.path).sort()).toEqual(["README.md","kv.md"]);
+    await page.getByRole("button",{name:"编排为学习路线",exact:true}).click();
+    await expect(page.locator(".course-preview")).toContainText("missing.md");
+    await expect(page.locator(".import-route-form")).toContainText("将创建 1 章，包含 1 项实践");
+    await page.getByRole("combobox",{name:"关联已发布的导读"}).selectOption(guide.id);
+    await expect(page.locator(".import-route-form")).toContainText("将创建 2 章，包含 2 项实践");
+    await page.getByRole("button",{name:"按文件夹编排"}).click();
+    await page.getByRole("button",{name:"按课程清单编排"}).click();
+    await expect(page.getByRole("combobox",{name:"关联已发布的导读"})).toHaveValue(guide.id);
+    const saved = page.waitForResponse(r=>r.url().endsWith("/api/learning-paths") && r.request().method()==="POST");
+    await page.getByRole("button",{name:"确认创建学习路线"}).click();
+    route = await unwrap<LearningPath>(await saved);
+    expect(route.chapters.map(item=>item.documentIds)).toEqual([[guide.id],[report.imported[0].id]]);
+    expect(route.chapters[1].exercise).toBe("改变一个参数");
+    expect(route.objectives).toEqual(manifest.objectives);
+    expect(route.prerequisites).toEqual(manifest.prerequisites);
+    expect((await content.get(report.imported[0].id)).status).toBe("draft");
+  } finally {
+    if (route) await context.request.delete(`/api/learning-paths/${route.id}`, {headers:{Origin:content.origin},data:{version:route.version}});
+    await content.cleanup();
+  }
+});
+
+
+test("the bundled AI folder previews six tasks and restores its metadata from a reopened receipt", async ({page,context,baseURL},info) => {
+  test.skip(process.env.BLOG_TEST_LOCAL_AUTH !== "1" || info.project.name !== "desktop","Use only the isolated local service.");
+  const content = new ContentHarness(context.request,baseURL!);
+  try {
+    await page.goto("/manage/?import=1");
+    await expect(page.locator("#import-dialog")).toBeVisible();
+    const folder = resolve("examples/ai-infrastructure");
+    await page.locator("#import-folder").setInputFiles(folder);
+    await expect(page.locator("#import-preview")).toContainText("7 章，6 篇");
+    await expect(page.getByLabel("导入操作：ai-infrastructure/README.md")).toHaveValue("skip");
+    const upload = page.waitForResponse(r=>r.url().endsWith("/api/import") && r.request().method()==="POST");
+    await page.locator("#confirm-import").click();
+    const report = await unwrap<SavedImportReport>(await upload);
+    report.imported.forEach(item=>content.track(item));
+    expect(report.imported).toHaveLength(6);
+    await page.getByRole("button",{name:"编排为学习路线",exact:true}).click();
+    await expect(page.locator(".import-route-form")).toContainText("将创建 6 章，包含 6 项实践");
+    await expect(page.locator(".import-route-form")).toContainText("画出假设表和逐请求预算表");
+    // The importer opens the first working copy and replaces the current URL.
+    await page.goto("/manage/?import=1");
+    await page.getByRole("button",{name:"查看最近导入报告"}).click();
+    await page.locator(`[data-import-report="${report.id}"]`).click();
+    await page.locator(".course-selection input").setInputFiles(resolve(folder,"index.json"));
+    await expect(page.locator(".import-route")).toContainText("清单仅在本机读取");
+    await page.getByRole("button",{name:"编排为学习路线",exact:true}).click();
+    await expect(page.locator(".import-route-form")).toContainText("将创建 6 章，包含 6 项实践");
+  } finally {
     await content.cleanup();
   }
 });

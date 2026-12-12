@@ -79,3 +79,19 @@
   justify-content: space-between;
   gap: 12px;
 }
+
+.document-list-item mark {
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+.document-list-hit {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.65;
+}

@@ -7,13 +7,14 @@ import '../styles/ask.css';
     <header class="ask-hero">
       <span class="eyebrow">ASK YOUR NOTES / 知识库问答</span>
       <h1>换一种问法，<br />找回<span>写过的东西。</span></h1>
-      <p>语义检索按意思而不是关键词匹配；问答只依据已发布的内容作答，并标出每一句的出处。</p>
+      <p>按关键词查找已发布的原文。配置模型后，还可以按语义检索或查看带出处的回答。</p>
     </header>
 
     <section class="ask-panel" aria-label="提问">
       <div class="ask-modes" role="radiogroup" aria-label="模式">
-        <label><input type="radio" name="ask-mode" value="ask" checked /> 提问</label>
-        <label><input type="radio" name="ask-mode" value="search" /> 语义检索</label>
+        <label><input type="radio" name="ask-mode" value="keyword" checked /> 关键词</label>
+        <label><input type="radio" name="ask-mode" value="ask" disabled /> 提问</label>
+        <label><input type="radio" name="ask-mode" value="search" disabled /> 语义检索</label>
       </div>
       <form id="ask-form" class="ask-form">
         <label class="sr-only" for="ask-input">问题或检索内容</label>
@@ -36,7 +37,7 @@ import '../styles/ask.css';
 
     <footer class="ask-index">
       <span id="ask-index-status"></span>
-      <button id="ask-reindex" class="button" type="button" hidden>立即更新索引</button>
+      <button data-requires="editor" id="ask-reindex" class="button" type="button" hidden>立即更新索引</button>
     </footer>
   </div>
   <script>

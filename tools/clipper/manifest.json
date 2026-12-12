@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "asher · 网页剪藏",
+  "description": "选中文字，核对来源，复制 Markdown 后自行粘贴到随手记。",
+  "version": "1.0.0",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_title": "剪藏到 asher",
+    "default_popup": "popup.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+  }
+}

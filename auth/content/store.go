@@ -409,6 +409,19 @@ func (s *Store) Action(id, action string, version int) (Detail, error) {
 		return Detail{}, bad(409, "文档已更新，请重新加载后操作。")
 	}
 	switch action {
+	case "milestone":
+		if d.Status == "trash" {
+			return Detail{}, bad(409, "请先从垃圾箱恢复文档。")
+		}
+		if len(d.History) > 0 {
+			last := d.History[len(d.History)-1]
+			if last.Milestone && sameContent(last.Content, d.Working) && sameAliases(last.Aliases, d.Aliases) {
+				return s.detail(d, "")
+			}
+		}
+		if !rememberHistory(d, "milestone") {
+			return Detail{}, bad(413, "此版本超过历史容量，请导出文档保留副本。")
+		}
 	case "publish":
 		if d.Status == "trash" || strings.TrimSpace(d.Working.Source) == "" {
 			return Detail{}, bad(400, "请恢复文档并填写正文后再发布。")

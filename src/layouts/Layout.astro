@@ -9,7 +9,7 @@ import '../styles/graph.css';
 interface Props { title?: string; description?: string; active?: string; article?: boolean }
 const { title, description = '一个安静的角落，用来探索技术、连接知识，也留住思考。', active = '', article = false } = Astro.props;
 const includeExamples = exampleContentEnabled(process.env.BLOG_INCLUDE_EXAMPLES);
-const moreActive = ['library', 'graph', 'learn', 'workspaces', 'lab', 'about'].includes(active ?? '');
+const moreActive = ['library', 'graph', 'manage', 'workspaces', 'ask', 'about', 'inbox'].includes(active ?? '');
 ---
 <!doctype html>
 <html lang="zh-CN" data-theme="dark" data-examples={includeExamples ? 'on' : 'off'}>
@@ -57,18 +57,20 @@ const moreActive = ['library', 'graph', 'learn', 'workspaces', 'lab', 'about'].i
       <div class="header-inner">
         <a class="brand" href="/" aria-label="asher · 知识空间首页"><span class="brand-symbol" aria-hidden="true" data-glyph="a"><span data-glyph="✳"></span></span><span>asher <i>·</i> <span class="brand-zh">知识空间</span></span></a>
         <nav aria-label="主导航">
-          <a href="/" data-requires="editor" aria-current={active === 'home' ? 'page' : undefined}>探索</a>
-          <a href="/manage/" data-requires="editor" aria-current={active === 'manage' ? 'page' : undefined}>写作</a>
+          <a href="/" data-requires="editor" aria-current={active === 'home' ? 'page' : undefined}>首页</a>
           <a href="/articles/" aria-current={active === 'articles' ? 'page' : undefined}>文章</a>
-          <a href="/ask/" aria-current={active === 'ask' ? 'page' : undefined}>问答</a>
+          <a href="/learn/" data-requires="editor" aria-current={active === 'learn' ? 'page' : undefined}>学习</a>
+          <a href="/lab/" data-requires="editor" aria-current={active === 'lab' ? 'page' : undefined}>实验室</a>
           <details class="nav-more action-menu">
             <summary aria-current={moreActive ? 'page' : undefined}>更多</summary>
             <div class="action-menu-panel">
+              <a href="/manage/" data-requires="editor" aria-current={active === 'manage' ? 'page' : undefined}>写作空间</a>
+              <a href="/inbox/" data-requires="editor" aria-current={active === 'inbox' ? 'page' : undefined}>资料收件箱</a>
               <a href="/library/" aria-current={active === 'library' ? 'page' : undefined}>我的书架</a>
+              <a href="/ask/" aria-current={active === 'ask' ? 'page' : undefined}>知识问答</a>
               <a href="/graph/" aria-current={active === 'graph' ? 'page' : undefined}>知识图谱</a>
-              <a href="/learn/" data-requires="editor" aria-current={active === 'learn' ? 'page' : undefined}>学习路线</a>
               <a href="/workspaces/" data-requires="editor" aria-current={active === 'workspaces' ? 'page' : undefined}>专题</a>
-              <a href="/lab/" data-requires="editor" aria-current={active === 'lab' ? 'page' : undefined}>实验室</a>
+              <button type="button" id="compact-view" aria-pressed="false">紧凑列表</button>
               <a href="/about/" aria-current={active === 'about' ? 'page' : undefined}>关于</a>
             </div>
           </details>
@@ -89,9 +91,13 @@ const moreActive = ['library', 'graph', 'learn', 'workspaces', 'lab', 'about'].i
     <footer class="site-footer shell"><a class="footer-brand" href="/">asher <span>· 知识空间</span></a><p>保持好奇，持续生长。<span class="footer-dot">✳</span></p><span class="mono">BUILT FOR THINKING · {new Date().getFullYear()}</span><div id="device-tools"><SyncStatus /></div></footer>
     <dialog id="search-dialog" aria-labelledby="search-title">
       <div class="dialog-top"><div><span class="eyebrow">FIND YOUR NEXT IDEA</span><h2 id="search-title">在知识里，找一点灵感</h2></div><button class="icon-button" data-close-search aria-label="关闭搜索"><Icon name="close" /></button></div>
-      <form id="quick-search-form" action="/articles/"><label class="sr-only" for="quick-search">全文搜索</label><div class="search-input-wrap"><Icon name="search" /><input id="quick-search" type="search" name="q" placeholder="搜索全文，或输入 > 执行操作…" autocomplete="off" aria-controls="quick-results" /><kbd>ESC</kbd></div></form>
-      <div id="quick-results" aria-live="polite"><p class="search-hint">输入一个关键词，发现相关的笔记。</p></div>
-      <div class="dialog-footer"><span id="quick-search-status" role="status">搜索全文，或输入 > 执行操作</span><span><kbd>↑ ↓</kbd> 选择 · <kbd>↵</kbd> 打开</span></div>
+      <form id="quick-search-form" action="/articles/"><label class="sr-only" for="quick-search">全文搜索</label><div class="search-input-wrap"><Icon name="search" /><input id="quick-search" type="search" name="q" placeholder="搜索已发布文章，或输入 > 执行操作…" maxlength="256" autocomplete="off" aria-controls="quick-results" /><kbd>ESC</kbd></div></form>
+      <div id="quick-scopes" role="group" aria-label="搜索范围" hidden>
+        <button type="button" data-quick-scope="published" aria-pressed="true">已发布文章</button>
+        <button type="button" data-quick-scope="draft" aria-pressed="false">草稿与随手记</button>
+      </div>
+      <div id="quick-results" aria-live="polite"><p class="search-hint">输入关键词，搜索已发布的内容。</p></div>
+      <div class="dialog-footer"><span id="quick-search-status" role="status">搜索已发布内容 · 输入 > 执行操作</span><span><kbd>↑ ↓</kbd> 选择 · <kbd>↵</kbd> 打开</span></div>
     </dialog>
     <QuickCapture />
     <div id="toast" role="status" aria-live="polite"></div>

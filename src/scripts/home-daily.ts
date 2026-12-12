@@ -1,7 +1,7 @@
+import { updateDesk } from "./desk";
 import { requestJSON, type DocumentSummary } from "../lib/documents";
 import {
   activityCalendar,
-  continuingDocuments,
   dailyDocumentHref,
   isLatestDashboardRequest,
   type Dashboard,
@@ -11,7 +11,7 @@ import {
   saveQuickNote,
   TODAY_NOTE_DRAFT_KEY,
 } from "../lib/quick-note";
-import { articleUrl, element, getState, loadLibraryIndex } from "./shared";
+import { articleUrl, element, loadLibraryIndex } from "./shared";
 
 const form = document.querySelector<HTMLFormElement>("#today-capture");
 const note = document.querySelector<HTMLTextAreaElement>("#today-note");
@@ -203,36 +203,7 @@ function renderDashboard(data: Dashboard) {
     ),
     section("草稿待续", data.drafts, "目前没有待续的草稿。", true),
   );
-  const reading = element("section", "today-list");
-  reading.append(element("h3", "", "继续阅读"));
-  const state = getState();
-  if (!Object.values(state).some((item) => item.progress > 0 && !item.read))
-    reading.append(
-      element("p", "", "阅读一篇文章后，未读完的内容会留在这里。"),
-    );
-  else
-    void loadLibraryIndex()
-      .then((index) => {
-        const docs = continuingDocuments(index, getState());
-        if (!docs.length)
-          reading.append(element("p", "", "目前没有未读完的文章。"));
-        else
-          docs.forEach((doc) => {
-            const link = element("a", "today-document-link");
-            link.href = articleUrl(doc.id, true);
-            link.append(
-              element("strong", "", doc.title),
-              element(
-                "small",
-                "",
-                `已读至 ${Math.round(getState()[doc.id].progress)}%`,
-              ),
-            );
-            reading.append(link);
-          });
-      })
-      .catch(() => reading.append(element("p", "", "阅读记录暂时无法读取。")));
-  lists?.append(reading);
+  updateDesk(data);
   const dueReviews = element("section", "today-list today-due-reviews");
   lists?.append(dueReviews);
   void renderDueReviews(dueReviews);
@@ -257,6 +228,10 @@ async function loadDashboard() {
     retry.type = "button";
     retry.addEventListener("click", () => void loadDashboard());
     panel.replaceChildren(message, retry);
+    const writing = document.getElementById("continue-writing");
+    const entry = element("a", "", "打开写作空间 →");
+    entry.href = "/manage/";
+    writing?.replaceChildren(entry);
     if (below) below.hidden = true;
   }
 }

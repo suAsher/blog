@@ -1,0 +1,218 @@
+.hero.desk-active {
+  min-height: 0;
+  padding-block: 34px;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 34%);
+}
+.desk-active .hero-kicker {
+  margin-bottom: 12px;
+}
+.desk-active h1 {
+  font-size: clamp(30px, 3.2vw, 46px);
+  letter-spacing: -0.04em;
+}
+.desk-active h1 br,
+.desk-active .hero-copy > p {
+  display: none;
+}
+.desk-active .hero-actions {
+  margin-top: 20px;
+}
+.desk-active .orbit-art {
+  height: 165px;
+  margin: 0;
+}
+.desk-active .orbit-decoration {
+  transform: scale(0.52);
+}
+.desk-active :is(.orbit-note, .orbit-coordinate) {
+  display: none;
+}
+.hero-actions {
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+.desk-tracks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+  border-block: 1px solid var(--line-strong);
+  background: linear-gradient(
+    105deg,
+    var(--accent-bg),
+    transparent 58%,
+    var(--violet-bg)
+  );
+}
+.desk-track {
+  min-width: 0;
+  min-height: 142px;
+}
+.desk-track + .desk-track {
+  border-left: 1px solid var(--line);
+}
+.desk-track > a {
+  display: grid;
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  position: relative;
+  align-items: center;
+  padding: 23px 26px 26px;
+  gap: 10px;
+  outline-offset: -4px;
+}
+.desk-track > a:is(:hover, :focus-visible) {
+  background: var(--accent-bg);
+}
+.desk-track :is(strong, small) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.desk-track strong {
+  font-size: clamp(16px, 1.4vw, 20px);
+  font-weight: 560;
+}
+.desk-label {
+  color: var(--accent);
+  font-size: 13px;
+}
+.desk-label::after {
+  content: "↗";
+  float: right;
+}
+#continue-writing .desk-label {
+  color: var(--blue);
+}
+#continue-practice .desk-label {
+  color: var(--violet);
+}
+.desk-track small,
+.desk-links a {
+  font-size: 12px;
+  color: var(--muted);
+}
+.desk-track progress {
+  width: 100%;
+  position: absolute;
+  bottom: 0;
+  height: 3px;
+  border: none;
+  background: var(--line);
+  accent-color: var(--accent);
+}
+.desk-track progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.desk-track progress::-webkit-progress-value {
+  background: var(--accent);
+}
+#continue-practice progress::-webkit-progress-value {
+  background: var(--violet);
+}
+.desk-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+  padding-top: 8px;
+}
+.desk-links a {
+  line-height: 40px;
+}
+.desk-links a:last-child {
+  margin-left: auto;
+  color: var(--accent);
+}
+.desk-links a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.desk + .today-section {
+  padding-top: 32px;
+}
+.today-section .today-heatmap {
+  grid-auto-columns: minmax(10px, 1fr);
+  width: auto;
+}
+.today-section .today-heatmap-scroll {
+  overflow-y: hidden;
+}
+.today-section
+  :is(
+    .today-list p,
+    .today-document-link strong,
+    .today-review p,
+    .today-review a
+  ) {
+  font-size: 13px;
+}
+.today-section
+  :is(
+    .today-stat-grid span,
+    .today-document-link small,
+    #today-history-note,
+    .today-random
+  ) {
+  font-size: 11px;
+}
+.featured-grid.desk-featured {
+  grid-template-columns: minmax(0, 1fr);
+}
+.learning-entrance-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 800px) {
+  .desk-track > a {
+    padding: 18px 15px 22px;
+  }
+  .hero.desk-active {
+    display: block;
+  }
+  .desk-active .orbit-art {
+    display: none;
+  }
+  .desk-links {
+    gap: 0 16px;
+  }
+}
+@media (max-width: 600px) {
+  .hero.desk-active {
+    padding-block: 24px;
+  }
+  .desk-active h1 {
+    font-size: clamp(23px, 6.9vw, 31px);
+  }
+  .hero .hero-actions {
+    gap: 10px 16px;
+  }
+  .desk-tracks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk-track {
+    min-height: 76px;
+  }
+  .desk-track + .desk-track {
+    border-left: none;
+    border-top: 1px solid var(--line);
+  }
+  .desk-track > a {
+    grid-template-columns: 70px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 5px 12px;
+    padding: 14px;
+  }
+  .desk-label {
+    grid-row: span 2;
+  }
+  .desk-track strong {
+    font-size: 15px;
+  }
+  .desk-links {
+    justify-content: space-between;
+    gap: 0 12px;
+  }
+  .desk-links a:last-child {
+    margin: 0;
+  }
+}

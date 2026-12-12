@@ -13,6 +13,7 @@ import {
 } from "../lib/annotations";
 import { shanghaiToday } from "../lib/quick-note";
 import { openRecallComposer } from "./recall-composer";
+import { toast } from "./shared";
 
 type TextSlice = { node: Text; start: number; end: number };
 type HighlightAPI = { highlights: Map<string, unknown> };
@@ -113,6 +114,9 @@ export function initAnnotations(
     "annotation-reload",
   ) as HTMLButtonElement;
   const status = document.getElementById("annotation-status")!;
+  const panel = document.getElementById("annotation-panel") as HTMLDialogElement;
+  const feedback = document.getElementById("annotation-feedback")!;
+  const title = document.getElementById("annotation-editor-title")!;
   const form = document.getElementById("annotation-editor") as HTMLFormElement;
   const body = document.getElementById(
     "annotation-body",
@@ -123,12 +127,22 @@ export function initAnnotations(
   const quoteView = document.getElementById("annotation-selected-quote")!;
   const save = document.getElementById("annotation-save") as HTMLButtonElement;
   const list = document.getElementById("annotation-list")!;
+  const quickNote = node("button", "随手记", "reader-tool reader-quick-note");
+  quickNote.type = "button";
+  quickNote.setAttribute("aria-label", "新建随手记");
+  quickNote.addEventListener("click", () => {
+    document.dispatchEvent(new CustomEvent("quick-capture:open"));
+  }, { signal });
+  document.querySelector(".reader-toolbar > div")?.append(quickNote);
   let annotations: Annotation[] = [],
     selected: QuoteSelector | null = null;
   let editing: Annotation | undefined,
     activeQuote: QuoteSelector | null = null,
     busy = false;
   let editingMissing = false;
+  let selectedRange: Range | undefined;
+  let returnFocus: HTMLElement = article;
+  let readingY = 0;
   let mutationGeneration = 0;
   let loadGeneration = 0;
   let loaded = false;
@@ -170,12 +184,39 @@ export function initAnnotations(
     );
     reload.hidden = false;
   }
+  function clearSelection() {
+    selected = null;
+    selectedRange = undefined;
+    capture.hidden = true;
+    capture.disabled = true;
+  }
+  function placeCapture() {
+    if (!selectedRange || capture.hidden) return;
+    const box = selectedRange.getBoundingClientRect();
+    const gap = 10;
+    const width = capture.offsetWidth;
+    const height = capture.offsetHeight;
+    const x = box.left + (box.width - width) / 2;
+    const y = box.top >= height + gap * 2 ? box.top - height - gap : box.bottom + gap;
+    capture.style.left = `${Math.max(gap, Math.min(x, document.documentElement.clientWidth - width - gap))}px`;
+    capture.style.top = `${Math.max(gap, Math.min(y, window.innerHeight - height - gap))}px`;
+  }
+  function sizePanel() {
+    const viewport = window.visualViewport;
+    if (!panel.open) return;
+    panel.style.setProperty("--annotation-gutter", `${article.getBoundingClientRect().left}px`);
+    if (!viewport) return;
+    panel.style.setProperty("--annotation-height", `${viewport.height}px`);
+    const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+    panel.style.setProperty("--annotation-inset", `${inset}px`);
+  }
   function begin(quote: QuoteSelector, annotation?: Annotation) {
-    if (busy) return;
-    if (!form.hidden && body.value !== (editing?.body || "")) {
-      message("当前还有未保存的批注，请先保存或取消编辑，再选择另一段。", true);
-      return;
-    }
+    if (busy || panel.open) return;
+    readingY = window.scrollY;
+    returnFocus = annotation && document.activeElement instanceof HTMLElement
+      ? document.activeElement : article;
+    if (selectedRange) highlight("annotation-current", [selectedRange]);
+    clearSelection();
     editingMissing = false;
     save.disabled = false;
     activeQuote = quote;
@@ -184,19 +225,34 @@ export function initAnnotations(
     body.value = annotation?.body || "";
     color.value = annotation?.color || "mint";
     save.textContent = annotation ? "保存修改" : "保存批注";
-    form.hidden = false;
-    body.focus();
-    form.scrollIntoView({ block: "nearest", behavior: "instant" });
+    title.textContent = annotation ? "编辑批注" : "写下批注";
+    // Keep status and retry controls inside the active modal on conflicts.
+    form.querySelector(".annotation-actions")!.before(feedback);
+    message("");
+    reload.hidden = true;
+    panel.showModal();
+    sizePanel();
+    window.getSelection()?.removeAllRanges();
+    body.focus({ preventScroll: true });
   }
-  function cancel() {
-    if (busy) return;
-    form.hidden = true;
+  function closePanel() {
+    panel.close();
+    panel.before(feedback);
+    highlight("annotation-current", []);
     activeQuote = null;
     editing = undefined;
     editingMissing = false;
     save.disabled = false;
     body.value = "";
-    capture.focus();
+    if (returnFocus === article) article.tabIndex = -1;
+    returnFocus.focus({ preventScroll: true });
+    // Some mobile keyboards pan the layout viewport when focusing the textarea.
+    if (window.scrollY !== readingY) window.scrollTo({ top: readingY, behavior: "instant" });
+  }
+  function cancel() {
+    if (busy) return;
+    closePanel();
+    message("已取消编辑。选中正文可继续记录。");
   }
   function jump(annotation: Annotation) {
     refreshProjection();
@@ -304,7 +360,7 @@ export function initAnnotations(
         locate.type = "button";
         locate.disabled = found.state !== "matched";
         locate.addEventListener("click", () => jump(annotation));
-        const edit = node("button", "编辑批注");
+        const edit = node("button", "编辑批注", "annotation-edit");
         edit.type = "button";
         edit.addEventListener("click", () =>
           begin(annotation.quote, annotation),
@@ -381,7 +437,7 @@ export function initAnnotations(
             : "选中正文，留下一条批注。批注保存到私有服务。",
         );
       const hashId = /^#annotation-([a-f0-9]{32})$/.exec(location.hash)?.[1];
-      if (hashId)
+      if (hashId && !panel.open)
         document
           .getElementById(`annotation-${hashId}`)
           ?.scrollIntoView({ block: "center" });
@@ -399,33 +455,40 @@ export function initAnnotations(
     }
   }
   function selectionChanged() {
-    if (busy || !form.hidden) return;
+    if (busy || panel.open) return;
     const selection = window.getSelection();
-    if (!selection || selection.isCollapsed || !selection.rangeCount) return;
+    if (!selection || selection.isCollapsed || !selection.rangeCount) {
+      if (document.activeElement !== capture) clearSelection();
+      return;
+    }
     const range = selection.getRangeAt(0);
     if ([range.startContainer, range.endContainer].some((value) =>
       (value instanceof Element ? value : value.parentElement)?.closest(".recall-widget,.explore-widget"),
     )) {
-      selected = null;
-      capture.disabled = true;
-      capture.dataset.ready = "false";
+      clearSelection();
       return;
     }
     if (
       !article.contains(range.startContainer) ||
       !article.contains(range.endContainer)
     )
-      return;
+      return clearSelection();
     refreshProjection();
     const quote = createQuoteSelector(
       source,
       sourceOffset(article, range.startContainer, range.startOffset),
       sourceOffset(article, range.endContainer, range.endOffset),
     );
+    if (!quote) {
+      clearSelection();
+      message("请选择 1–2000 字的正文。", true);
+      return;
+    }
     selected = quote;
-    capture.disabled = !quote;
-    capture.dataset.ready = String(Boolean(quote));
-    if (!quote) message("请选择 1–2000 字的正文。", true);
+    selectedRange = range.cloneRange();
+    capture.disabled = false;
+    capture.hidden = false;
+    placeCapture();
   }
   form.addEventListener(
     "submit",
@@ -459,18 +522,16 @@ export function initAnnotations(
               item.id === previous.id ? annotation : item,
             )
           : [...annotations, annotation];
-        form.hidden = true;
-        editing = undefined;
-        editingMissing = false;
-        activeQuote = null;
-        body.value = "";
-        selected = null;
-        capture.dataset.ready = "false";
+        // Re-rendering replaces the original edit button. Restore its new counterpart.
         render();
+        if (previous) {
+          returnFocus = document.querySelector<HTMLElement>(
+            `#annotation-${annotation.id} .annotation-edit`,
+          ) || article;
+        }
+        closePanel();
         message("批注已保存到私有服务。");
-        document
-          .getElementById(`annotation-${annotation.id}`)
-          ?.scrollIntoView({ block: "nearest" });
+        toast("批注已保存，可在文末查看。");
         if (!loaded) void load();
       } catch (error) {
         if (!signal.aborted) report(error);
@@ -480,6 +541,8 @@ export function initAnnotations(
     },
     { signal },
   );
+  // Do not collapse the highlighted range before its click can be handled.
+  capture.addEventListener("mousedown", (event) => event.preventDefault(), { signal });
   capture.addEventListener(
     "click",
     () => {
@@ -490,7 +553,15 @@ export function initAnnotations(
   document
     .getElementById("annotation-cancel")
     ?.addEventListener("click", cancel, { signal });
+  panel.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    cancel();
+  }, { signal });
   document.addEventListener("selectionchange", selectionChanged, { signal });
+  window.addEventListener("resize", placeCapture, { signal });
+  window.addEventListener("scroll", placeCapture, { signal, passive: true });
+  window.visualViewport?.addEventListener("resize", sizePanel, { signal });
+  window.visualViewport?.addEventListener("scroll", sizePanel, { signal });
   reload.addEventListener(
     "click",
     () => {
@@ -500,6 +571,8 @@ export function initAnnotations(
   );
   const cleanup = () => {
     controller.abort();
+    if (panel.open) panel.close();
+    quickNote.remove();
     clearHighlights();
     section.hidden = true;
     dispose = undefined;
@@ -510,6 +583,7 @@ export function initAnnotations(
   });
   document.addEventListener("auth:clear", cleanup, { once: true, signal });
   dispose = cleanup;
+  selectionChanged();
   void load();
   return cleanup;
 }

@@ -109,3 +109,39 @@
     overflow: visible;
   }
 }
+
+/* Make narrow navigation and capture usable without covering the page. */
+.site-header .nav-more .action-menu-panel { max-height: calc(100dvh - 128px); overflow-y: auto; }
+.site-header .nav-more .action-menu-panel button { font-size: 13px; }
+body:not(.article-page) .quick-capture-fab { display: none; }
+@media (max-width: 700px) {
+  .site-header .header-inner { row-gap: 0; }
+  body:not(.article-page) .header-tools .quick-capture-trigger {
+    display: inline-flex; align-items:center; justify-content:center;
+    min-height: 40px; width: 32px; font-size:20px;
+  }
+}
+@media (max-width: 389px) {
+  .site-header .brand :is(i, .brand-zh) {display:none;}
+}
+.compact-view .collection-page .cards-grid {
+  grid-template-columns: minmax(0,1fr);
+  gap: 8px;
+}
+.compact-view .collection-page .card-cover { display:none; }
+.compact-view .collection-page .card-content {
+  display:grid;
+  align-items:center;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 4px 24px;
+  padding: 14px 20px;
+}
+.compact-view .collection-page .card-content :is(.card-meta,.resume-meter) { display:none; }
+.compact-view .collection-page .card-content h3 { font-size: 16px; margin:0; overflow-wrap:anywhere; }
+.compact-view .collection-page .card-content > p { min-height:0; -webkit-line-clamp:1; margin:0; grid-column:1; }
+.compact-view .collection-page .library-badge { grid-column:1; margin:0; }
+.compact-view .collection-page .card-bottom { grid-column:2; grid-row:1 / span 3; padding:0; margin:0; border:0; gap:15px; }
+@media(max-width:600px) {
+  .compact-view .collection-page .card-content {gap:6px; padding:12px;}
+  .compact-view .collection-page .card-bottom {flex-direction:column; gap:6px;}
+}

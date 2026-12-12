@@ -38,6 +38,30 @@ const path: LearningPath = {
 };
 
 describe("practice records", () => {
+  it("keeps comparisons and incident reviews as editable unverified notes", () => {
+    const comparison = practiceRecordDraft(
+      path,
+      "first",
+      "复测",
+      undefined,
+      "comparison",
+    );
+    expect(comparison.source).toContain("基线与复测");
+    expect(comparison.source).toContain("(/lab/#compare)");
+    expect(comparison.source).toContain("待测");
+    expect(comparison.tags).toEqual(["性能对照"]);
+    const incident = practiceRecordDraft(
+      path,
+      "first",
+      "复盘",
+      undefined,
+      "incident",
+    );
+    expect(incident.source).toContain("影响范围与时间线");
+    expect(incident.source).toContain("未确认");
+    expect(incident.source).not.toContain("基线与复测");
+    expect(practiceRecordDraft(path, "first", "记录").tags).toEqual([]);
+  });
   it("attaches and removes immutably while preserving route CAS and completion", () => {
     const attached = practiceRecordUpdate(path, "first", id, "attach");
     expect(attached.version).toBe(3);

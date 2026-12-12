@@ -72,11 +72,11 @@ def reserved_bytes(inputs, max_output, block=16):
     blocks = (positions + block - 1) // block
     return blocks * block * bytes_per_position()
 
-def plan(requests, kv_budget_bytes):
+def plan(requests, kv_budget_bytes, block=16):
     remaining = positive(kv_budget_bytes)
     decisions = []
     for inputs, output in requests:
-        requested = reserved_bytes(inputs, output)
+        requested = reserved_bytes(inputs, output, block)
         accepted = requested <= remaining
         if accepted:
             remaining -= requested
@@ -87,7 +87,9 @@ MiB = 1024 * 1024
 assert bytes_per_position() == 131072
 assert reserved_bytes(16, 1) == 4 * MiB
 assert reserved_bytes(1024, 1024) == 256 * MiB
-items, left = plan([(1024, 512), (1024, 512), (2048, 512)], 512 * MiB)
+# 固定基准测试，和下方的练习参数分开。
+baseline = [(1024, 512), (1024, 512), (2048, 512)]
+items, left = plan(baseline, 512 * MiB)
 assert [accepted for accepted, _ in items] == [True, True, False]
 assert left == 128 * MiB
 assert sum(size for accepted, size in items if accepted) + left == 512 * MiB
@@ -97,15 +99,25 @@ for value in (0, -1, True, 1.5):
     except ValueError:
         continue
     raise AssertionError("invalid size accepted")
-print("bytes_per_position=131072")
-print("reserved_MiB=[192, 192, 320] accepted=[True, True, False] free_MiB=128")
+
+# 练习区。一次只改一个参数，再运行整个文件。
+second_output = 512
+block_size = 16
+requests = [(1024, 512), (1024, second_output), (2048, 512)]
+budget = 512 * MiB
+items, left = plan(requests, budget, block_size)
+assert sum(size for accepted, size in items if accepted) + left == budget
+sizes = [size / MiB for _, size in items]
+accepted = [ok for ok, _ in items]
+print(f"bytes_per_position={bytes_per_position()}")
+print(f"reserved_MiB={sizes} accepted={accepted} free_MiB={left / MiB:g}")
 ```
 
 运行输出：
 
 ```text
 bytes_per_position=131072
-reserved_MiB=[192, 192, 320] accepted=[True, True, False] free_MiB=128
+reserved_MiB=[192.0, 192.0, 320.0] accepted=[True, True, False] free_MiB=128
 ```
 
 最后一个请求被拒绝后，剩余预算仍然是一百二十八 MiB。拒绝不应该消耗预留，也不能留下“半个接收”的状态。这里用守恒断言验证接收项预留之和加剩余空间等于初始容量；在真实多线程程序中，这组检查和扣减必须处于同一个受保护的操作中。
@@ -126,7 +138,7 @@ reserved_MiB=[192, 192, 320] accepted=[True, True, False] free_MiB=128
 
 ## 实践：把估算变成可审核的容量说明
 
-先把第二个请求的最大输出从五百一十二改成一千零二十四，重新预测剩余空间；再把块大小从十六改成三十二，找出哪些输入会变化、哪些不会变化。提示是观察总位置能否整除块大小，而不是机械地把所有结果翻倍。
+先在练习区把 `second_output` 从 512 改成 1024，预测剩余空间再运行。第二项预留应从 192 MiB 增至 256 MiB，第三项仍被拒绝，剩余 64 MiB。再把 `block_size` 从 16 改成 32，留意当前三项都能整除 32。把 `second_output` 改成 513 再比较两种块大小，观察尾块怎样改变预留量。
 
 交付物应包含两张表：一张列出公式假设、数据来源与单位，另一张列出接收顺序、单项预留、剩余容量与拒绝原因。再添加一个反例，说明当前方法无法处理滑动窗口或多设备切分中的哪一项。能够说清不适用的地方，比给出一个看起来很精确的并发数更可靠。
 

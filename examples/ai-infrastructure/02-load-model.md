@@ -99,8 +99,14 @@ assert len(run([0, 4], capacity=1)[0]) == 2
 p95_bounded = percentile([end - arrival for _, arrival, _, end in bounded], .95)
 p95_all = percentile([end - arrival for _, arrival, _, end in unbounded], .95)
 assert (p95_bounded, p95_all) == (7, 13)
-print("bounded: completed=3 rejected=2 p95=7 drained_at=12")
-print("accept_all: completed=5 rejected=0 p95=13 drained_at=20")
+
+# 在这里单独调整练习的到达时刻和容量。
+arrivals, limit = [0, 1, 2, 3, 8], 2
+for label, capacity in [("bounded", limit), ("accept_all", len(arrivals))]:
+    rows, refused = run(arrivals, capacity=capacity)
+    p95 = percentile([end - arrival for _, arrival, _, end in rows], .95)
+    print(f"{label}: completed={len(rows)} rejected={len(refused)} "
+          f"p95={p95} drained_at={rows[-1][3]}")
 ```
 
 运行输出：

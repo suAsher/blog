@@ -1,0 +1,83 @@
+<aside id="reference-pane" hidden aria-label="查阅已发布段落">
+  <form id="ref-find">
+    <label for="ref-query">查阅已发布段落</label>
+    <div>
+      <input id="ref-query" type="search" maxlength="256" placeholder="输入术语或代码" required />
+      <button class="button" type="submit">查找</button>
+    </div>
+  </form>
+  <p id="ref-status" role="status">在此查阅原文，在编辑区继续写作。插入引用只添加来源链接。</p>
+  <div id="ref-results"></div>
+</aside>
+<script>
+  import { requestJSON } from "../lib/documents";
+  import { passageCitation, passageHref, type PassageResults } from "../lib/passage-search";
+  import { element } from "../scripts/shared";
+  import { displayMatches } from "../scripts/search-highlight";
+
+  const form = document.querySelector<HTMLFormElement>("#ref-find")!;
+  const query = form.querySelector<HTMLInputElement>("#ref-query")!;
+  const status = document.getElementById("ref-status")!;
+  const results = document.getElementById("ref-results")!;
+  let request: AbortController | undefined;
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const q = query.value.trim();
+    request?.abort();
+    results.replaceChildren();
+    if (!q) { status.textContent = "请输入关键词。"; return; }
+    const { signal } = request = new AbortController();
+    status.textContent = "正在检索原文…";
+    try {
+      const data = await requestJSON<PassageResults>("/api/search/passages?" + new URLSearchParams({q,limit:"12"}), {signal});
+      if (signal.aborted) return;
+      status.textContent = data.passages.length
+        ? "显示 " + data.passages.length + " 个段落" + (data.truncated || data.hasMore ? " · 仅显示部分结果" : "")
+        : (data.truncated ? "当前扫描范围内没有命中。" : "没有找到相关段落。");
+      for (const passage of data.passages) {
+        const citation = passageCitation(passage);
+        const href = passageHref(passage,q);
+        if (!citation || !href) continue;
+        const item = element("section");
+        const open = element("a", "", passage.title + " ↗");
+        open.href = href;
+        open.target = "_blank";
+        open.rel = "noopener noreferrer";
+        const text = element("p");
+        displayMatches(text,passage.snippet,q);
+        const insert = element("button", "quiet-link mint", "插入段落引用");
+        insert.type = "button";
+        insert.addEventListener("click", () => {
+          const source = document.querySelector<HTMLTextAreaElement>("#document-source")!;
+          if (source.disabled || source.readOnly) {status.textContent = "请先打开可编辑的工作稿。"; return;}
+          const pos = source.selectionEnd;
+          source.setRangeText(citation, pos, pos, "end");
+          source.dispatchEvent(new Event("input", {bubbles:true}));
+          source.focus();
+          status.textContent = "已在光标处插入来源链接。";
+        });
+        item.append(open,text,insert);
+        results.append(item);
+      }
+    } catch (e) { if (!signal.aborted) status.textContent = (e as Error).message; }
+  });
+  document.addEventListener("auth:clear", () => {request?.abort();query.value = "";results.replaceChildren();});
+</script>
+<style>
+  #reference-pane { max-height: min(70vh, 780px); overflow:auto; min-width:0; padding:20px; border-right:1px solid var(--line); background:var(--accent-bg); }
+  #ref-find label { font-size:14px; font-weight:550; }
+  #ref-find > div {display:flex; align-items:center; gap:10px; margin:10px 0;}
+  #ref-query {width:100%; min-width:0; padding:10px; background:var(--input); border:1px solid var(--line-strong); border-radius:8px; color:var(--text); font-size:14px;}
+  #ref-find button {min-height:40px; padding:8px 14px; white-space:nowrap;}
+  #ref-status {color:var(--muted); font-size:12px; line-height:1.7; margin-bottom:12px;}
+  #ref-results :global(section) {border-top:1px solid var(--line); padding:16px 0; overflow-wrap:anywhere;}
+  #ref-results :global(a) {font-size:14px; line-height:1.75; color:var(--accent);}
+  #ref-results :global(p) {font-size:14px; line-height:1.8; margin:8px 0; white-space:pre-wrap;}
+  #ref-results :global(button) {min-height:36px;}
+  :global(.editor-body[data-mode=reference]) {grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);}
+  :global(.editor-body[data-mode=reference] .source-pane textarea) {padding:20px;}
+  @media(max-width:900px) {
+    :global(.editor-body[data-mode=reference]) { grid-template-columns:minmax(0,1fr); }
+    #reference-pane {max-height:40vh; border:0; border-bottom:1px solid var(--line);}
+  }
+</style>

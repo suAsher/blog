@@ -1,6 +1,8 @@
 import {
   graphTagColor,
   neighborIds,
+  placeGraphLabel,
+  type GraphBox,
   type GraphSnapshot,
 } from "../../lib/graph";
 
@@ -256,7 +258,10 @@ export class KnowledgeGraphCanvas {
     context.scale(this.view.scale, this.view.scale);
     const focus = this.hovered || this.highlighted;
     const neighbors = focus ? neighborIds(focus, this.snapshot.edges) : new Set<string>();
-    const textColor = getComputedStyle(document.documentElement).getPropertyValue("--text");
+    const styles = getComputedStyle(document.documentElement);
+    const textColor = styles.getPropertyValue("--text");
+    const occupied: GraphBox[] = [];
+    const labels: { title: string; box: GraphBox; priority: boolean }[] = [];
     for (const edge of this.snapshot.edges) {
       const source = this.positions.get(edge.source);
       const target = this.positions.get(edge.target);
@@ -285,13 +290,46 @@ export class KnowledgeGraphCanvas {
       context.shadowBlur = focus && emphasized ? (node.id === focus ? 18 : 7) : 0;
       context.fill();
       context.shadowBlur = 0;
-      if (node.id === focus || this.snapshot.nodes.length <= 40) {
-        context.fillStyle = textColor;
-        context.font = "11px system-ui, sans-serif";
-        context.fillText(node.title.slice(0, 28), position.x + 13, position.y + 4);
+      const x = position.x * this.view.scale + this.view.x;
+      const y = position.y * this.view.scale + this.view.y;
+      if (x < 0 || x > width || y < 0 || y > height) continue;
+      const r = radius * this.view.scale;
+      const box = { x: x - r, y: y - r, width: r * 2, height: r * 2 };
+      occupied.push(box);
+      if (node.id === focus || (emphasized && this.snapshot.nodes.length <= 40)) {
+        const label = { title: node.title, box, priority: node.id === focus };
+        if (label.priority) labels.unshift(label);
+        else labels.push(label);
       }
     }
+    context.restore();
+    context.save();
     context.globalAlpha = 1;
+    context.textBaseline = "middle";
+    for (const item of labels) {
+      context.font = item.priority ? "600 13px system-ui, sans-serif" : "12px system-ui, sans-serif";
+      const maxWidth = Math.min(width - 24, item.priority ? 260 : 156);
+      const chars = Array.from(item.title);
+      let title = chars.slice(0, 36).join("") + (chars.length > 36 ? "…" : "");
+      if (context.measureText(title).width > maxWidth) {
+        let low = 0, high = Math.min(36, chars.length);
+        while (low + 1 < high) {
+          const mid = Math.floor((low + high) / 2);
+          if (context.measureText(chars.slice(0, mid).join("") + "…").width <= maxWidth) low = mid;
+          else high = mid;
+        }
+        title = chars.slice(0, low).join("") + "…";
+      }
+      const rect = placeGraphLabel(item.box, context.measureText(title).width, { width, height }, occupied, item.priority);
+      if (!rect) continue;
+      occupied.push(rect);
+      context.fillStyle = styles.getPropertyValue(item.priority ? "--surface-raised" : "--surface");
+      context.beginPath();
+      context.roundRect(rect.x, rect.y, rect.width, rect.height, 6);
+      context.fill();
+      context.fillStyle = item.priority ? styles.getPropertyValue("--accent") : textColor;
+      context.fillText(title, rect.x + 6, rect.y + rect.height / 2);
+    }
     context.restore();
   }
 }

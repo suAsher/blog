@@ -4,22 +4,22 @@ import Icon from '../Icon.astro';
 <section class="shell today-section" aria-labelledby="today-heading">
   <div class="section-heading">
     <div>
-      <span class="eyebrow">TODAY IN YOUR GARDEN</span>
-      <h2 id="today-heading">今天，记下一点<span class="mint-dot">.</span></h2>
+      <span class="eyebrow">DAILY NOTES</span>
+      <h2 id="today-heading">今日工作台<span class="mint-dot">.</span></h2>
     </div>
-    <a class="quiet-link mint" href="/inbox/">整理资料收件箱 <Icon name="arrow" size={15} /></a>
+    <a class="quiet-link mint" href="/inbox/">查看收件箱 <Icon name="arrow" size={15} /></a>
   </div>
   <div class="today-grid">
     <form id="today-capture" class="today-capture-card">
-      <label for="today-note">一个想法，从这里开始</label>
+      <label for="today-note">随手记</label>
       <textarea
         id="today-note"
-        rows="4"
+        rows="3"
         placeholder="写下一句话、一个问题，或今天想继续研究的事…"
         aria-describedby="today-capture-help"
       ></textarea>
       <div class="today-capture-footer">
-        <span id="today-capture-help">首行作为标题 · ⌘/Ctrl + Enter 保存</span>
+        <span id="today-capture-help">首行作为标题 · ⌘/Ctrl + Enter 存草稿</span>
         <button type="submit" class="button button-primary">
           保存为随手记 <Icon name="arrow" size={15} />
         </button>

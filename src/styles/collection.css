@@ -486,3 +486,20 @@
     font-size: 16px;
   }
 }
+.collection-page .collection-actions,
+.collection-page .list-summary {
+  flex-wrap: wrap;
+  row-gap: 10px;
+  overflow-wrap: anywhere;
+}
+#article-results mark {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+#article-results .card-content :is(h3, p) {
+  overflow-wrap: anywhere;
+}
+#article-results .card-content p:has(mark) {
+  -webkit-line-clamp: 3;
+  font-size: 12px;
+}

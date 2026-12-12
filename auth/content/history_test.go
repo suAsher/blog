@@ -148,3 +148,76 @@ func TestStoredPublishedAliasSnapshotValidation(t *testing.T) {
 		t.Fatal("unsafe published image alias accepted")
 	}
 }
+
+func TestMilestoneAndPublicationSurviveRapidEdits(t *testing.T) {
+	s := testStore(t)
+	d := mustCreate(t, s, input("live"))
+	published, err := s.Action(d.ID, "publish", d.Version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	draft, err := s.Update(d.ID, input("manual checkpoint"), published.Version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.Action(d.ID, "milestone", published.Version); err == nil {
+		t.Fatal("stale checkpoint bypassed CAS")
+	}
+	current, err := s.Action(d.ID, "milestone", draft.Version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	same, err := s.Action(d.ID, "milestone", current.Version)
+	if err != nil || same.Version != current.Version {
+		t.Fatal("duplicate checkpoint", err)
+	}
+	for i := 1; i <= 20; i++ {
+		current, err = s.Update(d.ID, input(strings.Repeat("z", i)), current.Version)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	reopened, err := NewStore(s.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	retained, err := reopened.History(d.ID)
+	if err != nil || len(retained.History) != maxHistoryEntries || retained.History[0].Revision != current.Version-1 {
+		t.Fatal("newest undo point missing", err)
+	}
+	milestone, err := reopened.HistoryRevision(d.ID, draft.Version)
+	if err != nil || !milestone.Milestone || milestone.Content.Source != "manual checkpoint" {
+		t.Fatal("lost checkpoint", err)
+	}
+	initial, err := reopened.HistoryRevision(d.ID, d.Version)
+	if err != nil || initial.Reason != "publish" {
+		t.Fatal("lost publish point", err)
+	}
+	restored, err := reopened.RestoreHistory(d.ID, current.Version, draft.Version)
+	if err != nil || restored.Source != "manual checkpoint" {
+		t.Fatal("failed to restore checkpoint", err)
+	}
+	live, err := reopened.Get(d.ID, "published")
+	if err != nil || live.Source != "live" {
+		t.Fatal("published snapshot changed", err)
+	}
+	discarded, err := reopened.Action(d.ID, "trash", restored.Version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = reopened.Action(d.ID, "milestone", discarded.Version); err == nil {
+		t.Fatal("trashed document retained checkpoint")
+	}
+}
+
+func TestHistoryOversizedEntryPreservesEarlierSnapshots(t *testing.T) {
+	d := &record{Version: 1, Working: input("tiny")}
+	if !rememberHistory(d, "milestone") {
+		t.Fatal("checkpoint failed")
+	}
+	d.Version++
+	d.Working.Source = strings.Repeat("\x01", int(MaxSourceBytes))
+	if rememberHistory(d, "update") || len(d.History) != 1 || !d.History[0].Milestone {
+		t.Fatal("oversized entry displaced earlier history")
+	}
+}

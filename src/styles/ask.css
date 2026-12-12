@@ -181,3 +181,5 @@
     align-items: stretch;
   }
 }
+.ask-modes {flex-wrap:wrap; gap: 12px 20px;}
+.ask-modes label:has(input:disabled) {color:var(--faint);cursor:default;}

@@ -1,3 +1,6 @@
+import { draftSearchHref, resultExcerpt } from '../lib/search-preview';
+import { displayMatches } from './search-highlight';
+import { currentUser } from '../lib/session';
 import { element, examplesRequested, makeCard, queryPublished, syncBookmarkButtons, usingExamples } from './shared';
 import type { DocumentList } from '../lib/documents';
 
@@ -6,7 +9,14 @@ const category = document.querySelector<HTMLSelectElement>('#category-filter');
 const tagsArea = document.getElementById('article-tags');
 const container = document.getElementById('article-results');
 const count = document.getElementById('result-count');
+const sort = document.getElementById('article-sort');
+const workingLink = document.querySelector<HTMLAnchorElement>('#find-working-copies');
 const empty = document.getElementById('article-empty');
+let readOnly = false;
+void currentUser().then(user => {
+  readOnly = user?.role === 'reader';
+  if (readOnly && empty && !empty.hidden) setEmpty(true, failed);
+});
 const reset = document.getElementById('reset-filters');
 const more = document.querySelector<HTMLButtonElement>('#article-load-more');
 let tag = ''; let selectedCategory = ''; let version = 0; let offset = 0; let total = 0; let facetsReady = false;
@@ -52,25 +62,40 @@ function setEmpty(visible: boolean, error = false) {
   empty.hidden = !visible;
   const filtered = Boolean(query?.value.trim() || tag || selectedCategory);
   const title = empty.querySelector('h2'); const hint = empty.querySelector('p');
-  if (title) title.textContent = error ? '暂时无法读取文章' : filtered ? '还没有找到这片叶子' : '第一篇文档，等你写下';
-  if (hint) hint.textContent = error ? '请检查连接后再试。已保存的文档不会因此丢失。' : filtered ? '换一个关键词，或放下筛选条件，再探索一次。' : '在写作空间发布文章，或导入已有的 Markdown 文档。';
+  if (title) title.textContent = error ? '暂时无法读取文章' : filtered ? '已发布文章中没有匹配项' : readOnly ? '还没有已发布文章' : '第一篇文档，等你写下';
+  if (hint) hint.textContent = error ? '请检查连接后再试。已保存的文档不会因此丢失。' : filtered ? '换一个关键词，或放下筛选条件，再探索一次。' : readOnly ? '空间发布新文章后会在这里显示。' : '在写作空间发布文章，或导入已有的 Markdown 文档。';
   if (reset) { reset.hidden = !filtered && !error; reset.textContent = error ? '重新读取文章' : '清除搜索与筛选'; }
   const actions = empty.querySelector<HTMLElement>('.empty-writing-actions'); if (actions) actions.hidden = error || filtered;
 }
 async function filter(write = true, append = false) {
   if (write) writeURL();
   updateActiveTags();
+  const term = query?.value.trim() || '';
+  if (sort) sort.textContent = term ? '按相关度排序 ↓' : '按发布日期排序 ↓';
+  if (workingLink) {
+    workingLink.href = term ? draftSearchHref(term) : '/manage/';
+    workingLink.firstChild!.textContent = term ? '在草稿与随手记中查找 ' : '写作空间 ';
+  }
   const current = ++version;
   request?.abort(); request = new AbortController();
   if (!append) offset = 0;
   if (more) more.disabled = true;
   container?.setAttribute('aria-busy', 'true');
   try {
-    const data = await queryPublished(query?.value.trim() || '', tag, selectedCategory, offset, 24, request.signal);
+    const data = await queryPublished(term, tag, selectedCategory, offset, 24, request.signal);
     if (current !== version) return;
     if (!facetsReady) renderFacets(data);
     if (!append) container?.replaceChildren();
-    container?.append(...data.documents.map(article => makeCard(article, false, false)));
+    container?.append(...data.documents.map(article => {
+      const card = makeCard(article, false, false);
+      if (term) {
+        const title = card.querySelector<HTMLElement>('h3 a');
+        const preview = card.querySelector<HTMLElement>('.card-content > p');
+        if (title) displayMatches(title, article.title, term);
+        if (preview) displayMatches(preview, resultExcerpt(article, term), term);
+      }
+      return card;
+    }));
     offset += data.documents.length; total = data.total;
     if (count) count.textContent = `共 ${total} 篇文章${query?.value.trim() ? ` · “${query.value.trim()}”` : ''}${tag ? ` · #${tag}` : ''}`;
     setEmpty(total === 0);

@@ -109,18 +109,22 @@ two, ok = admit(one, Job("B", 2, 3))
 assert ok and used(two) == 7
 blocked, ok = admit(two, Job("C", 1, 4))
 assert not ok and blocked == two
-after_tick = tick(two)
+width = 2  # 练习时改为 1
+after_tick = tick(two, width)
 after_cancel, ok = cancel(after_tick, "A")
 assert ok and used(after_cancel) == 3
 same, ok = cancel(after_cancel, "A")
 assert not ok and same == after_cancel
 three, ok = admit(after_cancel, Job("C", 1, 4))
 assert ok
-finished = tick(three)
+finished = three
+while finished.jobs:
+    finished = tick(finished, width)
 assert not finished.jobs and used(finished) == 0
 assert set(finished.terminal) == {"A", "B", "C"}
 assert not admit(finished, Job("A", 1, 1))[1]
-print("initial_used=7 after_cancel=3 final_used=0 terminal=3")
+print(f"initial_used={used(two)} after_cancel={used(after_cancel)} "
+      f"final_used={used(finished)} terminal={len(finished.terminal)}")
 ```
 
 运行输出：

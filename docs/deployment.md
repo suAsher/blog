@@ -1,6 +1,6 @@
 # 腾讯云 / 华为云通用部署指南
 
-此指南使用 `YOUR_SERVER`（自己的 SSH Host 别名）、`YOUR_PUBLIC_IP` 和 `/srv/asher-knowledge` 示例目录。替换为自己的配置，不要把实例地址、密码、证书私钥或正式文档写进公开仓库。整个空间默认私有：页面、文章、图片和写作都需登录。
+此指南使用 `YOUR_SERVER`（自己的 SSH Host 别名）、`YOUR_PUBLIC_IP` 和 `/srv/asher-knowledge` 示例目录。替换为自己的配置，不要把实例地址、密码、证书私钥或正式文档写进公开仓库。工作台、资料整理和写作均需登录。空间内发布的文章对已登录成员可读。公开站点仅允许访客读取明确公开的发布快照与对应配图，见[可见范围说明](public-and-ai.md)。
 
 ## 运行结构
 
@@ -25,7 +25,7 @@
 
 Nginx 只绑定服务器 `127.0.0.1:8080`，提供静态外壳。Caddy 在公网提供 HTTPS。Go 服务只在 Docker 私有网络监听 `9090`，处理会话、文档、图片、导入导出、阅读同步和离线版本检查。正式数据不在 `dist/` 或静态示例目录中；日常写作和发布无需重建程序。基础 `compose.yaml` / `compose.prebuilt.yaml` 只负责静态 Nginx，不是一条命令就能启动完整私有博客。
 
-这是单所有者、单写入者部署：只运行一个写入 `/srv/asher-knowledge/data/content/` 的 auth 实例。服务没有数据库；文档、配图、活动和 `state/reading.json` 都在同一个内容目录中，由进程内锁串行写入。不要把该目录同时挂载给多个 auth 容器。
+多账号共享一个内容卷，采用单写入进程部署：只运行一个写入 `/srv/asher-knowledge/data/content/` 的 auth 实例。服务没有数据库；文档、配图、活动和 `state/reading.json` 都在同一个内容目录中，由进程内锁串行写入。不要把该目录同时挂载给多个 auth 容器。
 
 ## 1. 准备构建
 

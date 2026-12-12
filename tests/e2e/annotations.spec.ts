@@ -1,7 +1,8 @@
-import { test as authenticatedTest, expect } from "./fixtures";
+import { test as authenticatedTest, expect, establishSession } from "./fixtures";
 import { ContentHarness, sampleContent, unwrap } from "./content-helpers";
 import type { Annotation } from "../../src/lib/annotations";
 import type { DocumentDetail } from "../../src/lib/documents";
+import type { ReadingSnapshot } from "../../src/lib/reading-sync";
 
 const test = authenticatedTest.extend<{ content: ContentHarness }>({
   content: async ({ context, baseURL }, use) => {
@@ -35,6 +36,76 @@ async function selectExcerpt(
   }, excerpt);
 }
 test.describe("persisted paragraph annotations", () => {
+  test("keeps a mid-article checkpoint through cancel, save and delayed sync on a second device", async ({
+    page, context, content, browser, baseURL,
+  }) => {
+    const source = Array.from({ length: 80 }, (_, i) =>
+      `第 ${i + 1} 处观察。${"逐段记录实验的条件与结果。".repeat(4)}`,
+    ).join("\n\n");
+    const doc = await content.action(await content.create(sampleContent("批注续读", source)), "publish");
+    const path = `/articles/${doc.id}/`;
+    await page.goto(path);
+    await expect(page.locator("#annotation-status")).toContainText("选中正文");
+    await page.locator("#article-body").evaluate((article) => {
+      const distance = article.getBoundingClientRect().height - innerHeight + 100;
+      window.scrollTo({ top: scrollY + article.getBoundingClientRect().top - 100 + distance * .26, behavior: "instant" });
+    });
+    const checkpoint = async () => (await unwrap<ReadingSnapshot>(
+      await context.request.get("/api/reading-state"),
+    )).entries[doc.id]?.progress;
+    await expect.poll(checkpoint).toBeCloseTo(26, 0);
+    const y = await page.evaluate(() => scrollY);
+    const excerpt = await page.locator("#article-body p").evaluateAll((paragraphs) =>
+      paragraphs.find(p => p.getBoundingClientRect().top >= innerHeight * .3)!.textContent!.split("。")[0],
+    );
+    const capture = page.locator("#annotation-capture");
+    const panel = page.locator("#annotation-panel");
+    await selectExcerpt(page, excerpt);
+    await expect(capture).toBeInViewport();
+    await expect(page.locator(".quick-capture-fab")).toBeHidden();
+    await page.evaluate(() => window.getSelection()?.removeAllRanges());
+    await expect(capture).toBeHidden();
+    for (const action of ["cancel", "save"]) {
+      await selectExcerpt(page, excerpt);
+      await capture.click();
+      await expect(panel).toBeInViewport({ ratio: .95 });
+      await expect(page.locator("#annotation-selected-quote")).toHaveText(excerpt);
+      await page.locator("#annotation-body").fill("复核这一段的实验环境");
+      await expect(page.locator("#reading-percent")).toHaveText("26%");
+      await page.locator(`#annotation-${action}`).click();
+      await expect(panel).toBeHidden();
+      await expect(page.locator("#annotation-list li")).toHaveCount(action === "save" ? 1 : 0);
+      expect(await page.evaluate(() => scrollY)).toBeCloseTo(y, 0);
+      await expect(page.locator("#reading-percent")).toHaveText("26%");
+    }
+    await page.goto("/articles/");
+    expect(await checkpoint()).toBeCloseTo(26, 0);
+    const device = await browser.newContext({ baseURL, ignoreHTTPSErrors: true });
+    try {
+      await establishSession(device, baseURL);
+      const next = await device.newPage();
+      let release!: () => void;
+      const gate = new Promise<void>(resolve => { release = resolve; });
+      await next.route("**/api/reading-state", async route => {
+        await gate;
+        await route.continue();
+      });
+      try {
+        await next.goto(path + "?resume=1");
+        await expect(next.locator("#annotation-list li")).toHaveCount(1);
+      } finally {
+        release();
+      }
+      await expect(next.locator("#reading-percent")).toHaveText("26%");
+      await next.goto("/articles/");
+      await next.goto(path);
+      await next.getByRole("button", { name: /继续上次 26%/ }).click();
+      await expect(next.locator("#reading-percent")).toHaveText("26%");
+    } finally {
+      await device.close();
+    }
+  });
+
   test("selects, reloads, edits and turns an excerpt into a new draft note", async ({
     page,
     context,
