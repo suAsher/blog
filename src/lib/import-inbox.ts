@@ -7,6 +7,7 @@ import {
   type ImportReport,
   type Quota,
 } from "./documents";
+import { diffLines } from "./line-diff";
 
 export type ImportAction = "skip" | "create" | "update";
 export type ImportCandidate = {
@@ -111,7 +112,6 @@ export const restoreRevision = (
     jsonRequest("POST", { version, revision }),
   );
 
-export type DiffLine = { kind: "same" | "added" | "removed"; text: string };
 export type DiffField = {
   key: string;
   label: string;
@@ -134,7 +134,7 @@ const metadata = [
 const value = (item: unknown): string =>
   Array.isArray(item) ? item.join("，") : String(item || "");
 
-/** A bounded line comparison: at most 160,000 cells and 400 rendered lines. */
+/** Metadata and every changed line, with unchanged text folded away. */
 export function compareContent(
   before: DocumentContent,
   after: DocumentContent,
@@ -157,69 +157,11 @@ export function compareContent(
           },
         ];
   });
-  const left = before.source.split("\n", 10001),
-    right = after.source.split("\n", 10001);
-  let prefix = 0,
-    suffix = 0;
-  while (
-    prefix < left.length &&
-    prefix < right.length &&
-    left[prefix] === right[prefix]
-  )
-    prefix++;
-  while (
-    suffix < left.length - prefix &&
-    suffix < right.length - prefix &&
-    left[left.length - 1 - suffix] === right[right.length - 1 - suffix]
-  )
-    suffix++;
-  const a = left.slice(prefix, left.length - suffix).slice(0, 399);
-  const b = right.slice(prefix, right.length - suffix).slice(0, 399);
-  const grid = Array.from(
-    { length: a.length + 1 },
-    () => new Uint16Array(b.length + 1),
-  );
-  for (let i = a.length - 1; i >= 0; i--)
-    for (let j = b.length - 1; j >= 0; j--)
-      grid[i][j] =
-        a[i] === b[j]
-          ? grid[i + 1][j + 1] + 1
-          : Math.max(grid[i + 1][j], grid[i][j + 1]);
-  const lines: DiffLine[] = left
-    .slice(Math.max(0, prefix - 3), prefix)
-    .map((text) => ({ kind: "same", text }));
-  let i = 0,
-    j = 0;
-  while (i < a.length || j < b.length) {
-    if (i < a.length && j < b.length && a[i] === b[j]) {
-      lines.push({ kind: "same", text: a[i++] });
-      j++;
-    } else if (
-      i < a.length &&
-      (j === b.length || grid[i + 1][j] >= grid[i][j + 1])
-    ) {
-      lines.push({ kind: "removed", text: a[i++] });
-    } else lines.push({ kind: "added", text: b[j++] });
-  }
-  lines.push(
-    ...left
-      .slice(left.length - suffix, left.length - suffix + Math.min(3, suffix))
-      .map((text) => ({ kind: "same" as const, text })),
-  );
-  const truncated =
-    metadataTruncated ||
-    left.length > 10000 ||
-    right.length > 10000 ||
-    left.length - prefix - suffix > 399 ||
-    right.length - prefix - suffix > 399 ||
-    lines.length > 400 ||
-    lines.some((line) => line.text.length > 2000);
+  const source = diffLines(before.source, after.source);
   return {
+    ...source,
     fields,
-    lines: lines
-      .slice(0, 400)
-      .map((line) => ({ ...line, text: line.text.slice(0, 2000) })),
-    truncated,
+    truncated: metadataTruncated || source.truncated,
     sourceChanged: before.source !== after.source,
   };
 }

@@ -68,13 +68,30 @@ export function renderComparison(
     area.append(list);
   }
   if (diff.sourceChanged) {
+    const total = document.createElement("p");
+    total.className = "revision-total";
+    total.textContent = `正文共 ${diff.changes} 处改动，新增 ${diff.added} 行，删除 ${diff.removed} 行。`;
+    area.append(total);
     const pre = document.createElement("pre");
     pre.className = "revision-source";
     pre.setAttribute("aria-label", "正文差异，减号为旧版，加号为当前工作副本");
     for (const line of diff.lines) {
       const span = document.createElement("span");
       span.className = `diff-${line.kind}`;
-      span.textContent = `${line.kind === "added" ? "+" : line.kind === "removed" ? "−" : " "} ${line.text}`;
+      if (line.kind === "gap") {
+        span.textContent = `⋯ ${line.count} 行未改动${line.next ? `，下面从第 ${line.next} 行继续` : ""}`;
+        pre.append(span);
+        continue;
+      }
+      const sign = line.kind === "added" ? "+" : line.kind === "removed" ? "−" : " ";
+      const [from, to] = line.mark ?? [0, 0];
+      span.append(`${sign} ${line.text.slice(0, from)}`);
+      if (line.mark) {
+        const mark = document.createElement("mark");
+        mark.textContent = line.text.slice(from, to);
+        span.append(mark);
+      }
+      span.append(line.text.slice(to));
       pre.append(span);
     }
     area.append(pre);
@@ -82,7 +99,8 @@ export function renderComparison(
   if (diff.truncated) {
     const p = document.createElement("p");
     p.textContent =
-      "内容超出预览范围：对比前 10000 行，最多显示 400 行，每项最多 2000 字符。完整原文可从编辑器导出。";
+      (diff.unlisted ? `改动较多，还有 ${diff.unlisted} 行改动没有列出。` : "有内容超过 2000 字，只显示了改动附近的部分。") +
+      "可从编辑器导出完整原文核对。";
     area.append(p);
   }
 }

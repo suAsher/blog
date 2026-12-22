@@ -199,3 +199,25 @@
     scroll-behavior: auto;
   }
 }
+.revision-source mark {
+  padding-inline: 1px;
+  border-radius: 3px;
+  color: inherit;
+  font-weight: 700;
+}
+.diff-removed mark {
+  background: color-mix(in srgb, #bd7767 34%, transparent);
+}
+.diff-added mark {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+}
+.diff-gap {
+  margin-block: 6px;
+  color: var(--faint);
+  text-align: center;
+  border-block: 1px dashed var(--line);
+}
+.revision-comparison > .revision-total {
+  margin-top: 0;
+  color: var(--text);
+}

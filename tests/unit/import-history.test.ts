@@ -84,7 +84,8 @@ describe("revision comparison", () => {
       ...content,
       source: "x\n".repeat(10000),
     });
-    expect(diff.lines.length).toBeLessThanOrEqual(400);
+    expect(diff.lines.length).toBeLessThanOrEqual(800);
+    expect(diff.unlisted).toBeGreaterThan(9000);
     expect(diff.truncated).toBe(true);
   });
 

@@ -193,3 +193,26 @@ test("revision restore changes only the working copy and republish requires revi
     "explicitly republished",
   );
 });
+
+test("publish review lists distant changes in a long article", async ({ page, context, baseURL }) => {
+  test.skip(process.env.BLOG_TEST_LOCAL_AUTH !== "1", "Uses exclusively the temporary local service.");
+  const content = new ContentHarness(context.request, baseURL!);
+  try {
+    const lines = Array.from({ length: 1500 }, (_, i) => `第 ${i + 1} 行，参考 [资料](https://example.test/old-${i + 1})`);
+    const doc = await content.action(await content.create(sampleContent("长文差异", lines.join("\n"))), "publish");
+    lines[99] = lines[99].replace("old-", "new-");
+    lines[1299] = lines[1299].replace("old-", "new-");
+    await content.save(doc, { source: lines.join("\n") });
+    await page.goto(`/manage/?id=${doc.id}`);
+    await page.locator("#publish-document").click();
+    const comparison = page.locator("#publish-comparison");
+    await expect(comparison).toContainText("正文共 2 处改动，新增 2 行，删除 2 行");
+    await expect(comparison.locator(".diff-added mark")).toHaveText(["new", "new"]);
+    await expect(comparison.locator(".diff-gap")).toHaveText([/^⋯ 96 行未改动，下面从第 97 行继续/, /^⋯ 1193 行未改动/, /^⋯ 197 行未改动$/]);
+    await expect(comparison).not.toContainText("没有列出");
+    if (process.env.LOCAL_VISUAL_QA)
+      await page.locator("#publish-review-dialog").screenshot({ path: `${process.env.LOCAL_VISUAL_QA}/${test.info().project.name}-diff.png` });
+    await page.locator("#confirm-publish").click();
+    await expect(page.locator("#document-status")).toHaveText("已发布");
+  } finally { await content.cleanup(); }
+});
