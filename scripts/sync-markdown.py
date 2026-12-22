@@ -293,7 +293,9 @@ def apply_plan(client, directory, expected):
         validate(saved, uid)
         require(saved["version"] == plan.version + 1 and saved["source"] == payload["source"]
                 and saved["status"] == doc["status"]
-                and all(saved[k] == doc[k] or (k == "description" and not doc[k]) for k in FIELDS),
+                # An automatic summary follows the new body. The version check above still
+                # rejects any other concurrent edit.
+                and all(saved[k] == doc[k] or k == "description" for k in FIELDS),
                 "提交后的工作稿未通过校验，请在线核对。")
         doc, _, remote = snapshot(client, uid)
         require(doc == saved, "提交后远端继续变化，请在线核对。")

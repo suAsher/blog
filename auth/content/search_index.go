@@ -196,14 +196,19 @@ func (c *searchCache) putLocked(id string, info os.FileInfo, value searchRecord)
 	c.bytes += size
 	return value
 }
+func listedSummary(d *record, c Content) Summary {
+	result := summary(d, c)
+	result.Description = displayDescription(c)
+	return result
+}
 func indexRecord(d *record) searchRecord {
-	working := &searchView{summary: summary(d, d.Working), source: d.Working.Source, imageAliases: copyAliases(d.Aliases)}
+	working := &searchView{summary: listedSummary(d, d.Working), source: d.Working.Source, imageAliases: copyAliases(d.Aliases)}
 	result := searchRecord{status: d.Status, working: working, activity: append([]activityBucket{}, d.Activity...), workingAliases: append([]string{}, d.WorkingTitleAliases...), publishedAliases: append([]string{}, d.PublishedTitleAliases...)}
 	if d.Published != nil {
 		if sameContent(d.Working, *d.Published) && sameAliases(d.Aliases, publishedAliases(d)) {
 			result.published = working
 		} else {
-			result.published = &searchView{summary: summary(d, *d.Published), source: d.Published.Source, imageAliases: copyAliases(publishedAliases(d))}
+			result.published = &searchView{summary: listedSummary(d, *d.Published), source: d.Published.Source, imageAliases: copyAliases(publishedAliases(d))}
 		}
 	}
 	return result

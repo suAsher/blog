@@ -203,3 +203,18 @@ func TestMatches(t *testing.T) {
 		}
 	}
 }
+
+func TestAutomaticSummaryKeepsAliasedPrivateTitlesOut(t *testing.T) {
+	f := setup(t)
+	id := publish(t, f.handler.store, content.Content{Title: "别名文章", Date: "2026-12-01", Visibility: "public",
+		Source: "## 小节\n\n见 [[私密规划|内部资料]]。"})
+	for _, path := range []string{"/blog/", "/blog/" + id + "/", "/feed.xml"} {
+		body := get(t, New(f.handler.store, Site{Origin: "https://blog.example", Title: "测试站"}), path).Body.String()
+		if !strings.Contains(body, "见 内部资料。") {
+			t.Errorf("%s misses the plain summary", path)
+		}
+		if path == "/blog/"+id+"/" && strings.Contains(body, "私密规划") || strings.Contains(body, "[[") || strings.Contains(body, "## ") {
+			t.Errorf("%s exposes link targets or Markdown", path)
+		}
+	}
+}

@@ -126,11 +126,7 @@ func normalizeContent(c Content) (Content, error) {
 	}
 	c.Tags = tags
 	if c.Description == "" {
-		text := []rune(strings.Join(strings.Fields(c.Source), " "))
-		if len(text) > 140 {
-			text = text[:140]
-		}
-		c.Description = string(text)
+		c.Description = automaticDescription(c.Source)
 	}
 	return normalizeMetadata(c)
 }
@@ -337,6 +333,7 @@ func (s *Store) detail(d *record, view string) (Detail, error) {
 		}
 		c = *d.Published
 		aliases = publishedAliases(d)
+		c.Description = displayDescription(c)
 	}
 	var resolver wikiResolver
 	if strings.Contains(c.Source, "[[") {
@@ -370,7 +367,7 @@ func (s *Store) update(id string, c Content, version int, present metadataPresen
 	if err != nil {
 		return Detail{}, err
 	}
-	c, err = normalizeContent(preserveMetadata(c, d.Working, present))
+	c, err = normalizeContent(refreshDescription(preserveMetadata(c, d.Working, present), d.Working))
 	if err != nil {
 		return Detail{}, err
 	}

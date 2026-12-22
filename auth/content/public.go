@@ -57,7 +57,7 @@ func publicSummary(d *record) PublicSummary {
 		kind = "article"
 	}
 	return PublicSummary{
-		ID: d.ID, Title: c.Title, Description: c.Description, Date: c.Date,
+		ID: d.ID, Title: c.Title, Description: publicDescription(*c), Date: c.Date,
 		Tags: append([]string{}, c.Tags...), Cover: publicURL(c.Cover), Kind: kind, Series: c.Series,
 		ReadingMinutes: readingMinutes(c.Source), PublishedAt: d.PublishedAt, UpdatedAt: d.UpdatedAt,
 	}

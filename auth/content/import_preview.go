@@ -291,6 +291,7 @@ func sameImportedContent(a, b Content, implicitDate bool) bool {
 	if implicitDate {
 		a.Date = b.Date
 	}
+	a.Description, b.Description = displayDescription(a), displayDescription(b)
 	return sameContent(a, b)
 }
 func (s *Store) visitImportRecordsLocked(visit func(*record)) error {

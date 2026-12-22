@@ -112,7 +112,7 @@ func (r *wikiRenderer) render(w util.BufWriter, _ []byte, node ast.Node, enterin
 	case resolution.Reason == "plain":
 		// Public pages never reveal private titles, drafts or the author workspace.
 		if n.fragment != "" {
-			label = "引用段落"
+			label = passageLinkLabel
 		}
 		output = `<span class="wiki-link wiki-link--plain">` + label + `</span>`
 	case resolution.Reason == "ambiguous":

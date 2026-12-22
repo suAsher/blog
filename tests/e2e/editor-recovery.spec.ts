@@ -74,3 +74,25 @@ test("copied Wiki citation links back to the original published block", async ({
     await expect(page.locator("#article-body .passage-target")).toHaveText(marker);
   } finally { await content.cleanup(); }
 });
+
+test("automatic summary stays plain and follows later edits until it is handwritten", async ({ page, context, baseURL }) => {
+  const content = new ContentHarness(context.request, baseURL!);
+  try {
+    const doc = await content.create({ ...sampleContent("自动摘要", "## 背景\n\n见 [[内部标题|别名]]，**初稿**。"), description: "" });
+    expect(doc.description).toBe("见 别名，初稿。");
+    await page.goto("/manage/?id=" + doc.id);
+    const source = page.locator("#document-source");
+    const summary = page.locator("#document-description");
+    await expect(summary).toHaveValue("见 别名，初稿。");
+    for (const text of ["第一次修改", "第二次修改"]) {
+      await source.fill("## 背景\n\n" + text);
+      await expect(summary).toHaveValue(text);
+      await expect.poll(async () => (await content.get(doc.id)).description).toBe(text);
+    }
+    await page.locator(".metadata-details > summary").click();
+    await summary.fill("手写摘要");
+    await source.fill("第三次修改");
+    await expect.poll(async () => (await content.get(doc.id)).source).toBe("第三次修改");
+    expect((await content.get(doc.id)).description).toBe("手写摘要");
+  } finally { await content.cleanup(); }
+});

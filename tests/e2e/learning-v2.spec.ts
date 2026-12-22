@@ -31,6 +31,8 @@ test("a route keeps goals and prerequisites and tracks practice independently fr
     await page.getByLabel("加入已有文章或草稿", { exact: true }).selectOption(document.id);
     await page.getByRole("button", { name: "保存路线", exact: true }).click();
     await expect(page.locator("#learn-dialog")).not.toBeVisible();
+    // The URL follows once the saved route has been reloaded.
+    await expect(page).toHaveURL(/[?&]id=[a-f0-9]{32}/);
     id = new URL(page.url()).searchParams.get("id") || "";
     expect(id).toMatch(/^[a-f0-9]{32}$/);
     await expect(page.locator(".learn-context")).toContainText("解释队列等待");

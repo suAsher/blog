@@ -165,15 +165,17 @@ func (s *Store) collectPassagesLocked(directory *os.Root, entries []os.DirEntry,
 		if err != nil {
 			return nil, false, bad(500, "文档暂时无法读取，请重试。")
 		}
-		if !budget.record(info.Size()) {
-			return matches, true, nil
-		}
 		record, err := s.searchRecordInRootLocked(directory, id, true, false)
 		if err != nil {
 			return nil, false, err
 		}
 		if record.status != "published" || record.published == nil || !passageHasTag(record.published.summary, options.Tag) {
 			continue
+		}
+		// Drafts, trash and other tags are not candidates. Charging them would hide
+		// published passages in a space that mostly holds working notes.
+		if !budget.record(info.Size()) {
+			return matches, true, nil
 		}
 		view := record.published
 		if !budget.source(len(view.source)) {

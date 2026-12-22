@@ -61,6 +61,21 @@ class SyncTests(unittest.TestCase):
         with patch("builtins.input", return_value=answer), contextlib.redirect_stdout(io.StringIO()):
             syncer.sync(self.server, self.fd, [ID], apply)
 
+    def test_upload_accepts_a_refreshed_automatic_summary(self):
+        self.run_sync()
+        call = self.server.call
+
+        def refresh(method, path, payload=None):
+            if method == "PUT":
+                payload = dict(payload, description="新正文")
+            return call(method, path, payload)
+
+        self.file.write_bytes(self.file.read_bytes().replace("正文".encode(), "新正文".encode()))
+        with patch.object(self.server, "call", side_effect=refresh):
+            self.run_sync()
+        self.assertEqual(self.server.doc["description"], "新正文")
+        self.assertEqual(self.inspect().action, "一致")
+
     def inspect(self):
         return syncer.inspect(self.server, self.fd, ID)[0]
 

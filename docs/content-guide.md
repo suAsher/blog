@@ -89,7 +89,7 @@ related:
 正文从这里开始。
 ```
 
-支持标题、摘要（`description`，也识别 `summary`）、日期、标签、分类、封面，以及可选的 `kind`（`article` / `note`）、`maturity`（`growing` / `evergreen`）、`series` 和最多 32 个稳定文档 ID 的 `related`。这些字段不改变 `draft` / `published` / `trash` 发布权限；旧文档缺省为文章。没有标题时可从首个一级标题或文件名推导；摘要为空时从正文生成。没有元数据的 Markdown 和 TXT 也可导入，之后在写作空间补充。原始 HTML 不执行，脚本和不安全链接不会成为可运行内容。
+支持标题、摘要（`description`，也识别 `summary`）、日期、标签、分类、封面，以及可选的 `kind`（`article` / `note`）、`maturity`（`growing` / `evergreen`）、`series` 和最多 32 个稳定文档 ID 的 `related`。这些字段不改变 `draft` / `published` / `trash` 发布权限；旧文档缺省为文章。没有标题时可从首个一级标题或文件名推导；摘要为空时从正文生成最多 140 字的纯文本，不含 Markdown 标记、公式块和链接目标；没有手动改过的自动摘要会随正文更新。没有元数据的 Markdown 和 TXT 也可导入，之后在写作空间补充。原始 HTML 不执行，脚本和不安全链接不会成为可运行内容。
 
 关联文档与正文 `[[Wiki 链接]]` 的使用、重名和改名规则见[知识连接说明](knowledge-links.md)。日常入口、活动和快捷键见[每日工作流](daily-workflow.md)。
 

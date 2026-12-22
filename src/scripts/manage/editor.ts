@@ -395,6 +395,13 @@ export class DocumentEditor {
         if (this.current?.id !== id) return false;
         this.current = doc;
         this.savedSequence = sequence;
+        // An untouched automatic summary follows the text. Keep the field in step,
+        // or the next save would send the old one back as if it were handwritten.
+        if (
+          content.description &&
+          fields.description.value.trim() === content.description
+        )
+          fields.description.value = doc.description;
         this.updateChrome();
         this.callbacks.saved(doc);
         if (!this.dirty) {
