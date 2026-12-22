@@ -2,7 +2,7 @@
 <section class="wrap hero">
   <h1>{{if .Tag}}#{{.Tag}}{{else}}{{.Site.Title}}{{end}}</h1>
   {{if .Tag}}<p class="lede">{{.Total}} 篇文章 · <a href="/blog/">查看全部</a></p>
-  {{else if .Site.Description}}<p class="lede">{{.Site.Description}}</p>{{end}}
+  {{else if .Description}}<p class="lede">{{.Description}}{{if .About}} <a href="/blog/about/">关于作者</a>{{end}}</p>{{end}}
 </section>
 {{if .Groups}}
 <div class="wrap list-layout">
@@ -15,7 +15,7 @@
         <li class="post">
           <a class="post-link" href="/blog/{{.ID}}/">
             <span class="post-title">{{.Title}}</span>
-            {{if .Description}}<span class="post-desc">{{.Description}}</span>{{end}}
+            {{with lead .Description}}<span class="post-desc">{{.}}</span>{{end}}
           </a>
           <p class="meta"><time datetime="{{.Date}}">{{.Date}}</time> · 约 {{.ReadingMinutes}} 分钟{{if .Series}} · {{.Series}}{{end}}</p>
         </li>
@@ -27,10 +27,16 @@
   {{if .Tags}}
   <aside class="tags-panel" aria-label="标签">
     <h2>标签</h2>
+    {{$current := .Tag}}
     <ul class="tags">
-      {{$current := .Tag}}
       {{range .Tags}}<li><a class="tag{{if eq .Name $current}} is-current{{end}}" href="{{tagURL .Name}}">{{.Name}} <span>{{.Count}}</span></a></li>{{end}}
     </ul>
+    {{if .MoreTags}}<details class="more-tags"{{if .MoreOpen}} open{{end}}>
+      <summary>更多标签（{{len .MoreTags}}）</summary>
+      <ul class="tags">
+        {{range .MoreTags}}<li><a class="tag{{if eq .Name $current}} is-current{{end}}" href="{{tagURL .Name}}">{{.Name}} <span>{{.Count}}</span></a></li>{{end}}
+      </ul>
+    </details>{{end}}
   </aside>
   {{end}}
 </div>

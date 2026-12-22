@@ -5,13 +5,16 @@ package public
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"embed"
 	"encoding/xml"
+	"fmt"
 	"html/template"
 	"io"
 	"log"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -22,7 +25,11 @@ import (
 //go:embed templates/*.html style.css
 var files embed.FS
 
-const cacheTTL = 30 * time.Second
+const (
+	cacheTTL    = 30 * time.Second
+	visibleTags = 6 // the rest fold into a disclosure
+	minContents = 3 // shorter articles need no table of contents
+)
 
 // Site describes the public identity used in pages, feeds and share cards.
 type Site struct {
@@ -41,8 +48,14 @@ type Handler struct {
 	now   func() time.Time
 
 	mu     sync.Mutex
-	cached content.PublicIndex
+	cached catalog
 	valid  bool
+}
+
+// catalog is the public index with the author's page set apart.
+type catalog struct {
+	content.PublicIndex
+	about *content.PublicSummary
 }
 
 func New(store *content.Store, site Site) *Handler {
@@ -53,9 +66,13 @@ func New(store *content.Store, site Site) *Handler {
 		site.Language = "zh-CN"
 	}
 	site.Origin = strings.TrimRight(site.Origin, "/")
+	css, _ := files.ReadFile("style.css")
+	style := fmt.Sprintf("/blog/style.css?v=%x", sha256.Sum256(css))[:len("/blog/style.css?v=")+12]
 	funcs := template.FuncMap{
-		"safe": func(value string) template.HTML { return template.HTML(value) },
-		"abs":  func(path string) string { return site.Origin + path },
+		"lead":     lead,
+		"styleURL": func() string { return style },
+		"safe":     func(value string) template.HTML { return template.HTML(value) },
+		"abs":      func(path string) string { return site.Origin + path },
 		"tagURL": func(tag string) string {
 			return "/blog/?tag=" + url.QueryEscape(tag)
 		},
@@ -67,7 +84,6 @@ func New(store *content.Store, site Site) *Handler {
 		},
 	}
 	pages := template.Must(template.New("").Funcs(funcs).ParseFS(files, "templates/*.html"))
-	css, _ := files.ReadFile("style.css")
 	return &Handler{store: store, site: site, pages: pages, css: css, now: time.Now}
 }
 
@@ -77,16 +93,18 @@ func Matches(path string) bool {
 		path == "/sitemap.xml" || path == "/robots.txt"
 }
 
-func (h *Handler) index() (content.PublicIndex, error) {
+func (h *Handler) index() (catalog, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.valid && h.now().Sub(h.cached.Built) < cacheTTL {
 		return h.cached, nil
 	}
-	index, err := h.store.BuildPublicIndex()
+	built, err := h.store.BuildPublicIndex()
 	if err != nil {
-		return content.PublicIndex{}, err
+		return catalog{}, err
 	}
+	index := catalog{PublicIndex: built}
+	index.about, index.Documents = takeAbout(built.Documents)
 	h.cached, h.valid = index, true
 	return index, nil
 }
@@ -98,8 +116,11 @@ func (h *Handler) Invalidate() {
 	h.mu.Unlock()
 }
 
-func publicSet(index content.PublicIndex) map[string]bool {
-	set := make(map[string]bool, len(index.Documents))
+func publicSet(index catalog) map[string]bool {
+	set := make(map[string]bool, len(index.Documents)+1)
+	if index.about != nil {
+		set[index.about.ID] = true
+	}
 	for _, d := range index.Documents {
 		set[d.ID] = true
 	}
@@ -130,6 +151,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write(h.css)
 	case path == "/blog/":
 		h.list(w, r)
+	case path == "/blog/about":
+		http.Redirect(w, r, "/blog/about/", http.StatusMovedPermanently)
+	case path == "/blog/about/":
+		h.aboutPage(w)
 	case path == "/feed.xml":
 		h.feed(w)
 	case path == "/sitemap.xml":
@@ -142,7 +167,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, "/blog/"+id+"/", http.StatusMovedPermanently)
 			return
 		}
-		h.article(w, id)
+		h.article(w, r, id)
 	}
 }
 
@@ -157,8 +182,14 @@ type page struct {
 	Modified    string
 	Tag         string
 	Groups      []group
-	Tags        []tagCount
+	Tags        []tagCount // most used first
+	MoreTags    []tagCount
+	MoreOpen    bool // the current tag is among MoreTags
 	Article     *content.PublicArticle
+	Lead        string
+	Contents    []content.Heading
+	About       *content.PublicSummary
+	IsAbout     bool
 	Total       int
 }
 
@@ -194,8 +225,8 @@ func (h *Handler) unavailable(w http.ResponseWriter) {
 	http.Error(w, "暂时无法读取文章，请稍后重试。", http.StatusServiceUnavailable)
 }
 
-func (h *Handler) notFound(w http.ResponseWriter) {
-	h.render(w, http.StatusNotFound, "notfound", page{Site: h.site, Title: "页面不存在"})
+func (h *Handler) notFound(w http.ResponseWriter, about *content.PublicSummary) {
+	h.render(w, http.StatusNotFound, "notfound", page{Site: h.site, Title: "页面不存在", About: about})
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
@@ -240,8 +271,16 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	for _, name := range order {
 		tags = append(tags, tagCount{name, counts[name]})
 	}
+	sort.SliceStable(tags, func(i, j int) bool { return tags[i].Count > tags[j].Count })
+	more, moreOpen := []tagCount{}, false
+	if len(tags) > visibleTags+1 {
+		tags, more = tags[:visibleTags], tags[visibleTags:]
+		for _, t := range more {
+			moreOpen = moreOpen || strings.EqualFold(t.Name, tag)
+		}
+	}
 	if tag != "" && total == 0 {
-		h.notFound(w)
+		h.notFound(w, index.about)
 		return
 	}
 	canonical := "/blog/"
@@ -250,29 +289,70 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		canonical = "/blog/?tag=" + url.QueryEscape(tag)
 		title = "标签：" + tag + " · " + h.site.Title
 	}
-	h.render(w, http.StatusOK, "list", page{Site: h.site, Title: title, Description: h.site.Description,
-		Canonical: canonical, Type: "website", Tag: tag, Groups: groups, Tags: tags, Total: total})
+	description := h.site.Description
+	if description == "" && index.about != nil {
+		description = index.about.Description
+	}
+	h.render(w, http.StatusOK, "list", page{Site: h.site, Title: title, Description: description,
+		Canonical: canonical, Type: "website", Tag: tag, Groups: groups, Tags: tags, MoreTags: more, MoreOpen: moreOpen,
+		Total: total, About: index.about})
 }
 
-func (h *Handler) article(w http.ResponseWriter, id string) {
+func (h *Handler) aboutPage(w http.ResponseWriter) {
 	index, err := h.index()
 	if err != nil {
 		h.unavailable(w)
 		return
 	}
+	if index.about == nil {
+		h.notFound(w, nil)
+		return
+	}
+	article, err := h.store.PublicArticle(index.about.ID, publicSet(index))
+	if err != nil {
+		h.notFound(w, nil)
+		return
+	}
+	article.HTML = present(article.HTML)
+	h.render(w, http.StatusOK, "article", page{Site: h.site, Title: article.Title + " · " + h.site.Title,
+		Description: article.Description, Canonical: "/blog/about/", Image: article.Cover, Type: "profile",
+		Article: &article, About: index.about, IsAbout: true})
+}
+
+func (h *Handler) article(w http.ResponseWriter, r *http.Request, id string) {
+	index, err := h.index()
+	if err != nil {
+		h.unavailable(w)
+		return
+	}
+	if index.about != nil && id == index.about.ID {
+		// Temporary: the document becomes an ordinary article again if renamed.
+		http.Redirect(w, r, "/blog/about/", http.StatusFound)
+		return
+	}
 	public := publicSet(index)
 	if !public[id] {
-		h.notFound(w)
+		h.notFound(w, index.about)
 		return
 	}
 	article, err := h.store.PublicArticle(id, public)
 	if err != nil {
-		h.notFound(w)
+		h.notFound(w, index.about)
 		return
 	}
+	summary := lead(article.Description)
+	if repeatsOpening(summary, article.HTML) {
+		summary = ""
+	}
+	contents := article.Headings
+	if len(contents) < minContents {
+		contents = nil
+	}
+	article.HTML = present(article.HTML)
 	h.render(w, http.StatusOK, "article", page{Site: h.site, Title: article.Title + " · " + h.site.Title,
 		Description: article.Description, Canonical: "/blog/" + id + "/", Image: article.Cover, Type: "article",
-		Published: article.Date, Modified: article.UpdatedAt, Article: &article})
+		Published: article.Date, Modified: article.UpdatedAt, Article: &article,
+		Lead: summary, Contents: contents, About: index.about})
 }
 
 func (h *Handler) asset(w http.ResponseWriter, r *http.Request, name string) {
@@ -319,6 +399,9 @@ func (h *Handler) sitemap(w http.ResponseWriter) {
 		URLs    []entry  `xml:"url"`
 	}
 	set.URLs = append(set.URLs, entry{Loc: h.site.Origin + "/blog/"})
+	if index.about != nil {
+		set.URLs = append(set.URLs, entry{Loc: h.site.Origin + "/blog/about/", LastMod: day(index.about.UpdatedAt)})
+	}
 	for _, d := range index.Documents {
 		set.URLs = append(set.URLs, entry{Loc: h.site.Origin + "/blog/" + d.ID + "/", LastMod: day(d.UpdatedAt)})
 	}

@@ -18,7 +18,7 @@
 {{if .Modified}}<meta property="article:modified_time" content="{{.Modified}}">{{end}}
 {{if .Site.Author}}<meta name="author" content="{{.Site.Author}}">{{end}}
 <link rel="alternate" type="application/rss+xml" title="{{.Site.Title}}" href="{{abs "/feed.xml"}}">
-<link rel="stylesheet" href="/blog/style.css">
+<link rel="stylesheet" href="{{styleURL}}">
 <meta name="color-scheme" content="light dark">
 </head>
 <body>
@@ -28,6 +28,7 @@
     <a class="brand" href="/blog/">{{.Site.Title}}</a>
     <nav aria-label="站点">
       <a href="/blog/">文章</a>
+      {{if .About}}<a href="/blog/about/"{{if .IsAbout}} aria-current="page"{{end}}>关于</a>{{end}}
       <a href="/feed.xml">RSS</a>
     </nav>
   </div>

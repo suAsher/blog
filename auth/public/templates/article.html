@@ -1,18 +1,28 @@
+{{define "contents"}}<ol>{{range .}}<li{{if eq .Depth 3}} class="is-sub"{{end}}><a href="#{{.Slug}}">{{.Text}}</a></li>{{end}}</ol>{{end}}
+
 {{define "article"}}{{template "head" .}}
+<div class="wrap{{if .Contents}} article-layout{{end}}">
 {{with .Article}}
-<article class="wrap article">
+<article class="article">
   <header class="article-header">
-    <p class="meta"><time datetime="{{.Date}}">{{.Date}}</time> · 约 {{.ReadingMinutes}} 分钟{{if .Series}} · 系列「{{.Series}}」{{end}}</p>
+    {{if not $.IsAbout}}<p class="meta">{{if $.Site.Author}}{{$.Site.Author}} · {{end}}<time datetime="{{.Date}}">{{.Date}}</time> · 约 {{.ReadingMinutes}} 分钟{{if .Series}} · 系列「{{.Series}}」{{end}}</p>{{end}}
     <h1>{{.Title}}</h1>
-    {{if .Description}}<p class="lede">{{.Description}}</p>{{end}}
-    {{if .Tags}}<ul class="tags">{{range .Tags}}<li><a class="tag" href="{{tagURL .}}">{{.}}</a></li>{{end}}</ul>{{end}}
+    {{if $.Lead}}<p class="lede">{{$.Lead}}</p>{{end}}
+    {{if and .Tags (not $.IsAbout)}}<ul class="tags">{{range .Tags}}<li><a class="tag" href="{{tagURL .}}">{{.}}</a></li>{{end}}</ul>{{end}}
   </header>
+  {{if $.Contents}}<details class="contents-inline"><summary>目录</summary>{{template "contents" $.Contents}}</details>{{end}}
   {{if .Cover}}<img class="cover" src="{{.Cover}}" alt="">{{end}}
   <div class="prose">{{safe .HTML}}</div>
+  {{if and $.About (not $.IsAbout) $.About.Description}}<aside class="author-note" aria-label="作者">
+    <p>{{$.About.Description}}</p>
+    <p><a href="/blog/about/">关于作者</a></p>
+  </aside>{{end}}
   <footer class="article-footer">
     <a href="/blog/">← 全部文章</a>
     <a href="/feed.xml">订阅更新</a>
   </footer>
 </article>
 {{end}}
+{{if .Contents}}<nav class="contents-side" aria-label="目录"><p>目录</p>{{template "contents" .Contents}}</nav>{{end}}
+</div>
 {{template "foot" .}}{{end}}

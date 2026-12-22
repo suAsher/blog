@@ -14,11 +14,22 @@
 | 路径 | 内容 |
 | --- | --- |
 | `/blog/` | 公开文章列表，按年份分组，`?tag=` 按标签筛选 |
+| `/blog/about/` | 关于页，来自标题为「关于」的公开文档；没有这篇文档时返回 404 |
 | `/blog/{id}/` | 公开文章正文，带 canonical、Open Graph、Twitter Card 元数据 |
 | `/blog/assets/{hash}.{ext}` | 仅限公开文章引用的图片 |
 | `/feed.xml` | RSS 2.0，最近 20 篇全文（`content:encoded`） |
 | `/sitemap.xml` | 所有公开文章 |
 | `/robots.txt` | 只允许抓取 `/blog/` 与 `/feed.xml`，其余路径一律 Disallow |
+
+### 介绍作者
+
+新建一篇标题为「关于」（也可以是「关于我」或「About」）的文档并公开发布，它就成为关于页，之后像普通文档一样修改和重新发布：
+
+- 导航出现「关于」，首页标题下和每篇文章末尾显示它的摘要。请在文档信息里写一两句摘要；留空时自动取正文开头。
+- 正文可以写联系方式，例如 `[写信](mailto:你的邮箱)`。公开后任何人都能看到。
+- 它不会出现在文章列表和 RSS 中。撤回或改名后，关于页随之消失，或恢复为普通文章。
+
+设置了 `PUBLIC_SITE_DESCRIPTION` 时，首页优先显示该导语。
 
 ### 隔离保证
 
@@ -40,7 +51,7 @@
 | --- | --- |
 | `PUBLIC_SITE_TITLE` | 站点标题，默认「asher · 知识空间」 |
 | `PUBLIC_SITE_DESCRIPTION` | 列表页导语与 RSS 描述 |
-| `PUBLIC_SITE_AUTHOR` | 页脚与 `<meta name="author">` |
+| `PUBLIC_SITE_AUTHOR` | 文章署名、页脚与 `<meta name="author">` |
 | `PUBLIC_SITE=off` | 完全关闭公开站点，上述路径一律返回 404 |
 
 3. 链接中的域名取自会话配置里的 HTTPS origin。要被搜索引擎收录，需要使用域名而不是 IP 地址，并在搜索引擎站长工具里提交 `https://你的域名/sitemap.xml`。
