@@ -216,3 +216,21 @@ test("publish review lists distant changes in a long article", async ({ page, co
     await expect(page.locator("#document-status")).toHaveText("已发布");
   } finally { await content.cleanup(); }
 });
+
+test("publish review mentions leaving the public blog only for public articles", async ({ page, context, baseURL }) => {
+  test.skip(process.env.BLOG_TEST_LOCAL_AUTH !== "1", "Uses exclusively the temporary local service.");
+  const content = new ContentHarness(context.request, baseURL!);
+  try {
+    for (const visibility of ["", "public"] as const) {
+      const doc = await content.action(await content.create({ ...sampleContent("发布范围", "第一版"), visibility }), "publish");
+      await content.save(doc, { source: "第二版", visibility: "" });
+      await page.goto(`/manage/?id=${doc.id}`);
+      await page.locator("#publish-document").click();
+      await expect(page.locator("#publish-review-dialog")).toBeVisible();
+      await expect(page.locator("#publish-audience")).toHaveText(
+        "所有已登录的空间成员（包括读者）均可阅读。" + (visibility ? "公开博客和 RSS 将不再展示此文。" : ""),
+      );
+      await page.locator("#cancel-publish-review").click();
+    }
+  } finally { await content.cleanup(); }
+});

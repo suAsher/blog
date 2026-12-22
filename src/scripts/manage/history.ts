@@ -134,7 +134,7 @@ export class RevisionDialogs {
     element("publish-review-document").textContent = doc.title;
     element("publish-audience").textContent = publicPost
       ? "任何人都可免登录阅读正文和配图。文章将出现在公开博客与 RSS，也可能被搜索引擎收录。"
-      : "所有已登录的空间成员（包括读者）均可阅读。公开博客和 RSS 将不再展示此文。";
+      : "所有已登录的空间成员（包括读者）均可阅读。";
     element("confirm-publish").textContent = publicPost ? "确认公开发布" : "确认发布到空间";
     element("publish-legend").hidden = !republish;
     const comparison = element("publish-comparison");
@@ -142,6 +142,9 @@ export class RevisionDialogs {
       const published = await requestJSON<DocumentDetail>(
         `/api/documents/${encodeURIComponent(doc.id)}?view=published`,
       );
+      // Leaving the public blog matters only when the live version is on it.
+      if (!publicPost && published.visibility === "public")
+        element("publish-audience").textContent += "公开博客和 RSS 将不再展示此文。";
       renderComparison(comparison, asContent(published), asContent(doc), published.html !== doc.html);
     } else {
       comparison.textContent = "请检查正文和附件中是否含有内部信息。选择「继续编辑」可在文档信息中调整发布范围。";
