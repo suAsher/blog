@@ -2,7 +2,7 @@
 
 一个支持自托管的技术知识空间，适合长期记录、学习、实验和分享。Astro 与 TypeScript 提供工作台、阅读器和编辑器，Go 服务负责账号、Markdown 文档、图片、全文检索、发布快照和修订历史。基础功能无需数据库或外部模型服务。
 
-**[1.4 使用指南](docs/workbench.md)** · [学习与实践](docs/learning-workflow.md) · [Markdown 同步](docs/markdown-sync.md) · [公开站点与 AI](docs/public-and-ai.md) · [部署](docs/deployment.md)
+**[1.4 使用指南](docs/workbench.md)** · [学习与实践](docs/learning-workflow.md) · [Markdown 同步](docs/markdown-sync.md) · [公开站点与 AI](docs/public-and-ai.md) · [部署](docs/deployment.md) · [项目 Skill](skills/asher-blog/SKILL.md)
 
 1.4 增加了[实验档案与跨实验对比](docs/workbench.md#实验档案与跨实验对比)、[批注和图片检索](docs/resource-search.md)、[文章大纲编排](docs/article-outline.md)与[本机目录自动同步](docs/markdown-sync.md)。也可安装[网页剪藏](tools/clipper/README.md)，把选中的资料带入随手记。
 
@@ -94,6 +94,13 @@ npm run preview
 详细工作流、Markdown 元数据、相对配图、冲突处理、垃圾箱及私有备份见 [文档使用与备份指南](docs/content-guide.md)。`src/content/articles/` 现用于维护明确标注的静态示例；只有修改界面、程序或示例时才运行 `npm run build` 更新部署。
 
 ## 完整本地验收
+
+仓库内的 [asher-blog 技能](skills/asher-blog/SKILL.md)收录了开发、构建、回归、文章发布和版本回滚流程。在仓库根目录运行以下命令即可核对本地状态、预览测试计划，无需全局安装技能。
+
+```bash
+python3 skills/asher-blog/scripts/blog.py status
+python3 skills/asher-blog/scripts/blog.py check full --plan
+```
 
 完整端到端测试需要 Go 1.26、OpenSSL 和 Playwright/Chrome。先构建，再运行 `npm run test:e2e`：默认启动仅绑定回环地址的临时 HTTPS 环境，使用真实 Go 认证和内容服务、随机测试账号及独立临时数据。自签名证书的 SPKI 仅用于固定本次临时测试证书，不放宽普通网络请求的 TLS 校验；结束后清理进程、凭据和数据，不使用 SSH 或访问生产服务器。
 

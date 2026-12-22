@@ -1,0 +1,4 @@
+interface:
+  display_name: "Asher 博客开发与发版"
+  short_description: "核对博客与 GitHub，执行本地开发、测试、构建和授权发版"
+  default_prompt: "用 $asher-blog 核对当前项目与 GitHub，并列出本次修改需要的测试和发布步骤。"
