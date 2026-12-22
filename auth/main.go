@@ -41,6 +41,7 @@ func main() {
 		log.Fatalf("account storage is unavailable: %v", err)
 	}
 	handler.users = users
+	handler.openSessions(filepath.Join(dataRoot, "accounts", "sessions.json"))
 	handler.api = content.NewHandler(store)
 	aiConfig, aiEnabled, err := ai.ConfigFromEnv()
 	if err != nil {

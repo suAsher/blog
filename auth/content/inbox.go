@@ -123,14 +123,19 @@ func (s *Store) writeInboxBatch(input inboxBatchRequest) (int64, error) {
 			return 0, err
 		}
 	}
+	published, err := s.publishedInboxLocked(input.DocumentIDs)
+	if err != nil {
+		return 0, err
+	}
 	entries, err := s.retainedInboxEntriesLocked(state.Entries)
 	if err != nil {
 		return 0, err
 	}
 	stamp := s.now().UTC().Format(time.RFC3339Nano)
 	for _, id := range input.DocumentIDs {
-		// Pending is the default, so returning to the inbox also releases space.
-		if input.Stage == "pending" {
+		// Pending is the default for drafts, so returning to the inbox also
+		// releases space. A published document needs the choice recorded.
+		if input.Stage == "pending" && !published[id] {
 			delete(entries, id)
 		} else {
 			entries[id] = inboxEntry{Stage: input.Stage, UpdatedAt: stamp}

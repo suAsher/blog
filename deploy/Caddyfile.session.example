@@ -86,5 +86,11 @@ https://{$BLOG_IP} {
 }
 
 http://{$BLOG_IP}:8081 {
-	respond 404
+	# Caddy answers valid certificate challenges before these handlers.
+	handle /.well-known/acme-challenge/* {
+		respond 404
+	}
+	handle {
+		redir https://{$BLOG_IP}{uri} permanent
+	}
 }

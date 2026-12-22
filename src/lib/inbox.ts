@@ -19,7 +19,8 @@ export interface InboxRoute {
   title: string;
 }
 export interface InboxDocument extends DocumentSummary {
-  stage: InboxStage;
+  /** "published" is the default of a published document and is never stored. */
+  stage: InboxStage | "published";
   routes: InboxRoute[];
 }
 export interface InboxData {

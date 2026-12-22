@@ -321,3 +321,30 @@ test("inbox pagination retains cross-page selection and restores the current pag
   await expect(page.locator("#inbox-next")).toBeDisabled();
   await expect(page.locator("#inbox-previous")).toBeEnabled();
 });
+
+test("published articles leave the pending list until they are chosen again", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const content = new ContentHarness(context.request, baseURL!);
+  try {
+    const doc = await content.action(
+      await content.create(sampleContent("已发布整理")),
+      "publish",
+    );
+    await page.goto(`/inbox/?q=${encodeURIComponent(doc.title)}`);
+    await expect(page.locator("#inbox-empty")).toBeVisible();
+    await page.locator('[data-view="all"]').click();
+    const row = page.locator(`.inbox-item[data-id="${doc.id}"]`);
+    await expect(row.locator(".inbox-item-meta")).toHaveText("已发布");
+    await row.getByRole("checkbox").check();
+    await page.locator("#inbox-stage").selectOption("pending");
+    await page.locator("#inbox-apply").click();
+    await expect(row.locator(".inbox-stage")).toHaveText("待整理");
+    await page.locator('[data-view="pending"]').click();
+    await expect(row).toBeVisible();
+  } finally {
+    await content.cleanup();
+  }
+});

@@ -1,6 +1,6 @@
 # Overlay for compose.ip-https.yaml when nothing else listens on TCP 80.
 # Copy to gateway/compose.http.yaml. Caddy answers HTTP-01 itself: valid ACME
-# challenge tokens are served, every other HTTP request gets a 404.
+# challenge tokens are served, every other HTTP request is redirected to HTTPS.
 services:
   gateway:
     ports:

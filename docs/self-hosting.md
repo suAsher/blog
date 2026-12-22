@@ -73,9 +73,9 @@ ssh YOUR_SERVER 'cat /srv/asher-knowledge/secrets/access.json'
 
 准备网关时，将基础 Compose 复制为 `/srv/asher-knowledge/gateway/compose.yaml`，会话配置复制为 `compose.session.yaml`，会话版 Caddy 配置复制为 `config/Caddyfile`。`runtime.env` 设置 `BLOG_IP`、固定摘要的 `BLOG_GATEWAY_IMAGE` 与 `BLOG_RUNTIME_IMAGE`。Go 程序在开发电脑编译，服务器复用现有精简运行镜像；在服务器就地运行 `auth/provision.py`，将既有密码转换为 `gateway/private/session.json` 中的 PBKDF2-SHA256 验证器，文件为 root:101、`0440`。程序只挂载验证器，不读取明文凭据文件；还需创建 UID/GID `101:101`、`0700` 的 `/srv/asher-knowledge/data/content/`，以可写持久卷挂载到 `/data/content`。具体步骤见 [文档与会话服务部署](../auth/README.md)。Caddy 配置目录使用 root:1000、`0750`；`data/` 归 UID/GID `1000:1000`、权限 `0700`，普通 Caddyfile 可用 `0644`。
 
-会话 Cookie 使用 `Secure`、`HttpOnly`、`SameSite=Lax` 和 `__Host-` 前缀。普通会话在浏览器关闭后结束，服务端最长 12 小时；选择保持登录时最长 7 天。退出会先锁定并清理本机加密离线库和同步协议元数据，再确认服务端令牌撤销；书架 v1 记录和主题保留。认证服务重启或更新后需重新登录；会话令牌不写入 localStorage，也不持久化到数据库。
+会话 Cookie 使用 `Secure`、`HttpOnly`、`SameSite=Lax` 和 `__Host-` 前缀。普通会话在浏览器关闭后结束，服务端最长 12 小时；选择保持登录时最长 7 天。退出会先锁定并清理本机加密离线库和同步协议元数据，再确认服务端令牌撤销；书架 v1 记录和主题保留。认证服务重启或更新后登录仍有效；服务端只保存令牌的 SHA-256，令牌本身不写入 localStorage 或服务器文件。
 
-会话版 Caddy 配置使用 HTTP-01。80 端口空闲时使用 [直连 80 端口叠加配置](../deploy/compose.http-direct.yaml)（当前生产方式，含 Docker DNS 问题说明）；已有 80 端口反向代理时，搭配 [HTTP 端口叠加配置](../deploy/compose.ip-http.yaml)和 [Nginx 验证路径片段](../deploy/nginx-acme-location.example)。先备份现有 Nginx 配置，只在 80 端口站点中增加 `/.well-known/acme-challenge/` 路由，并在 `nginx -t` 成功后平滑重载。`BLOG_CHALLENGE_BIND` 必须填写该 Nginx 容器所在 Docker 网络的私有网桥地址，**不得使用 `0.0.0.0` 或公网地址**。网关 HTTP 端口只处理证书验证，其他路径返回 404。
+会话版 Caddy 配置使用 HTTP-01。80 端口空闲时使用 [直连 80 端口叠加配置](../deploy/compose.http-direct.yaml)（当前生产方式，含 Docker DNS 问题说明）；已有 80 端口反向代理时，搭配 [HTTP 端口叠加配置](../deploy/compose.ip-http.yaml)和 [Nginx 验证路径片段](../deploy/nginx-acme-location.example)。先备份现有 Nginx 配置，只在 80 端口站点中增加 `/.well-known/acme-challenge/` 路由，并在 `nginx -t` 成功后平滑重载。`BLOG_CHALLENGE_BIND` 必须填写该 Nginx 容器所在 Docker 网络的私有网桥地址，**不得使用 `0.0.0.0` 或公网地址**。网关 HTTP 端口只处理证书验证，其他路径跳转到 HTTPS。
 
 实际 HTTP-01 网关运行命令：
 
@@ -178,7 +178,7 @@ docker compose up -d --no-build --force-recreate
 1. **程序源代码**：备份项目源码、`public/`、部署配置、`package-lock.json`、`auth/go.mod` 与 `auth/go.sum`。`src/content/articles/` 是静态示例，正式内容不在这里；依赖、`dist/`、缓存和报告可重建。普通源码归档排除 `data/`、网关私有配置和凭据。
 2. **服务端正式内容与状态**：单独加密备份整个 `/srv/asher-knowledge/data/content/`，包含文档 JSON、Markdown 原文/发布快照、配图、活动和 `state/reading.json`。程序回滚时保持此目录，不要用旧数据覆盖新文章。应在短暂停止唯一写入进程的维护窗口创建一致备份，方法见 [内容备份指南](content-guide.md#备份与恢复)。
 3. **浏览器记录**：定期在「我的书架」导出 JSON，保留尚未同步或仅本机的记录。服务器备份不包含主题、未保存编辑和加密离线副本；恢复时可通过「导入记录」合并。
-4. **部署私有配置**：单独加密备份，不放入代码仓库或普通源码归档。此次 IP 网关需备份 `/srv/asher-knowledge/gateway/`（含配置、`private/session.json` 验证器、认证程序版本、`data/` 内的证书与 ACME 账户）以及 `/srv/asher-knowledge/secrets/`；恢复后保持原有所有者和权限，并复查现有 Nginx 的 ACME 路由。内存会话无需备份，恢复后重新登录。域名宿主机兼容方案备份 `/etc/caddy/` 与证书数据目录；官方 systemd 服务通常使用 `/var/lib/caddy/.local/share/caddy`，详见 [Caddy 服务运行说明](https://caddyserver.com/docs/running)。
+4. **部署私有配置**：单独加密备份，不放入代码仓库或普通源码归档。此次 IP 网关需备份 `/srv/asher-knowledge/gateway/`（含配置、`private/session.json` 验证器、认证程序版本、`data/` 内的证书与 ACME 账户）以及 `/srv/asher-knowledge/secrets/`；恢复后保持原有所有者和权限，并复查现有 Nginx 的 ACME 路由。从备份恢复时，启动前删除 `accounts/sessions.json`，让所有人重新登录。域名宿主机兼容方案备份 `/etc/caddy/` 与证书数据目录；官方 systemd 服务通常使用 `/var/lib/caddy/.local/share/caddy`，详见 [Caddy 服务运行说明](https://caddyserver.com/docs/running)。
 
 例如在项目目录外创建源码归档：
 

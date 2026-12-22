@@ -6,11 +6,11 @@
 
 登录后进入 `/inbox/`。资料收件箱汇总未进入垃圾箱的文档，以元数据展示草稿与已发布文档。默认「待整理」，也可筛选「未归路线」「待验证」「已验证」或「全部」，组合关键词、标签与路线，并将筛选保存为常用视图。关键词匹配标题、摘要、标签、分类与系列，不读取正文进行全文检索；正文检索使用 `/search/`。
 
-勾选本页文档后，可批量设置「待整理」「已整理／待验证」「已验证」。三个阶段只描述自己的整理进度；「已验证」是用户主动标记，不代表系统执行过实验或检查了结论。没有显式记录的文档视为待整理。未归路线按当前目录引用计算，进入垃圾箱的文档不参与收件箱列表。
+勾选本页文档后，可批量设置「待整理」「已整理／待验证」「已验证」。三个阶段只描述自己的整理进度；「已验证」是用户主动标记，不代表系统执行过实验或检查了结论。没有标记过的草稿视为待整理；没有标记过的已发布文档不计入待整理，仍可在「全部」和「未归路线」中找到，也可手动标为待整理。未归路线按当前目录引用计算，进入垃圾箱的文档不参与收件箱列表。
 
 整理阶段与常用视图放在独立的 `data/content/state/inbox.json` 中，不修改文档正文、发布快照、历史版本、已读记录或实践完成标记。所有修改带该文件的版本；并发冲突时先读取最新状态，再确认操作，不静默覆盖另一设备的修改。该状态文件也应随整个内容目录一起备份。
 
-`GET /api/inbox` 接受 `view=pending|unassigned|unverified|verified|all`、`q`、`tag`、`routeId`、`offset` 和 `limit`（默认 50）；响应包含文档摘要、阶段、路线归属、计数和已存视图。`PUT /api/inbox/batch` 使用 `{version, documentIds, stage}`，单次最多 100 篇；`PUT /api/inbox/views` 使用 `{version, views}`，每个视图为 `{id, name, filter:{view,q,tag,routeId}}`，最多 12 个。请求预算 32 KiB，独立状态文件预算 2 MiB、最多 10,000 条阶段记录。
+`GET /api/inbox` 接受 `view=pending|unassigned|unverified|verified|all`、`q`、`tag`、`routeId`、`offset` 和 `limit`（默认 50）；响应包含文档摘要、阶段（未标记的已发布文档为 `published`，此值不能写入）、路线归属、计数和已存视图。`PUT /api/inbox/batch` 使用 `{version, documentIds, stage}`，单次最多 100 篇；`PUT /api/inbox/views` 使用 `{version, views}`，每个视图为 `{id, name, filter:{view,q,tag,routeId}}`，最多 12 个。请求预算 32 KiB，独立状态文件预算 2 MiB、最多 10,000 条阶段记录。
 
 ## 目标、先修与实践
 

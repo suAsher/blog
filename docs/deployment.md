@@ -108,7 +108,7 @@ PWA 安装、Service Worker 与 Web Crypto 依赖 HTTPS。保持会话 Caddyfile
 
 ## 3. 选择 HTTP-01 证书入口
 
-当前会话 Caddyfile 通过 HTTP-01 申请短期公网 IP 证书，公网 TCP 80 必须能到达验证处理器。只有有效验证 token 会被公开响应；其他 HTTP 请求返回 404，文章仍只通过认证后的 HTTPS 访问。
+当前会话 Caddyfile 通过 HTTP-01 申请短期公网 IP 证书，公网 TCP 80 必须能到达验证处理器。只有有效验证 token 会被公开响应；其他 HTTP 请求永久跳转到同一路径的 HTTPS 地址，HTTP 不提供任何页面内容。
 
 **80 端口空闲的服务器**（当前生产环境使用此方式）：将 [直连 80 端口叠加配置](../deploy/compose.http-direct.yaml) 复制为 `gateway/compose.http.yaml`。它只发布网关的 HTTP 端口：
 
@@ -148,7 +148,7 @@ docker compose --env-file runtime.env -f compose.yaml -f compose.http.yaml -f co
 - 两个已登录浏览器的收藏/已读能同步；字段冲突显示明确选择，离线队列联网后补传。
 - 主动保存的已发布文章可在 `/offline/` 用独立口令解锁；Cache Storage 中没有登录、API、私有文章 HTML 或搜索索引。
 - 退出后旧会话失效，后退不恢复私有正文；书架和主题记录保留。
-- 验证程序重建后文档和图片仍在。重启会清除内存会话，重新登录属于预期。
+- 验证程序重建后文档和图片仍在。重启后未到期的登录仍有效；主动退出的登录不会恢复。
 
 可对自己授权的目标运行端到端测试。凭据仅通过 SSH 读入进程内存，测试不导出密码或网络追踪：
 

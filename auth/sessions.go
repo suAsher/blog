@@ -31,7 +31,7 @@ func (s *authServer) mintSession(user string, remember bool) (*http.Cookie, erro
 	duration := 12 * time.Hour
 	maxAge := 0
 	if remember {
-		duration = 7 * 24 * time.Hour
+		duration = longestSession
 		maxAge = int(duration.Seconds())
 	}
 	now := s.now()
@@ -42,7 +42,7 @@ func (s *authServer) mintSession(user string, remember bool) (*http.Cookie, erro
 			delete(s.sessions, key)
 		}
 	}
-	if len(s.sessions) >= 256 {
+	if len(s.sessions) >= maxSessions {
 		var oldest [32]byte
 		var earliest time.Time
 		for key, entry := range s.sessions {
@@ -54,6 +54,7 @@ func (s *authServer) mintSession(user string, remember bool) (*http.Cookie, erro
 		delete(s.sessions, oldest)
 	}
 	s.sessions[sha256.Sum256([]byte(token))] = session{user: user, expiry: now.Add(duration)}
+	s.persistSessionsLocked()
 	return &http.Cookie{Name: cookieName, Value: token, Path: "/", Secure: true, HttpOnly: true,
 		SameSite: http.SameSiteLaxMode, MaxAge: maxAge}, nil
 }
@@ -109,13 +110,18 @@ func (s *authServer) revokeUser(user string, keep *http.Request) {
 			delete(s.sessions, key)
 		}
 	}
+	s.persistSessionsLocked()
 }
 
 func (s *authServer) revoke(r *http.Request) {
 	if cookie, err := r.Cookie(cookieName); err == nil {
 		s.mu.Lock()
-		delete(s.sessions, sha256.Sum256([]byte(cookie.Value)))
-		s.mu.Unlock()
+		defer s.mu.Unlock()
+		key := sha256.Sum256([]byte(cookie.Value))
+		if _, found := s.sessions[key]; found {
+			delete(s.sessions, key)
+			s.persistSessionsLocked()
+		}
 	}
 }
 

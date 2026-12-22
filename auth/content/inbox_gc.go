@@ -2,6 +2,23 @@ package content
 
 import "os"
 
+func (s *Store) publishedInboxLocked(ids []string) (map[string]bool, error) {
+	directory, err := s.openDocumentRoot()
+	if err != nil {
+		return nil, err
+	}
+	defer directory.Close()
+	published := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		record, err := s.searchRecordInRootLocked(directory, id, false, false)
+		if err != nil {
+			return nil, err
+		}
+		published[id] = record.status == "published"
+	}
+	return published, nil
+}
+
 // Retain recoverable trash and release only entries whose document was
 // permanently removed. This runs after the caller's CAS check. The returned copy
 // is persisted together with the requested stage change, never as a separate

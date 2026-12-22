@@ -50,7 +50,12 @@ func (s *Store) listInbox(options inboxOptions) (inboxData, error) {
 		summary.Body = ""
 		summary.Tags = append([]string{}, summary.Tags...)
 		summary.Related = append([]string{}, summary.Related...)
+		// Publishing already is the outcome of sorting. Only an explicit choice
+		// puts a published document back into the inbox.
 		stage := "pending"
+		if record.status == "published" {
+			stage = "published"
+		}
 		if saved, ok := state.Entries[id]; ok {
 			stage = saved.Stage
 		}

@@ -229,3 +229,48 @@ func TestInboxValidationAndUnsafeState(t *testing.T) {
 		t.Fatal("unsafe write")
 	}
 }
+
+func TestInboxCountsPublishedDocumentsOnlyWhenChosen(t *testing.T) {
+	s := testStore(t)
+	h := inboxTestHandler(s)
+	draft := mustCreate(t, s, input("draft"))
+	d := mustCreate(t, s, input("published"))
+	d, err := s.Action(d.ID, "publish", d.Version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stage := func() string {
+		t.Helper()
+		for _, item := range inboxResult(t, h, "?view=all").Documents {
+			if item.ID == d.ID {
+				return item.Stage
+			}
+		}
+		t.Fatal("published document left the inbox")
+		return ""
+	}
+	pending := inboxResult(t, h, "")
+	if pending.Total != 1 || pending.Documents[0].ID != draft.ID || pending.Counts.Pending != 1 || pending.Counts.All != 2 || pending.Counts.Unassigned != 2 || pending.Counts.Unverified != 0 {
+		t.Fatalf("%+v", pending.Counts)
+	}
+	if stage() != "published" {
+		t.Fatal(stage())
+	}
+	for version, choice := range []string{"pending", "organized", "pending"} {
+		if w := apiCall(h, "PUT", "/api/inbox/batch", inboxBatch(int64(version), choice, d.ID)); w.Code != 200 || stage() != choice {
+			t.Fatal(choice, w.Code, w.Body.String(), stage())
+		}
+	}
+	if got := inboxResult(t, h, ""); got.Counts.Pending != 2 {
+		t.Fatal("an explicit choice must count", got.Counts)
+	}
+	if w := apiCall(h, "PUT", "/api/inbox/batch", inboxBatch(3, "published", d.ID)); w.Code != 400 {
+		t.Fatal("the derived stage cannot be stored", w.Code)
+	}
+	if _, err := s.Action(draft.ID, "publish", draft.Version); err != nil {
+		t.Fatal(err)
+	}
+	if got := inboxResult(t, h, ""); got.Counts.Pending != 1 {
+		t.Fatal("publishing must clear an unsorted draft", got.Counts)
+	}
+}

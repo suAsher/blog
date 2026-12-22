@@ -31,10 +31,12 @@ export function renderInboxDocuments(
       );
       const main = element("div", "inbox-item-main");
       const meta = element("div", "inbox-item-meta");
-      const stage = element("span", "inbox-stage", inboxStages[doc.stage]);
-      stage.dataset.stage = doc.stage;
+      if (doc.stage !== "published") {
+        const stage = element("span", "inbox-stage", inboxStages[doc.stage]);
+        stage.dataset.stage = doc.stage;
+        meta.append(stage);
+      }
       meta.append(
-        stage,
         element("span", "", doc.status === "published" ? "已发布" : "草稿"),
       );
       if (doc.hasUnpublishedChanges)

@@ -17,6 +17,7 @@ type authServer struct {
 	mu          sync.Mutex
 	users       *userStore
 	sessions    map[[32]byte]session
+	sessionPath string // empty keeps sessions in memory only
 	attempts    map[string]attempt
 	hashSlots   chan struct{}
 	now         func() time.Time

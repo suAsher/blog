@@ -120,12 +120,13 @@ Markdown 使用 Goldmark/GFM 渲染，不启用不安全原始 HTML，也不由�
 
 ## 会话与权限
 
-- 32 字节随机会话令牌只在 Cookie 和服务端内存间使用；服务端只保存其 SHA-256，最多 256 个会话。
+- 32 字节随机会话令牌只存在于浏览器 Cookie；服务端在内存和 `数据目录/accounts/sessions.json`（`0600`）中只保存其 SHA-256、账号 ID 和到期时间，最多 256 个会话。
 - `__Host-asher_session` 使用 Secure、HttpOnly、SameSite=Lax、Path=/，不设置 Domain；令牌不写 localStorage、URL 或日志。
 - 普通 Cookie 随浏览器会话结束，服务端最长 12 小时；保持登录最长 7 天。浏览器会话恢复功能可能恢复会话 Cookie，但服务端期限仍生效。
 - 退出撤销令牌、清除 Cookie，并发送 `Clear-Site-Data: "cache"`；保留收藏、阅读进度和主题的 localStorage。
 - 文档与 API 响应不缓存。页面匿名访问跳转 `/login/`，API 匿名访问返回 401 JSON；不发送 `WWW-Authenticate`。
-- 服务重启、重建或升级后内存会话失效，需重新登录。正式文档与图片在独立持久卷内保留，不随会话失效。
+- 服务重启、重建或升级后，未到期的登录继续有效。文件缺失或损坏时只需重新登录，不影响启动。无法写入时会删除旧文件，避免已撤销的登录在重启后恢复。
+- 要让所有人重新登录，停止 `auth`，删除 `accounts/sessions.json` 后再启动。恢复旧备份前也应删除它，否则备份之后退出、且尚未到期的登录会重新有效。
 
 登录/退出 POST 和内容写操作必须来自配置的精确 HTTPS Origin；登录只接收限长 JSON。账号或密码错误使用相同提示，同一来源 5 次错误尝试后限制 5 分钟，并限制 4 个并发密码派生。私有代理传递来源 IP，服务不直接暴露公网。
 
@@ -195,7 +196,7 @@ docker compose --env-file runtime.env -f compose.yaml -f compose.http.yaml -f co
 
 正式内容、部署私有配置与源码分开备份。必须另行加密保管 `data/content/`、`gateway/`（包括验证器、证书、程序与配置）及 `secrets/`。一致备份应在短暂停止写入的维护窗口进行，尽量从服务器流向自己的备份介质，避免挤占小磁盘；详细命令见 [备份与恢复](../docs/content-guide.md#备份与恢复)。
 
-恢复后保持内容目录 UID/GID `101:101`、`0700`，验证器 root:101、`0440`，Caddy 数据 UID/GID `1000:1000`、`0700`；先恢复目录与配置，再启动服务。内存会话无需备份，重新登录即可。
+恢复后保持内容目录 UID/GID `101:101`、`0700`，验证器 root:101、`0440`，Caddy 数据 UID/GID `1000:1000`、`0700`；先恢复目录与配置，再启动服务。从备份恢复时，启动前删除 `accounts/sessions.json`，让所有人重新登录。
 
 在项目根目录运行真实公网验收：
 
