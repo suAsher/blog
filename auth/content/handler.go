@@ -140,7 +140,7 @@ func (h *handler) documents(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		result, err := h.store.List(ListOptions{Status: q.Get("status"), Query: q.Get("q"), Tag: q.Get("tag"), Category: q.Get("category"), Limit: limit, Offset: offset})
+		result, err := h.store.List(ListOptions{Status: q.Get("status"), Query: q.Get("q"), Tag: q.Get("tag"), Category: q.Get("category"), Series: q.Get("series"), Limit: limit, Offset: offset})
 		if err != nil {
 			respondError(w, err)
 			return

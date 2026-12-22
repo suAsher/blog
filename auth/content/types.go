@@ -86,8 +86,8 @@ type ListData struct {
 	Quota      Quota     `json:"quota"`
 }
 type ListOptions struct {
-	Status, Query, Tag, Category string
-	Limit, Offset                int
+	Status, Query, Tag, Category, Series string
+	Limit, Offset                        int
 }
 type record struct {
 	ImportReceipt         *importReceipt     `json:"importReceipt,omitempty"`

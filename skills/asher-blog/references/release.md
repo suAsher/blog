@@ -69,10 +69,12 @@ go version -m "$OUT/auth-service"
   existing="$(git ls-remote origin "refs/tags/$tag")"
   test -z "$existing"
   git tag -a "$tag" "$TESTED_SHA" -m "asher $version"
-  git push --atomic origin "$TESTED_SHA:refs/heads/main" "refs/tags/$tag:refs/tags/$tag"
+  git push --atomic origin "${TESTED_SHA}:refs/heads/main" "refs/tags/${tag}:refs/tags/${tag}"
   git ls-remote origin refs/heads/main "refs/tags/$tag" "refs/tags/$tag^{}"
 )
 ```
+
+变量名保留花括号。zsh 会把 `$TESTED_SHA:refs` 中的 `:r` 当作修饰符，推送因此失败。
 
 回读主分支和标签指向的提交并与 `TESTED_SHA` 逐项比较，标签对象与本机同名标签对象核对。若推送失败或结果未知，先读远端确认实际状态，保留本地标签。仅在确认目标仍正确时重试同一推送。遇到分叉、已有不同标签或不支持原子更新时，不强推、不覆盖标签。参考 [Git 原子推送](https://git-scm.com/docs/git-push)。
 

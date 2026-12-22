@@ -257,3 +257,13 @@ html[data-theme="light"] .callout-warning .callout-heading {
     animation: none !important;
   }
 }
+.math-display {
+  display: block;
+  overflow-x: auto;
+  padding-block: 0.4em;
+  text-align: center;
+}
+.math:not([data-math="ready"]) {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}

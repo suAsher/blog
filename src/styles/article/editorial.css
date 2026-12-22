@@ -287,3 +287,23 @@
     text-overflow: ellipsis;
   }
 }
+.series-links .button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.series-links small {
+  color: var(--muted);
+  font-size: 11px;
+}
+@media (min-width: 720px) {
+  .series-links {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  /* The collapsible contents list right above the text serves the same purpose. */
+  .article-page .article-overview {
+    display: none;
+  }
+}

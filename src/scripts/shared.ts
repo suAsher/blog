@@ -39,9 +39,10 @@ export function loadDemoIndex(): Promise<SearchArticle[]> {
   }).catch(error => { demoPromise = undefined; throw error; });
   return demoPromise;
 }
-export async function queryPublished(query = '', tag = '', category = '', offset = 0, limit = 24, signal?: AbortSignal): Promise<DocumentList> {
+export async function queryPublished(query = '', tag = '', category = '', offset = 0, limit = 24, signal?: AbortSignal, series = ''): Promise<DocumentList> {
   if (!examplesRequested()) {
     const params = new URLSearchParams({ status: 'published', q: query, tag, category, offset: String(offset), limit: String(limit) });
+    if (series) params.set('series', series);
     try { return await requestJSON<DocumentList>(`/api/documents?${params}`, { signal }); }
     catch (error) {
       if (!includeExamples || !(error instanceof ApiError) || error.status !== 404 || !['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) throw error;
@@ -134,17 +135,22 @@ export function syncBookmarkButtons() {
 }
 export function makeCard(article: SearchArticle, resume = false, library = true) {
   const card = element('article', library ? 'article-card library-card' : 'article-card');
-  const cover = element('a', 'card-cover');
-  cover.href = articleUrl(article.id, resume);
-  cover.tabIndex = -1;
-  cover.setAttribute('aria-hidden', 'true');
-  const image = element('img');
-  image.src = article.cover || '/images/orbit.svg'; image.alt = ''; image.width = 600; image.height = 340;
-  image.loading = 'lazy'; cover.append(image);
+  // A shared placeholder says nothing about an article and pushes the next one
+  // off the screen, so only a chosen cover takes up space.
+  if (article.cover) {
+    const cover = element('a', 'card-cover');
+    cover.href = articleUrl(article.id, resume);
+    cover.tabIndex = -1;
+    cover.setAttribute('aria-hidden', 'true');
+    const image = element('img');
+    image.src = article.cover; image.alt = ''; image.width = 600; image.height = 340;
+    image.loading = 'lazy'; cover.append(image);
+    card.append(cover);
+  }
   const content = element('div', 'card-content');
   card.dataset.articleCard = article.id;
   const meta = element('div', 'card-meta');
-  meta.append(element('span', 'demo-mark', article.demo ? '示例文章' : '文章'), element('span', '', `${article.readingMinutes} 分钟阅读`));
+  meta.append(element('span', 'demo-mark', article.demo ? '示例文章' : article.category || '文章'), element('span', '', `${article.readingMinutes} 分钟阅读`));
   const heading = element('h3');
   const link = element('a', '', article.title); link.href = articleUrl(article.id, resume); heading.append(link);
   const bottom = element('div', 'card-bottom');
@@ -158,7 +164,7 @@ export function makeCard(article: SearchArticle, resume = false, library = true)
     content.append(element('div', 'library-badge', entry.read ? '✓ 已读' : `已读至 ${Math.round(entry.progress)}%`));
     const meter = element('div', 'resume-meter'); const fill = element('span'); fill.style.width = `${entry.progress}%`; meter.append(fill); content.append(meter);
   }
-  content.append(bottom); card.append(cover, content); return card;
+  content.append(bottom); card.append(content); return card;
 }
 window.addEventListener('storage', () => { current = readState(); document.dispatchEvent(new CustomEvent('reading:change')); });
 window.addEventListener('pageshow', event => {

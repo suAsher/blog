@@ -2,6 +2,7 @@ package content
 
 import (
 	"os"
+	"regexp"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -64,6 +65,26 @@ func snippet(source, indexed string, tokens []string) string {
 		value += "…"
 	}
 	return value
+}
+
+var tableRule = regexp.MustCompile(`\|?(?:\s*:?-{3,}:?\s*\|)+(?:\s*:?-{3,}:?)?`)
+var snippetMark = regexp.MustCompile("\\*\\*|`+|(^|\\s)#{1,6}\\s|\\s*\\|\\s*")
+
+// Search results are read as text. Drop table rules and emphasis unless the
+// reader is looking for exactly those characters.
+func plainSnippet(value string, tokens []string) string {
+	for _, token := range tokens {
+		if strings.ContainsAny(token, "|`*#-") {
+			return value
+		}
+	}
+	value = snippetMark.ReplaceAllStringFunc(tableRule.ReplaceAllString(value, " "), func(mark string) string {
+		if strings.ContainsAny(mark, "|#") {
+			return " "
+		}
+		return ""
+	})
+	return strings.Join(strings.Fields(value), " ")
 }
 
 func (s *Store) List(options ListOptions) (ListData, error) {
@@ -149,6 +170,9 @@ func (s *Store) List(options ListOptions) (ListData, error) {
 		if options.Category != "" && normalized(c.Category) != normalized(options.Category) {
 			continue
 		}
+		if options.Series != "" && normalized(c.Series) != normalized(options.Series) {
+			continue
+		}
 		score, found := view.matches(tokens)
 		if !found {
 			continue
@@ -190,7 +214,7 @@ func (s *Store) List(options ListOptions) (ListData, error) {
 			if options.Status == "published" {
 				view = record.published
 			}
-			summary.Body = snippet(view.source, view.body, tokens)
+			summary.Body = plainSnippet(snippet(view.source, view.body, tokens), tokens)
 		}
 		documents = append(documents, summary)
 	}

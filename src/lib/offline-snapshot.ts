@@ -145,7 +145,7 @@ function allowedAttributes(element: Element): Set<string> {
     case "H1": case "H2": case "H3": case "H4": case "H5": case "H6": return new Set(["id"]);
     case "OL": return new Set(["start"]);
     case "TD": case "TH": return new Set(["align"]);
-    case "SPAN": return new Set(["class", "data-wiki-target", "title", "aria-hidden"]);
+    case "SPAN": return new Set(["class", "id", "data-wiki-target", "title", "aria-hidden"]);
     default: return new Set();
   }
 }
@@ -154,6 +154,7 @@ function sanitizeClass(element: Element): void {
   const value = element.getAttribute("class") || "";
   if (element.tagName === "CODE" && /^language-[a-z0-9_+-]{1,40}$/i.test(value)) return;
   if ((element.tagName === "A" || element.tagName === "SPAN") && /^(?:wiki-link)(?: wiki-link--(?:missing|ambiguous|unavailable))?$/.test(value)) return;
+  if (element.tagName === "SPAN" && /^(?:math(?: math-display)?|passage-anchor)$/.test(value)) return;
   element.removeAttribute("class");
 }
 
@@ -169,6 +170,8 @@ function structurallySanitize(fragment: DocumentFragment): void {
     const allowed = allowedAttributes(element);
     for (const attribute of [...element.attributes]) if (!allowed.has(attribute.name)) element.removeAttribute(attribute.name);
     if (element.hasAttribute("class")) sanitizeClass(element);
+    // Only generated in-page targets keep an ID; it cannot shadow the shell's own.
+    if (element.tagName === "SPAN" && !/^(?:passage-[a-f0-9]{20}-\d+(?:-a)*|anchor-[\w.:-]{1,128})$/.test(element.id)) element.removeAttribute("id");
     if (element.tagName === "INPUT") {
       if (element.getAttribute("type") !== "checkbox") { element.replaceWith(document.createTextNode("")); continue; }
       element.setAttribute("disabled", "");

@@ -3,6 +3,7 @@ import { element, syncBookmarkButtons } from './shared';
 import { initReader } from './reader';
 import { initEditorialReader } from './editorial-reader';
 import { initLearningNavigation } from './learning-reader';
+import { initSeriesNavigation } from './series-reader';
 import { initAnnotations } from './annotations';
 import { canEdit, currentUser } from '../lib/session';
 import { projectPublishedSnapshot } from '../lib/offline-snapshot';
@@ -214,11 +215,16 @@ async function openDocument() {
     void editing.then((allowed) => { if (allowed) void initLearningNavigation(data.id); });
     // Highlighting is optional and must not delay the title, prose or controls.
     // Set up text anchors afterwards so highlights never replace an active range.
-    void optionalEnhancement(import('./reader-highlight'),
-      ({ highlightArticle }) => highlightArticle(body))
+    void Promise.all([
+      optionalEnhancement(import('./reader-highlight'),
+        ({ highlightArticle }) => highlightArticle(body)),
+      body.querySelector('.math') && optionalEnhancement(import('./math'),
+        ({ renderMath }) => renderMath(body)),
+    ])
       .then(() => editing)
       .then((allowed) => { if (allowed) void initAnnotations(data.id, data.version); });
     void loadKnowledgeLinks(data.id);
+    void initSeriesNavigation(data);
   } catch (error) {
     passageNavigation.dispose();
     if (loading) loading.hidden = true;

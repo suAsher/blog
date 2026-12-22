@@ -1,0 +1,71 @@
+import { test, expect } from "./fixtures";
+import { ContentHarness, sampleContent, uniqueName } from "./content-helpers";
+
+test.skip(process.env.BLOG_TEST_LOCAL_AUTH !== "1", "Uses exclusively the temporary local service.");
+
+test("a series links its articles in title order and filters the list", async ({ page, context, baseURL }) => {
+  const content = new ContentHarness(context.request, baseURL!);
+  const series = uniqueName("整柜实测");
+  try {
+    const ids: string[] = [];
+    for (const n of ["10", "02", "01"]) {
+      const doc = await content.create({ ...sampleContent("系列"), title: `${series} ${n}`, series });
+      ids.push((await content.action(doc, "publish")).id);
+    }
+    await page.goto(`/articles/${ids[1]}/`);
+    const nav = page.locator("#learning-navigation");
+    await expect(nav).toContainText("第 2 / 3 篇");
+    await expect(nav.locator(".series-links a").first()).toHaveAttribute("href", `/articles/${ids[2]}/`);
+    await expect(nav.locator(".series-links a").last()).toContainText(`${series} 10`);
+    const own = await content.create({ ...sampleContent("手写导航", `正文\n\n---\n\n[上一篇 · 指定顺序](/articles/${ids[0]}/)`), series });
+    await content.action(own, "publish");
+    await page.goto(`/articles/${own.id}/`);
+    await expect(page.locator("#backlinks-status")).not.toContainText("正在");
+    await expect(nav).toBeHidden();
+    await page.goto(`/articles/${ids[1]}/`);
+    await nav.getByRole("link", { name: /查看整个系列/ }).click();
+    await expect(page.locator("#result-count")).toContainText("共 4 篇文章");
+    await page.locator("#clear-series").click();
+    await expect(page).not.toHaveURL(/series=/);
+    await expect(page.locator("#clear-series")).toBeHidden();
+  } finally { await content.cleanup(); }
+});
+
+test("many tags stay collapsed so articles are visible first", async ({ page, context, baseURL }) => {
+  const content = new ContentHarness(context.request, baseURL!);
+  try {
+    const last = uniqueName("标签末位").replaceAll(" ", "");
+    const tags = Array.from({ length: 18 }, (_, i) => `折叠${String(i).padStart(2, "0")}${last}`);
+    await content.action(await content.create({ ...sampleContent("标签"), tags: [...tags.slice(0, 17), "zz" + last] }), "publish");
+    await page.goto("/articles/");
+    const visible = page.locator("#article-tags [data-tag]:visible");
+    await expect(visible).toHaveCount(11);
+    const toggle = page.locator("#tag-toggle");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.click();
+    await expect(toggle).toHaveText("收起标签");
+    const hidden = page.locator(`[data-tag="zz${last}"]`);
+    await hidden.click();
+    await toggle.click();
+    await expect(hidden).toBeVisible();
+    await expect(hidden).toHaveAttribute("aria-pressed", "true");
+  } finally { await content.cleanup(); }
+});
+
+test("formulas are typeset and in-page anchors reach their section", async ({ page, context, baseURL }) => {
+  const content = new ContentHarness(context.request, baseURL!);
+  try {
+    const source = `[跳到结论](#end)\n\n预算 $M = 2 \\times L$，无效 \\(\\notacommand{\\)。\n\n\\[\n\\frac{a_1}{b_2}\n\\]\n\n${"占位段落。\n\n".repeat(60)}<a id="end"></a>\n\n## 结论\n\n完成。`;
+    const doc = await content.action(await content.create(sampleContent("公式", source)), "publish");
+    await page.goto(`/articles/${doc.id}/`);
+    const body = page.locator("#article-body");
+    await expect(body.locator('.math[data-math="ready"] math')).toHaveCount(2);
+    await expect(body.locator(".math-display math mfrac")).toHaveCount(1);
+    await expect(body.locator('.math[data-math="source"]')).toHaveText("\\notacommand{");
+    await body.getByRole("link", { name: "跳到结论" }).click();
+    await expect(page.getByRole("heading", { name: "结论" })).toBeInViewport();
+    await page.goto(`/manage/?id=${doc.id}`);
+    await page.locator('[data-mode="preview"]').click();
+    await expect(page.locator('#document-preview .math[data-math="ready"] math')).toHaveCount(2);
+  } finally { await content.cleanup(); }
+});

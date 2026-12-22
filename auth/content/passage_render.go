@@ -83,6 +83,8 @@ func passageInlineText(node ast.Node, source []byte) string {
 			out.Write(value.Label(source))
 		case *wikiNode:
 			out.WriteString(value.Label)
+		case *mathNode:
+			out.WriteString(value.tex)
 		case *extast.TableCell:
 			out.WriteByte(' ')
 		}
@@ -93,6 +95,8 @@ func passageInlineText(node ast.Node, source []byte) string {
 
 func passageNodeText(node ast.Node, source []byte) (string, string) {
 	switch node.Kind() {
+	case kindMathBlock:
+		return "paragraph", strings.Join(strings.Fields(node.(*mathBlock).tex), " ")
 	case ast.KindParagraph:
 		return "paragraph", passageInlineText(node, source)
 	case ast.KindTextBlock:

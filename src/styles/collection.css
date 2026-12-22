@@ -503,3 +503,14 @@
   -webkit-line-clamp: 3;
   font-size: 12px;
 }
+.tag-filter[hidden] {
+  display: none;
+}
+.tag-toggle {
+  color: var(--accent);
+  border-style: dashed;
+}
+.clear-series {
+  color: var(--accent);
+  font-size: 12px;
+}

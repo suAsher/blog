@@ -38,6 +38,9 @@ func automaticDescription(source string) string {
 		if !entering {
 			return ast.WalkContinue, nil
 		}
+		if node.Kind() == kindMathBlock {
+			return ast.WalkSkipChildren, nil
+		}
 		if heading, ok := node.(*ast.Heading); ok {
 			hidePassageLabels(node)
 			if fallback == "" {
@@ -57,7 +60,7 @@ func automaticDescription(source string) string {
 			return ast.WalkSkipChildren, nil
 		}
 		body = calloutMarker.ReplaceAllString(body, "")
-		if body != "" && !(strings.HasPrefix(body, "$$") && strings.HasSuffix(body, "$$")) {
+		if body != "" {
 			prose = strings.TrimSpace(prose + " " + body)
 		}
 		if utf8.RuneCountInString(prose) >= maxDescriptionRunes {
