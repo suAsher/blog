@@ -110,7 +110,9 @@ PWA 安装、Service Worker 与 Web Crypto 依赖 HTTPS。保持会话 Caddyfile
 
 当前会话 Caddyfile 通过 HTTP-01 申请短期公网 IP 证书，公网 TCP 80 必须能到达验证处理器。只有有效验证 token 会被公开响应；其他 HTTP 请求永久跳转到同一路径的 HTTPS 地址，HTTP 不提供任何页面内容。
 
-**80 端口空闲的服务器**（当前生产环境使用此方式）：将 [直连 80 端口叠加配置](../deploy/compose.http-direct.yaml) 复制为 `gateway/compose.http.yaml`。它只发布网关的 HTTP 端口：
+**已有网站占用 80/443、并使用域名**：改用[与其他网站共用服务器](self-hosting.md#与其他网站共用服务器子域名--登录页)的配置，跳过本节。
+
+**80 端口空闲的服务器**：将 [直连 80 端口叠加配置](../deploy/compose.http-direct.yaml) 复制为 `gateway/compose.http.yaml`。它只发布网关的 HTTP 端口：
 
 ```yaml
 services:

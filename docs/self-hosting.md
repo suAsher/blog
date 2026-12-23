@@ -75,7 +75,7 @@ ssh YOUR_SERVER 'cat /srv/asher-knowledge/secrets/access.json'
 
 会话 Cookie 使用 `Secure`、`HttpOnly`、`SameSite=Lax` 和 `__Host-` 前缀。普通会话在浏览器关闭后结束，服务端最长 12 小时；选择保持登录时最长 7 天。退出会先锁定并清理本机加密离线库和同步协议元数据，再确认服务端令牌撤销；书架 v1 记录和主题保留。认证服务重启或更新后登录仍有效；服务端只保存令牌的 SHA-256，令牌本身不写入 localStorage 或服务器文件。
 
-会话版 Caddy 配置使用 HTTP-01。80 端口空闲时使用 [直连 80 端口叠加配置](../deploy/compose.http-direct.yaml)（当前生产方式，含 Docker DNS 问题说明）；已有 80 端口反向代理时，搭配 [HTTP 端口叠加配置](../deploy/compose.ip-http.yaml)和 [Nginx 验证路径片段](../deploy/nginx-acme-location.example)。先备份现有 Nginx 配置，只在 80 端口站点中增加 `/.well-known/acme-challenge/` 路由，并在 `nginx -t` 成功后平滑重载。`BLOG_CHALLENGE_BIND` 必须填写该 Nginx 容器所在 Docker 网络的私有网桥地址，**不得使用 `0.0.0.0` 或公网地址**。网关 HTTP 端口只处理证书验证，其他路径跳转到 HTTPS。
+会话版 Caddy 配置使用 HTTP-01。80 端口空闲时使用 [直连 80 端口叠加配置](../deploy/compose.http-direct.yaml)（含 Docker DNS 问题说明）；已有 80 端口反向代理时，搭配 [HTTP 端口叠加配置](../deploy/compose.ip-http.yaml)和 [Nginx 验证路径片段](../deploy/nginx-acme-location.example)。先备份现有 Nginx 配置，只在 80 端口站点中增加 `/.well-known/acme-challenge/` 路由，并在 `nginx -t` 成功后平滑重载。`BLOG_CHALLENGE_BIND` 必须填写该 Nginx 容器所在 Docker 网络的私有网桥地址，**不得使用 `0.0.0.0` 或公网地址**。网关 HTTP 端口只处理证书验证，其他路径跳转到 HTTPS。
 
 实际 HTTP-01 网关运行命令：
 
@@ -89,6 +89,16 @@ docker compose --env-file runtime.env -f compose.yaml -f compose.http.yaml -f co
 ```
 
 HTTP-01 续期依赖公网 TCP 80 可达与 Caddy 持续可用；代理方案还依赖现有 Nginx 的验证路由与 Docker 私有网桥地址。宿主机自动升级 Docker 会重启守护进程，升级后应确认网关容器在运行、证书仍在续期。旧网站升级或网络重建时需保留并复查该路由；不要把整个旧网站改成博客的 HTTP 跳转。公网不开放 `8080` 或 `18080`。独立网关配置与域名宿主机 Caddy 方案不可同时争用 443。
+
+### 与其他网站共用服务器：子域名 + 登录页
+
+服务器上已有 Nginx 占用 80/443 时，让它负责域名和证书，博客网关只在本机监听：
+
+1. 将 [compose.proxied.yaml](../deploy/compose.proxied.yaml) 复制为 `gateway/compose.yaml`，[会话配置](../deploy/compose.session.yaml)复制为 `gateway/compose.session.yaml`，[Caddyfile.proxied.example](../deploy/Caddyfile.proxied.example) 复制为 `gateway/config/Caddyfile`。不使用 `compose.http.yaml`。
+2. `gateway/runtime.env` 设置 `BLOG_DOMAIN`、`BLOG_GATEWAY_IMAGE` 和 `BLOG_RUNTIME_IMAGE`，验证器中的 `origin` 为 `https://你的子域名`。
+3. 为子域名申请证书后，按 [nginx-domain-site.example](../deploy/nginx-domain-site.example) 在现有 Nginx 中新增一个站点，`nginx -t` 通过后平滑重载。
+
+外层 Nginx 必须用 `$remote_addr` 覆盖 `X-Forwarded-For`，登录限流依赖它区分访客。命令中只加载 `compose.yaml` 和 `compose.session.yaml` 两份文件。
 
 ### 兼容方案：域名 + HTTPS + Basic Auth
 
