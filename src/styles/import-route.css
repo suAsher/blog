@@ -3,13 +3,13 @@
   padding: var(--space-5);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, var(--blue-bg), var(--accent-bg));
+  background: var(--surface);
 }
 .import-route > span {
   color: var(--blue);
   font-family: var(--mono);
   font-size: var(--text-xs);
-  letter-spacing: .12em;
+  letter-spacing: normal;
 }
 .import-route h3 { margin: 12px 0; }
 .import-route p { color: var(--muted); line-height: 1.8; }

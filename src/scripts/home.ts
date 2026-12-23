@@ -6,9 +6,9 @@ function featuredCard(article: SearchArticle) {
   const card = element('article', 'featured-card');
   const cover = element('a', 'featured-image'); cover.href = articleUrl(article.id); cover.tabIndex = -1; cover.setAttribute('aria-hidden', 'true');
   const image = element('img'); image.src = article.cover || '/images/orbit.svg'; image.alt = ''; image.width = 600; image.height = 500;
-  cover.append(image, element('span', 'image-corner mono', 'FIELD NOTES / 001'));
+  cover.append(image);
   const content = element('div', 'featured-copy');
-  content.append(element('div', 'featured-label', article.demo ? '✧ 示例阅读 · 演示内容' : '✧ 最近发布'));
+  content.append(element('div', 'featured-label', article.demo ? '示例阅读 · 演示内容' : '最近发布'));
   const title = element('h3'); const link = element('a', '', article.title); link.href = articleUrl(article.id); title.append(link); content.append(title, element('p', '', article.description));
   const tags = element('div', 'tag-row');
   article.tags.slice(0, 2).forEach(tag => { const a = element('a', '', `#${tag}`); a.href = `/articles/?tag=${encodeURIComponent(tag)}${usingExamples() ? '&examples=1' : ''}`; tags.append(a); });
@@ -18,7 +18,7 @@ function featuredCard(article: SearchArticle) {
 }
 function invitation(error = false) {
   const box = element('div', 'home-invitation');
-  box.append(element('span', 'eyebrow', error ? 'LET’S TRY AGAIN' : 'YOUR FIRST CONNECTION'), element('span', 'invitation-star', '✧'), element('h3', '', error ? '花园暂时没有打开' : '从第一篇文档，开始生长。'), element('p', '', error ? '暂时无法读取文档，请检查连接后重试。' : '写下一个想法，或把已有的 Markdown 与配图带进来。发布后，它会出现在这里。'));
+  box.append(element('h3', '', error ? '花园暂时没有打开' : '从第一篇文档，开始生长。'), element('p', '', error ? '暂时无法读取文档，请检查连接后重试。' : '写下一个想法，或把已有的 Markdown 与配图带进来。发布后，它会出现在这里。'));
   const actions = element('div', 'invitation-actions');
   if (error) { const retry = element('button', 'button button-primary', '重新读取'); retry.addEventListener('click', () => void renderHome()); actions.append(retry); }
   else { const write = element('a', 'button button-primary', '开始写作 →'); write.href = '/manage/'; const upload = element('a', 'quiet-link', '导入文档 ↗'); upload.href = '/manage/?import=1'; actions.append(write, upload); }

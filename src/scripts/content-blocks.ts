@@ -4,13 +4,16 @@ import { scheduleExplorers } from './explorers/loader';
 import { enhanceRecallCards } from './recall';
 
 const NS = 'http://www.w3.org/2000/svg';
-const darkColors = ['#8ce3c4', '#a9a0ef', '#e6b985', '#7ac8dd', '#e498ba', '#b1cc77'];
-const lightColors = ['#23765c', '#6e55a6', '#99612c', '#257a94', '#9d4879', '#58752f'];
-const palette = () => document.documentElement.dataset.theme === 'light' ? lightColors : darkColors;
+const darkColors = ['#8ab4f8', '#e3b77f', '#81c995', '#c3a6f0', '#f28b82', '#7fc0de'];
+const lightColors = ['#0b57d0', '#a85b12', '#1e7b3c', '#6940a5', '#b3261e', '#0b6e99'];
+const palette = () => isLight() ? lightColors : darkColors;
+const isLight = () => document.documentElement.dataset.theme === 'light';
+const lightDiagram = { primaryColor: '#f1f1ef', primaryTextColor: '#2f2e2b', primaryBorderColor: '#a5a39d', lineColor: '#696863', secondaryColor: '#f7f7f5', tertiaryColor: '#ffffff' };
+const darkDiagram = { primaryColor: '#2c2c2c', primaryTextColor: '#e9e9e7', primaryBorderColor: '#6f6e6a', lineColor: '#a09e98', secondaryColor: '#262626', tertiaryColor: '#202020' };
 let themeObserver: MutationObserver | undefined;
 function watchTheme() {
   if (themeObserver) return;
-  themeObserver = new MutationObserver(() => document.querySelectorAll('.chart-widget').forEach(chart => chart.dispatchEvent(new Event('content-theme'))));
+  themeObserver = new MutationObserver(() => document.querySelectorAll('.chart-widget, .diagram-widget').forEach(widget => widget.dispatchEvent(new Event('content-theme'))));
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 }
 class DiagramLoaderError extends Error {}
@@ -80,7 +83,7 @@ function widget(pre: HTMLElement, title: string, kind: string) {
   const figure = node('figure', `content-widget ${kind}-widget`);
   const header = node('div', 'widget-header');
   const caption = node('figcaption', '', title);
-  const badge = node('span', 'widget-badge', 'INTERACTIVE');
+  const badge = node('span', 'widget-badge', '可交互');
   const tools = node('div', 'widget-tools');
   const source = node('details', 'widget-source');
   source.append(node('summary', '', '查看原始定义'));
@@ -116,6 +119,7 @@ function diagram(pre: HTMLElement, source: string) {
   tools.querySelectorAll('button')[0]?.setAttribute('aria-label', '缩小流程图');
   tools.querySelectorAll('button')[1]?.setAttribute('aria-label', '放大流程图');
   let rendering = false;
+  let drawnLight = isLight();
   const render = () => {
     if (rendering) return; rendering = true;
     figure.querySelectorAll(':scope > .widget-error').forEach(error => error.remove());
@@ -125,10 +129,11 @@ function diagram(pre: HTMLElement, source: string) {
     try {
       const mermaid = (await loadDiagramModule()).default;
       if (!figure.isConnected) return;
+      drawnLight = isLight();
       mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', maxTextSize: 20_000, maxEdges: 250, suppressErrorRendering: true,
         htmlLabels: false, theme: 'base', fontFamily: 'system-ui, sans-serif',
         flowchart: { htmlLabels: false, useMaxWidth: true, curve: 'basis' },
-        themeVariables: { primaryColor: '#182c2b', primaryTextColor: '#dfeee9', primaryBorderColor: '#609b8a', lineColor: '#7bb9a4', secondaryColor: '#242b43', tertiaryColor: '#17222a' } });
+        themeVariables: drawnLight ? lightDiagram : darkDiagram });
       const rendered = await mermaid.render(`asher-diagram-${++diagramNumber}`, definition);
       if (!figure.isConnected) return;
       const svg = safeDiagramSVG(rendered.svg); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', '文档中的交互流程图');
@@ -141,7 +146,9 @@ function diagram(pre: HTMLElement, source: string) {
       const problem = failed(figure, original, new Error(message));
       if (moduleFailure) refreshControl(problem);
     }
-  }).finally(() => { rendering = false; }); };
+  }).finally(() => { rendering = false; if (figure.dataset.ready && drawnLight !== isLight()) render(); }); };
+  // Colours are drawn into the diagram, so a visible one is redrawn with the new appearance.
+  watchTheme(); figure.addEventListener('content-theme', () => { if (figure.dataset.ready) render(); });
   scheduleDiagram(figure, render);
 }
 function dataTable(spec: ChartSpec) {

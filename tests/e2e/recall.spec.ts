@@ -1,4 +1,4 @@
-import { test as authenticatedTest, expect } from "./fixtures";
+import { test as authenticatedTest, expect, setTheme } from "./fixtures";
 import { ContentHarness, sampleContent, unwrap } from "./content-helpers";
 import type { Annotation } from "../../src/lib/annotations";
 import type { DocumentDetail } from "../../src/lib/documents";
@@ -45,7 +45,7 @@ test("an annotation becomes a draft question card with a citation and existing r
   await page.getByRole("button", { name: "加入回顾", exact: true }).click();
   await expect.poll(async () => (await unwrap<ReadingSnapshot>(await context.request.get("/api/reading-state"))).entries[card.id]?.review?.step).toBe(0);
   for (const theme of ["dark", "light"] as const) {
-    await page.locator("html").evaluate((root, value) => { root.dataset.theme = value; }, theme);
+    await setTheme(page, theme);
     expect((await new AxeBuilder({ page }).include(".recall-widget").analyze()).violations).toEqual([]);
   }
 });

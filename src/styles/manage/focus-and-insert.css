@@ -9,7 +9,7 @@
   gap: 8px;
 }
 .source-toolbar #open-insert-menu kbd {
-  font: 9px var(--mono);
+  font: 12px var(--mono);
   color: var(--faint);
 }
 .insert-menu {
@@ -22,7 +22,7 @@
   background: var(--surface-raised);
   border: 1px solid var(--line);
   border-radius: 11px;
-  box-shadow: 0 18px 50px #0004;
+  box-shadow: var(--shadow-raised);
   z-index: 25;
 }
 .source-toolbar .insert-menu button {
@@ -37,11 +37,11 @@
   border-radius: 6px;
 }
 .insert-menu small {
-  font: 9px var(--mono);
+  font: 12px var(--mono);
   color: var(--faint);
 }
 .insert-menu p {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.8;
   padding: 10px;
   color: var(--muted);
@@ -71,7 +71,7 @@
   top: 0;
   background: var(--surface);
   z-index: 30;
-  border-radius: 14px 14px 0 0;
+  border-radius: var(--radius-lg) 14px 0 0;
 }
 .writing-focus .source-pane textarea {
   min-height: 65dvh;
@@ -86,7 +86,7 @@
   }
   .source-toolbar #open-insert-menu {
     padding-inline: 7px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .source-toolbar #open-insert-menu kbd {
     display: none;

@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, setTheme } from "./fixtures";
 import { ContentHarness, sampleContent, unwrap } from "./content-helpers";
 import type { PassageResults } from "../../src/lib/passage-search";
 import AxeBuilder from "@axe-core/playwright";
@@ -87,9 +87,7 @@ test.describe("passage search interface", () => {
     await page.goBack();
     await expect(page.locator("#passage-page-label")).toHaveText("第 1 页");
     for (const theme of ["dark", "light"]) {
-      await page.locator("html").evaluate((root, theme) => {
-        root.dataset.theme = theme;
-      }, theme);
+      await setTheme(page, theme);
       const audit = await new AxeBuilder({ page })
         .include(".passage-page")
         .analyze();

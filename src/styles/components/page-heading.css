@@ -1,0 +1,25 @@
+/* One heading scale for every page: a plain title, a short line, then the work. */
+:is(
+  .page-heading, .passage-heading, .inbox-hero, .account-hero, .ask-hero,
+  .ws-heading, .lab-heading, .graph-heading, .learn-hero, .writing-heading,
+  .hero
+) h1,
+.about-page > h1,
+.not-found h1 {
+  margin: 0 0 8px;
+  font-size: var(--text-display);
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+:is(
+  .page-heading, .passage-heading, .inbox-hero, .account-hero, .ask-hero,
+  .ws-heading, .lab-heading, .graph-heading, .learn-hero, .hero
+) p {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+:is(.passage-heading, .inbox-hero, .account-hero, .ask-hero, .ws-heading, .lab-heading, .graph-heading, .learn-hero) p br {
+  display: none;
+}

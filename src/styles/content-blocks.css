@@ -1,8 +1,8 @@
 .content-widget {
   margin: 32px 0;
   border: 1px solid var(--line);
-  border-radius: 15px;
-  background: var(--surface, #10191f);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
   overflow: hidden;
   font-size: 13px;
   line-height: 1.65;
@@ -17,8 +17,8 @@
   border-bottom: 1px solid var(--line);
 }
 .widget-badge {
-  font: 8px var(--mono);
-  letter-spacing: 1.3px;
+  font: 12px var(--mono);
+  letter-spacing: normal;
   color: var(--accent);
 }
 .widget-header figcaption {
@@ -33,7 +33,7 @@
   gap: 5px;
 }
 .widget-button {
-  font: 11px inherit;
+  font: 12px inherit;
   color: var(--muted);
   background: transparent;
   border: 1px solid var(--line);
@@ -65,7 +65,7 @@
 .chart-data > summary {
   padding: 12px 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .content-widget .widget-source pre {
@@ -82,13 +82,13 @@
   margin: 0 !important;
 }
 .widget-error {
-  color: #dba58f;
+  color: var(--warm);
 }
 .diagram-viewport {
   overflow: auto;
   max-height: 650px;
   padding: 25px 20px;
-  background: radial-gradient(ellipse at 45% 50%, #92e8c608, transparent 70%);
+  background: var(--surface);
 }
 .diagram-stage {
   min-width: 100%;
@@ -108,11 +108,11 @@
 .diagram-stage svg .node rect,
 .diagram-stage svg .node polygon,
 .diagram-stage svg .node circle {
-  fill: var(--surface-raised, #17252b) !important;
+  fill: var(--surface-raised) !important;
   stroke: var(--accent) !important;
 }
 .diagram-stage svg .edgeLabel rect {
-  fill: var(--surface, #10191f) !important;
+  fill: var(--surface) !important;
 }
 .chart-legend {
   display: flex;
@@ -150,7 +150,7 @@
 }
 .chart-axis {
   font:
-    10px system-ui,
+    12px system-ui,
     sans-serif;
   fill: var(--muted);
 }
@@ -165,7 +165,7 @@
   stroke-width: 2px;
 }
 .chart-reading {
-  font: 11px var(--mono);
+  font: 12px var(--mono);
   color: var(--muted);
   margin: 0 !important;
   padding: 0 24px 16px;
@@ -197,27 +197,18 @@
   color: var(--accent);
 }
 .callout-tip {
-  border-left-color: #aaa2ec !important;
-  background: #aaa2ec0b !important;
+  border-left-color: var(--violet) !important;
+  background: var(--violet)0b !important;
 }
 .callout-tip .callout-heading {
-  color: #aaa2ec;
+  color: var(--violet);
 }
 .callout-warning {
-  border-left-color: #d6b284 !important;
-  background: #d6b2840b !important;
+  border-left-color: var(--warm) !important;
+  background: var(--warm)0b !important;
 }
 .callout-warning .callout-heading {
-  color: #d6b284;
-}
-html[data-theme="light"] .callout-heading {
-  color: #24664f;
-}
-html[data-theme="light"] .callout-tip .callout-heading {
-  color: #614b96;
-}
-html[data-theme="light"] .callout-warning .callout-heading {
-  color: #7c501e;
+  color: var(--warm);
 }
 @media (max-width: 600px) {
   .widget-header {
@@ -245,7 +236,7 @@ html[data-theme="light"] .callout-warning .callout-heading {
   }
   .chart-reading {
     padding: 0 14px 14px;
-    font-size: 10px;
+    font-size: 12px;
   }
   .content-callout {
     padding: 15px 18px !important;

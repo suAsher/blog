@@ -103,8 +103,8 @@
   padding: 6px 9px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  color: #fff !important;
-  background: #263341;
+  color: var(--text) !important;
+  background: var(--surface-raised);
   font-size: 13px;
 }
 

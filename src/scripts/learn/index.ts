@@ -112,7 +112,7 @@ function renderPaths() {
         element(
           "span",
           "learn-path-number",
-          `${String(index + 1).padStart(2, "0")} / KNOWLEDGE PATH`,
+          `路线 ${index + 1}`,
         ),
         element("strong", "", path.title),
         element(
@@ -168,7 +168,6 @@ function renderDetail() {
   const overview = element("header", "learn-overview");
   const text = element("div");
   text.append(
-    element("span", "eyebrow", "YOUR PERSONAL FIELD GUIDE"),
     element("h2", "", path.title),
     element("p", "", path.description),
   );
@@ -191,7 +190,7 @@ function renderDetail() {
   overview.append(text, actions);
   const practiceSummary = element("div", "learn-practice-summary");
   practiceSummary.append(
-    element("span", "eyebrow", "LEARNING BY DOING"),
+    element("span", "eyebrow", "实践"),
     element("strong", "", practice.total ? `${practice.completed} / ${practice.total} 项实践已完成` : "为下一章留一个实践目标"),
     element("span", "", "读过，与亲手做过，都值得记录。"),
   );
@@ -207,7 +206,7 @@ function renderDetail() {
   const layout = element("div", "learn-curriculum");
   const navigation = element("nav", "learn-chapter-nav");
   navigation.setAttribute("aria-label", "章节目录");
-  navigation.append(element("span", "eyebrow", "CONTENTS / 章节目录"));
+  navigation.append(element("span", "eyebrow", "章节目录"));
   const chapters = element("div", "learn-chapters");
   path.chapters.forEach((chapter, index) => {
     const number = String(index + 1).padStart(2, "0");

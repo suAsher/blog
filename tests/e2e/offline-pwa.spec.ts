@@ -21,7 +21,7 @@ test.describe("encrypted private offline PWA", () => {
     });
     await page.goto("/");
     await expect(page.locator("[data-open-search]")).toBeVisible();
-    await expect(page.locator("[data-theme-toggle]")).toBeVisible();
+    await expect(page.locator("[data-theme-menu]")).toBeVisible();
     await expect(page.locator("#device-tools .device-warning")).toContainText("无法使用离线资料");
   });
 

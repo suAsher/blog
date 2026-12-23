@@ -13,7 +13,7 @@ export function practicePanel(
 ) {
   const key = `${path.id}:${chapter.id}`;
   const panel = element("div", "learn-practice-panel");
-  panel.append(element("span", "eyebrow", "BUILD YOUR UNDERSTANDING / 实践任务"));
+  panel.append(element("span", "eyebrow", "实践任务"));
   panel.append(element("p", "learn-practice-description", chapter.exercise));
   const status = element("p", "learn-practice-status");
   status.textContent = feedback.get(key)?.message || "";

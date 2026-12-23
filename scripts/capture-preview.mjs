@@ -186,16 +186,6 @@ try {
         if (label === 'graph') await page.locator('#graph-stage[data-layout-ready="true"]').waitFor();
         if (label === 'backlinks') await page.getByRole('region', { name: '反向链接' }).getByRole('link').first().waitFor();
         if (label === 'today') await page.locator('#today-lists .today-document-link').first().waitFor();
-        if (label === 'today' && motion === 'no-preference') {
-          await page.locator('[data-hero-scene][data-scene-state="active"]').waitFor();
-          await page.waitForTimeout(2_000);
-          const gradient = await page.locator('.hero-copy h1 .gradient-text').evaluate(element => {
-            const style = getComputedStyle(element);
-            const rect = element.getBoundingClientRect();
-            return { opacity: Number(style.opacity), width: rect.width, height: rect.height, backgroundImage: style.backgroundImage };
-          });
-          if (gradient.opacity < 0.99 || gradient.width <= 0 || gradient.height <= 0 || gradient.backgroundImage === 'none') throw new Error('Animated heading did not settle before capture.');
-        }
         await page.screenshot({ path: join(output, `${label}-${name}-${theme}.png`), fullPage: fullPage && !label.endsWith('article') });
         captures++;
       }

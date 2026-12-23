@@ -3,16 +3,15 @@ dialog {
   width: min(640px, calc(100% - 32px));
   padding: 27px;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 25px 120px #0007;
+  box-shadow: var(--shadow-raised);
   max-height: 85dvh;
   margin: 12dvh auto auto;
 }
 dialog::backdrop {
-  background: #030a10b8;
-  backdrop-filter: blur(7px);
+  background: var(--scrim);
 }
 .dialog-top {
   display: flex;
@@ -45,7 +44,7 @@ dialog::backdrop {
   min-width: 0;
 }
 .search-input-wrap kbd {
-  font-size: 9px;
+  font-size: 12px;
   color: var(--faint);
 }
 #quick-results {
@@ -78,7 +77,7 @@ dialog::backdrop {
   overflow-wrap: anywhere;
 }
 .search-result small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--accent);
 }
 .dialog-footer {
@@ -86,7 +85,7 @@ dialog::backdrop {
   padding-top: 16px;
   display: flex;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--faint);
 }
 #toast {

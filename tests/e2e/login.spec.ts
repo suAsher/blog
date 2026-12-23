@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { establishSession, submitRealLogin } from './fixtures';
+import { establishSession, submitRealLogin, chooseTheme } from './fixtures';
 
 const article = '/articles/build-a-learning-system/';
 const title = '把碎片知识，连成自己的系统';
@@ -18,7 +18,7 @@ test.describe('deployed cookie login', () => {
     }
     await page.goto(article);
     await expect(page).toHaveURL(/\/login\/\?next=/);
-    await expect(page.getByRole('heading', { name: '欢迎回来。', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '欢迎回来', exact: true })).toBeVisible();
   });
 
   test('the real login form returns to the requested article with a secure browser-session cookie', async ({ page, context, baseURL }) => {
@@ -38,9 +38,9 @@ test.describe('deployed cookie login', () => {
     await page.goto('/login/?next=/library/');
     await page.getByLabel('账号', { exact: true }).fill('asher');
     await page.getByLabel('密码', { exact: true }).fill('deliberately-incorrect-test-password');
-    await page.getByRole('button', { name: '进入知识空间', exact: true }).click();
+    await page.getByRole('button', { name: '登录', exact: true }).click();
     await expect(page.getByRole('alert')).toContainText('账号或密码不正确');
-    await expect(page.getByRole('button', { name: '进入知识空间', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: '登录', exact: true })).toBeEnabled();
     await expect(page).toHaveURL(/\/login\//);
     await submitRealLogin(page, baseURL);
     await expect(page).toHaveURL(baseURL + '/library/');
@@ -54,9 +54,10 @@ test.describe('deployed cookie login', () => {
     await expect(password).toHaveAttribute('type', 'text');
     await page.getByRole('button', { name: '隐藏密码', exact: true }).click();
     await expect(password).toHaveAttribute('type', 'password');
-    await page.getByRole('button', { name: '切换到浅色主题' }).click();
+    await chooseTheme(page, '暗色');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await chooseTheme(page, '亮色');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    await page.getByRole('button', { name: '切换到深色主题' }).click();
     await page.getByLabel('账号', { exact: true }).focus();
     await page.keyboard.press('Tab');
     await expect(password).toBeFocused();
@@ -106,7 +107,7 @@ test.describe('deployed cookie login', () => {
     expect((await session.json()).authenticated).toBe(false);
     await page.goBack();
     await expect(page).toHaveURL(/\/login\//);
-    await expect(page.getByRole('heading', { name: '欢迎回来。', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '欢迎回来', exact: true })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('asher-theme'))).toBe('light');
     expect(await page.evaluate(key => JSON.parse(localStorage.getItem('asher-reading-v1') || '{}')[key]?.bookmarked, localEntryKey)).toBe(true);
   });
@@ -154,7 +155,7 @@ test.describe('deployed cookie login', () => {
     await page.goto('/login/');
     await expect(page.locator('#login-title')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
-    await expect(page.locator('.orbit-one')).toHaveCSS('animation-name', 'none');
+    await expect(page.locator('.submit-spinner')).toHaveCSS('animation-name', 'none');
     expect(errors).toEqual([]);
     expect(external).toEqual([]);
   });

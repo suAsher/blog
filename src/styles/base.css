@@ -70,7 +70,7 @@ select:focus-visible {
   display: none !important;
 }
 ::selection {
-  background: #7cdfba44;
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
   color: var(--text);
 }
 .shell {
@@ -83,27 +83,13 @@ kbd {
   font-family: var(--mono);
 }
 .eyebrow {
-  font-size: 10px;
-  letter-spacing: 2px;
+  font-size: 12px;
+  letter-spacing: normal;
   color: var(--muted);
   display: block;
 }
 .mint {
   color: var(--accent);
-}
-.mint-dot {
-  color: var(--accent);
-  margin-left: 6px;
-}
-.gradient-text {
-  color: var(--accent);
-  background: linear-gradient(105deg, #c3f3dd, #79d9c6 65%, #83b7d1);
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-[data-theme="light"] .gradient-text {
-  background: linear-gradient(105deg, #1a6658, #399c80);
-  background-clip: text;
 }
 .live-dot {
   display: inline-block;
@@ -112,7 +98,6 @@ kbd {
   flex-shrink: 0;
   background: var(--accent);
   border-radius: 50%;
-  box-shadow: 0 0 10px #90e7c344;
 }
 .sr-only {
   position: absolute;

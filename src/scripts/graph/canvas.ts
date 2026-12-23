@@ -271,8 +271,8 @@ export class KnowledgeGraphCanvas {
       context.moveTo(source.x, source.y);
       context.lineTo(target.x, target.y);
       context.strokeStyle = edge.kind === "wiki"
-        ? `rgba(135, 211, 198, ${connected ? 0.46 : 0.08})`
-        : `rgba(181, 159, 232, ${connected ? 0.34 : 0.06})`;
+        ? `rgba(91, 141, 239, ${connected ? 0.46 : 0.08})`
+        : `rgba(140, 138, 132, ${connected ? 0.34 : 0.06})`;
       context.lineWidth = connected ? 1.25 : 0.7;
       context.stroke();
     }

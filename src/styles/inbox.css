@@ -1,5 +1,5 @@
 .inbox-page {
-  padding-block: 68px 72px;
+  padding-block: 40px 72px;
 }
 
 .inbox-hero {
@@ -7,19 +7,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 32px;
-  padding: 0 12px 48px;
-}
-
-.inbox-hero h1 {
-  margin: 18px 0 20px;
-  font-size: clamp(38px, 5vw, 64px);
-  line-height: 1.22;
-  font-weight: 650;
-  letter-spacing: -0.05em;
-}
-
-.inbox-hero h1 span {
-  color: var(--accent);
+  padding: 0 0 28px;
 }
 
 .inbox-hero p {
@@ -27,24 +15,7 @@
   line-height: 1.9;
 }
 
-.inbox-hero-aside {
-  min-width: 220px;
-  padding: 16px 36px 28px;
-  border-left: 1px solid var(--line-strong);
-}
 
-.inbox-desk-mark {
-  display: block;
-  width: 120px;
-  height: 96px;
-  font: 100px/0.8 var(--mono);
-  color: var(--violet);
-  opacity: 0.85;
-}
-
-.inbox-hero-aside .button {
-  margin-top: 12px;
-}
 
 .inbox-tabs {
   display: grid;
@@ -272,7 +243,7 @@
   align-items: center;
   gap: 12px;
   color: var(--faint);
-  font-size: 11px;
+  font-size: 12px;
 }
 .inbox-stage {
   color: var(--muted);
@@ -327,7 +298,7 @@
 }
 .inbox-item-actions time {
   color: var(--faint);
-  font: 11px var(--mono);
+  font: 12px var(--mono);
 }
 .inbox-pagination {
   display: flex;
@@ -440,9 +411,6 @@
     display: block;
     padding: 0 0 30px;
   }
-  .inbox-hero h1 {
-    font-size: 40px;
-  }
   .inbox-hero p {
     font-size: 14px;
   }
@@ -451,9 +419,8 @@
     padding: 0;
     min-width: 0;
   }
-  .inbox-desk-mark,
   .inbox-hero-aside p,
-  .inbox-desktop-break {
+.inbox-desktop-break {
     display: none;
   }
   .inbox-hero-aside .button {

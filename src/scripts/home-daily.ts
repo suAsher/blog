@@ -135,7 +135,7 @@ function renderDashboard(data: Dashboard) {
   }
   panel.replaceChildren(head, stats);
   const review = element("div", "today-review");
-  review.append(element("span", "eyebrow", "REDISCOVER AN IDEA"));
+  review.append(element("span", "eyebrow", "温故"));
   const anniversary = data.review.onThisDay[0];
   const selected = anniversary || data.review.random;
   if (selected) {

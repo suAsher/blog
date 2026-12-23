@@ -1,16 +1,16 @@
 <section class="shell learning-entrance">
   <div class="section-heading">
-    <div><span class="eyebrow">LEARNING</span><h2>学习进度<span class="mint-dot">.</span></h2></div>
+    <div><h2>学习进度</h2></div>
     <a class="quiet-link mint" href="/learn/">全部技术路线 →</a>
   </div>
   <p class="learning-entrance-note">阅读进度按已读文章统计，实践任务需要在章节中单独确认。</p>
-  <div id="home-learning-paths" class="learning-entrance-grid" aria-live="polite"><a class="learning-entrance-card" href="/learn/"><span class="eyebrow">BUILD YOUR OWN MAP</span><h3>新建学习路线</h3><p>创建方向 · 组织章节 · 继续学习 →</p></a></div>
+  <div id="home-learning-paths" class="learning-entrance-grid" aria-live="polite"><a class="learning-entrance-card" href="/learn/"><h3>新建学习路线</h3><p>创建方向 · 组织章节 · 继续学习 →</p></a></div>
 </section>
 <style is:global>
   .learning-entrance { margin-block: 4rem; }
   .learning-entrance-note { color: var(--muted); line-height: 1.9; max-width: 45rem; margin-block: -1rem 2rem; }
   .learning-entrance-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1.2rem; }
-  .learning-entrance-card { display: block; padding: 1.8rem; border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent); transition: transform .2s; }
+  .learning-entrance-card { display: block; padding: 1.8rem; border: 1px solid var(--line); border-radius: var(--radius-lg); transition: transform .2s; }
   .learning-entrance-card:hover { transform: translateY(-3px); }
   .learning-entrance-card h3 { margin-block: 1rem; font-size: 1.3rem; line-height: 1.6; }
   .learning-entrance-card p { color: var(--muted); line-height: 1.8; }

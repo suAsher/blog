@@ -90,8 +90,7 @@ export function appendImportRoute(area: HTMLElement, report: RouteImportReport, 
       open.disabled = select.disabled = false;
     }
   });
-  section.append(node("span", "FROM FILES TO A LEARNING PATH"),
-    node("h3", "让资料有一条阅读顺序"), notice, choose, status);
+  section.append(node("h3", "让资料有一条阅读顺序"), notice, choose, status);
   area.append(section);
   const creationKey = `import-${report.id}`;
   let draft: ImportRouteDraft | undefined;

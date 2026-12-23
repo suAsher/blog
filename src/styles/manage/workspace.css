@@ -1,7 +1,7 @@
 .writing-shell {
   width: min(1440px, calc(100% - 80px));
   margin: auto;
-  padding: 52px 0 64px;
+  padding: 28px 0 56px;
 }
 .writing-heading {
   display: flex;
@@ -9,16 +9,6 @@
   justify-content: space-between;
   gap: 24px;
   margin-bottom: 34px;
-}
-.writing-heading h1 {
-  font-size: 36px;
-  line-height: 1.4;
-  font-weight: 550;
-  letter-spacing: -1.5px;
-  margin: 13px 0 9px;
-}
-.writing-heading h1 > span {
-  color: var(--accent);
 }
 .writing-heading p {
   color: var(--muted);
@@ -45,18 +35,17 @@
   font-size: 13px;
 }
 .workspace-notice.is-error {
-  border-color: #e7aa7b45;
-  color: #e8b292;
+  border-color: color-mix(in srgb, var(--warm) 40%, transparent);
+  color: var(--warm);
 }
 .writing-layout {
   display: grid;
   grid-template-columns: 275px minmax(0, 1fr);
   min-height: 760px;
   border: 1px solid var(--line);
-  border-radius: 15px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--surface);
-  box-shadow: 0 10px 60px #00000008;
 }
 .document-sidebar {
   border-right: 1px solid var(--line);
@@ -77,7 +66,7 @@
   font-weight: 550;
 }
 .sidebar-heading > span {
-  font: 11px var(--mono);
+  font: 12px var(--mono);
   color: var(--faint);
 }
 .document-search {
@@ -114,14 +103,14 @@
   padding: 8px 10px;
   border-radius: 6px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .document-tabs button.active {
   background: var(--accent-bg);
   color: var(--accent);
 }
 .document-tabs span {
-  font: 10px var(--mono);
+  font: 12px var(--mono);
   opacity: 1;
 }
 .document-list {
@@ -167,7 +156,7 @@
   gap: 9px;
   align-items: center;
   margin-top: 7px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .document-list-meta .document-list-state {
@@ -176,7 +165,7 @@
 .document-list-meta .unpublished-dot {
   width: 4px;
   height: 4px;
-  background: #d5b587;
+  background: var(--warm);
   border-radius: 50%;
   margin-left: auto;
 }
@@ -196,7 +185,7 @@
 .load-more-documents {
   margin: 15px 0;
   color: var(--accent);
-  font-size: 11px;
+  font-size: 12px;
   padding: 8px;
 }
 .storage-note {
@@ -207,7 +196,7 @@
   margin-top: auto;
   color: var(--faint);
   border-top: 1px solid var(--line);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.8;
 }
 .storage-note .live-dot {

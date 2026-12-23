@@ -26,7 +26,7 @@ export function enhanceRecallCards(root: HTMLElement) {
       if (++count > MAX_RECALL_CARDS)
         throw new Error("每篇最多展示 10 张问题卡，其余保留原文。");
       const spec = parseRecall(code.textContent || "");
-      card.append(element("p", "RECALL / 先想一想", "recall-eyebrow"));
+      card.append(element("p", "先想一想", "recall-eyebrow"));
       card.append(element("h2", spec.question, "recall-question"));
       card.append(element("p", "试着用自己的话回答，再核对解释。", "recall-prompt"));
       const answer = element("details", "", "recall-answer");

@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, chooseTheme } from './fixtures';
 
 test('repeated page navigation keeps one working search dialog and theme control', async ({ page }) => {
   const errors: string[] = [];
@@ -19,7 +19,7 @@ test('repeated page navigation keeps one working search dialog and theme control
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).not.toBeVisible();
     const theme = await page.locator('html').getAttribute('data-theme');
-    await page.getByRole('button', { name: /切换到.*主题/ }).click();
+    await chooseTheme(page, theme === 'dark' ? '亮色' : '暗色');
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme === 'dark' ? 'light' : 'dark');
     await page.getByRole('navigation', { name: '主导航' }).getByText('更多', { exact: true }).click();
     await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '关于', exact: true }).click();

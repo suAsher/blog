@@ -40,7 +40,7 @@ export async function initSeriesNavigation(data: DocumentDetail): Promise<void> 
     all.href = seriesHref(series);
     target.setAttribute("aria-label", "系列文章导航");
     target.replaceChildren(
-      element("span", "eyebrow", "IN THIS SERIES"),
+      element("span", "eyebrow", "所属系列"),
       element("h2", "", series),
       element("p", "", `第 ${neighbors.index} / ${neighbors.total} 篇`),
       links,

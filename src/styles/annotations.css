@@ -36,7 +36,7 @@ html:has(#annotation-panel[open]) {
   overflow: auto;
   overscroll-behavior: contain;
 }
-#annotation-panel::backdrop { background: #030a103d; backdrop-filter: none; }
+#annotation-panel::backdrop { background: var(--scrim); }
 .annotation-editor { padding: 24px; }
 .annotation-editor h2 { margin-bottom: 16px; font-size: 1.1rem; font-weight: 550; }
 .annotation-editor #annotation-selected-quote {
@@ -89,7 +89,7 @@ html:has(#annotation-panel[open]) {
     margin: auto auto 0;
     max-height: min(88dvh, var(--annotation-height, 100dvh));
     padding-bottom: env(safe-area-inset-bottom);
-    border-radius: 20px 20px 0 0;
+    border-radius: var(--radius-lg) 20px 0 0;
   }
   .annotation-editor textarea { min-height: 5rem; }
   .annotation-editor .annotation-actions { display: grid; grid-template-columns: 1fr 1fr; }

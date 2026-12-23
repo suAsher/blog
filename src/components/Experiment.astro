@@ -1,7 +1,6 @@
 <section class="compare" id="compare" aria-labelledby="compare-title">
   <div class="compare-intro">
     <div>
-      <span class="eyebrow">EXPERIMENT LOG</span>
       <h2 id="compare-title">复测对比</h2>
     </div>
     <div class="compare-actions"><a href="#archive" class="quiet-link mint">实验档案与跨实验对比 ↓</a><a href="/learn/" class="quiet-link mint">查看章节实践 ↗</a></div>
@@ -33,18 +32,18 @@
 </section>
 <script>import "../scripts/experiment";</script>
 <style>
-  .compare { border-top: 1px solid var(--line); padding-block: 30px 48px; scroll-margin-top: 112px; }
+  .compare { border-top: 1px solid var(--line); padding-block: 28px 40px; scroll-margin-top: 112px; }
   .compare-intro, .compare-actions { display:flex; align-items:center; justify-content:space-between; gap: 12px; flex-wrap:wrap; }
-  .compare h2 { font-size:clamp(25px,3vw,38px); font-weight:560; margin-top: 6px; }
+  .compare h2 { font-size:22px; font-weight:600; }
   .compare h3 { font-size: 18px; font-weight:550; }
   .compare form { display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 40px; margin-top:22px; }
   .compare-input, .compare-report { display:flex; flex-direction:column; gap:10px; min-width:0; }
   .compare label { font-size:14px; font-weight:560; }
-  .compare textarea, .compare input { color: var(--text); background: var(--input); font: 14px/1.65 var(--font-sans); border:1px solid var(--line-strong); border-radius:10px; padding:10px 14px; width:100%; resize:vertical; margin-bottom:6px; }
+  .compare textarea, .compare input { color: var(--text); background: var(--input); font: 14px/1.65 var(--font-sans); border:1px solid var(--line-strong); border-radius:var(--radius-md); padding:10px 14px; width:100%; resize:vertical; margin-bottom:6px; }
   #run-data {font-family: var(--mono);}
   #run-example {color:var(--accent); font-size:13px; min-height:30px;}
   .compare p, #run-preview { color:var(--muted); font-size:13px; line-height:1.75; }
-  .compare-report { padding:26px; background:linear-gradient(135deg, var(--accent-bg), var(--violet-bg)); border:1px solid var(--line-strong); border-radius:18px; }
+  .compare-report { padding:26px; border:1px solid var(--line-strong); border-radius:var(--radius-lg); }
   .compare-actions {margin-top:auto; justify-content:flex-start; padding-top: 12px;}
   #run-preview { padding-top: 10px; overflow-wrap:anywhere; }
   #run-preview :global(figure) {margin: 0 0 16px;}

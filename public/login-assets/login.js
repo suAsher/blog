@@ -1,6 +1,4 @@
 (() => {
-  const root = document.documentElement;
-  const theme = document.querySelector('[data-theme-toggle]');
   const form = document.getElementById('login-form');
   const username = document.getElementById('username');
   const password = document.getElementById('password');
@@ -21,15 +19,6 @@
     } catch { return '/'; }
   }
   const next = safeDestination(params.get('next'));
-  function updateTheme() {
-    theme?.setAttribute('aria-label', `切换到${root.dataset.theme === 'dark' ? '浅' : '深'}色主题`);
-  }
-  updateTheme();
-  theme?.addEventListener('click', () => {
-    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    try { localStorage.setItem('asher-theme', root.dataset.theme); } catch { /* The current-page theme still works. */ }
-    updateTheme();
-  });
   reveal?.addEventListener('click', () => {
     const visible = password.type === 'password';
     password.type = visible ? 'text' : 'password';
@@ -60,7 +49,7 @@
     password.removeAttribute('aria-invalid');
     submit.disabled = true;
     submit.classList.add('is-loading');
-    submit.querySelector('.submit-label').textContent = '正在为你打开…';
+    submit.querySelector('.submit-label').textContent = '正在登录…';
     form.setAttribute('aria-busy', 'true');
     try {
       const response = await fetch('/auth/login', {
@@ -82,7 +71,7 @@
     finally {
       submit.disabled = false;
       submit.classList.remove('is-loading');
-      submit.querySelector('.submit-label').textContent = '进入知识空间';
+      submit.querySelector('.submit-label').textContent = '登录';
       form.removeAttribute('aria-busy');
     }
   });

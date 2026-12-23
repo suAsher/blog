@@ -2,9 +2,9 @@
   margin-block: 2.5rem;
   padding: clamp(20px, 3vw, 32px);
   border: 1px solid var(--line-strong);
-  border-radius: 22px;
+  border-radius: var(--radius-lg);
   background:
-    linear-gradient(135deg, var(--blue-bg), transparent 65%), var(--surface);
+    var(--surface);
   font: 14px/1.7 var(--font-sans);
   color: var(--text);
   overflow: hidden;
@@ -14,16 +14,13 @@
   gap: 8px;
   margin-bottom: 24px;
 }
-html[data-theme="light"] .explore-stage-number {
-  color: #2a6095;
-}
 .explore-widget figcaption strong {
   font-size: clamp(19px, 2.3vw, 24px);
   line-height: 1.5;
 }
 .explore-eyebrow {
-  font: 11px/1.6 var(--mono);
-  letter-spacing: 0.12em;
+  font: 12px/1.6 var(--mono);
+  letter-spacing: normal;
   color: var(--accent);
 }
 .explore-controls {
@@ -102,7 +99,7 @@ html[data-theme="light"] .explore-stage-number {
   margin-block: 12px;
 }
 .explore-time-label {
-  font: 11px var(--mono);
+  font: 12px var(--mono);
   color: var(--muted);
 }
 .explore-track {
@@ -116,15 +113,6 @@ html[data-theme="light"] .explore-stage-number {
   display: block;
   height: 100%;
   flex-shrink: 0;
-}
-.segment-queue {
-  background: repeating-linear-gradient(
-    135deg,
-    var(--line-strong),
-    var(--line-strong) 3px,
-    transparent 3px,
-    transparent 6px
-  );
 }
 .segment-prefill {
   background: var(--accent);
@@ -197,7 +185,7 @@ html[data-theme="light"] .explore-stage-number {
   font: 20px var(--mono);
 }
 .explore-stage-state {
-  font-size: 11px;
+  font-size: 12px;
 }
 .explore-player {
   display: flex;

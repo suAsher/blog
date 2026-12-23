@@ -14,15 +14,13 @@
     box-shadow 0.25s;
 }
 .article-card:hover {
-  transform: translateY(-4px);
-  border-color: #8cdec032;
-  box-shadow: 0 10px 32px #00000012;
+  border-color: var(--line-strong);
 }
 .card-cover {
   height: 168px;
   position: relative;
   overflow: hidden;
-  background: #152329;
+  background: var(--surface-raised);
   display: block;
 }
 .card-cover img {
@@ -38,11 +36,11 @@
   position: absolute;
   top: 17px;
   left: 18px;
-  font-size: 9px;
-  background: #07141744;
-  color: #e1eee5b8;
+  font-size: 12px;
+  background: #0f0f0f8c;
+  color: #ffffff;
   backdrop-filter: blur(8px);
-  border: 1px solid #ffffff16;
+  border: 1px solid #ffffff29;
   border-radius: 4px;
   padding: 2px 7px;
 }
@@ -50,9 +48,9 @@
   position: absolute;
   right: 17px;
   bottom: 12px;
-  color: #d4f1e86b;
-  font-size: 9px;
-  letter-spacing: 1px;
+  color: #ffffffb3;
+  font-size: 12px;
+  letter-spacing: normal;
 }
 .card-content {
   padding: 21px 23px 15px;
@@ -63,11 +61,11 @@
   align-items: center;
   justify-content: space-between;
   color: var(--faint);
-  font-size: 9px;
+  font-size: 12px;
 }
 .demo-mark {
   color: var(--accent);
-  font-size: 9px;
+  font-size: 12px;
 }
 .card-content h3 {
   font-size: 18px;
@@ -80,7 +78,7 @@
   color: var(--accent);
 }
 .card-content > p {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   line-height: 1.9;
   min-height: 42px;
@@ -98,24 +96,17 @@
   justify-content: space-between;
 }
 .card-bottom time {
-  font-size: 9px;
+  font-size: 12px;
   color: var(--faint);
   font-family: var(--mono);
 }
 .collection-page {
-  padding-top: 65px;
+  padding-top: 40px;
   padding-bottom: 80px;
   min-height: calc(100vh - 192px);
 }
 .page-heading {
   margin-bottom: 37px;
-}
-.page-heading h1 {
-  font-size: 37px;
-  font-weight: 550;
-  letter-spacing: -1px;
-  line-height: 1.5;
-  margin: 14px 0;
 }
 .page-heading > p {
   color: var(--muted);
@@ -145,7 +136,7 @@
   font-size: 14px;
 }
 .search-scope {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--faint);
   white-space: nowrap;
 }
@@ -163,35 +154,35 @@
 }
 .tag-filter {
   padding: 6px 12px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   border: 1px solid var(--line);
   border-radius: 6px;
 }
 .tag-filter > span {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 12px;
   margin-left: 6px;
   color: var(--faint);
 }
 .tag-filter:hover {
-  border-color: #7de0b744;
+  border-color: var(--line-strong);
 }
 .tag-filter.active {
   color: var(--accent);
   background: var(--accent-bg);
-  border-color: #6fb99842;
+  border-color: var(--line-strong);
 }
 .category-filter {
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   display: flex;
   gap: 9px;
   align-items: center;
 }
 .category-filter select {
-  font-size: 11px;
+  font-size: 12px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -204,14 +195,14 @@
   justify-content: space-between;
   margin: 31px 0 20px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .list-summary > span + span {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--faint);
 }
 .collection-disclaimer {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--faint);
   text-align: center;
   margin-top: 36px;
@@ -221,7 +212,7 @@
   padding: 75px 25px;
   text-align: center;
   border: 1px dashed var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--accent-bg);
 }
 .empty-state > svg {
@@ -296,7 +287,7 @@
   color: var(--muted);
 }
 .backup-tools .quiet-link {
-  font-size: 10px;
+  font-size: 12px;
 }
 .import-label {
   cursor: pointer;
@@ -320,7 +311,7 @@
   margin-bottom: 0;
 }
 .library-badge {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--accent);
   margin-top: 12px;
 }
@@ -362,10 +353,6 @@
     padding-top: 40px;
     padding-bottom: 45px;
   }
-  .page-heading h1 {
-    font-size: 29px;
-    letter-spacing: -0.5px;
-  }
   .page-heading > p {
     font-size: 12px;
   }
@@ -385,7 +372,7 @@
     padding: 15px;
   }
   .privacy-note p {
-    font-size: 11px;
+    font-size: 12px;
   }
   .empty-state {
     padding: 55px 19px;
@@ -403,7 +390,7 @@
     font-size: 12px;
   }
   .search-scope {
-    font-size: 8px;
+    font-size: 12px;
   }
 }
 @media (max-width: 500px) {
@@ -425,24 +412,24 @@
     font-size: 12px;
   }
   .card-meta {
-    font-size: 10px;
+    font-size: 12px;
   }
   .card-bottom time {
-    font-size: 10px;
+    font-size: 12px;
   }
   .tag-filter {
     padding: 5px 10px;
-    font-size: 10px;
+    font-size: 12px;
   }
   .tag-filter > span {
-    font-size: 8px;
+    font-size: 12px;
     margin-left: 4px;
   }
   .filter-tags {
     gap: 7px;
   }
   .collection-disclaimer {
-    font-size: 10px;
+    font-size: 12px;
     text-align: left;
   }
   .library-tabs {

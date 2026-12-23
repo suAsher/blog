@@ -44,7 +44,7 @@ export function updateDesk(data: Dashboard) {
     data.stats.draft + data.stats.published > 0,
   );
   const date = document.getElementById("desk-date");
-  if (date) date.textContent = data.today + "  /  我的知识空间";
+  if (date) date.textContent = data.today;
   if (writing) {
     track(
       "continue-writing",

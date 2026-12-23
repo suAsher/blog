@@ -35,7 +35,7 @@
   margin: 30px 0;
 }
 .empty-footnote {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--faint);
 }
 .editor-topbar {
@@ -56,7 +56,7 @@
 .status-pill {
   padding: 3px 8px;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: 12px;
   border: 1px solid var(--line);
   color: var(--muted);
   white-space: nowrap;
@@ -67,11 +67,11 @@
 }
 #save-status {
   color: var(--faint);
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
 }
 #save-status.is-unsaved {
-  color: #cbb38c;
+  color: var(--warm);
 }
 .editor-actions {
   display: flex;
@@ -81,7 +81,7 @@
   justify-content: flex-end;
 }
 .small-action {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   padding: 4px 0;
   white-space: nowrap;
@@ -90,7 +90,7 @@
   color: var(--accent);
 }
 .small-action kbd {
-  font-size: 8px;
+  font-size: 12px;
   color: var(--faint);
   margin-left: 4px;
 }
@@ -98,7 +98,7 @@
   color: var(--danger);
 }
 .publish-button {
-  font-size: 11px;
+  font-size: 12px;
   min-height: 35px;
   padding: 7px 12px;
   gap: 8px;
@@ -106,9 +106,9 @@
 }
 .editor-problem {
   padding: 15px 28px;
-  background: #c8925a0a;
-  border-bottom: 1px solid #c8925a25;
-  color: #c7ac85;
+  background: var(--warm-bg);
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--warm);
   font-size: 12px;
 }
 .editor-problem > div {
@@ -118,7 +118,7 @@
   flex-wrap: wrap;
 }
 .editor-problem .quiet-link {
-  font-size: 11px;
+  font-size: 12px;
 }
 .document-metadata {
   padding: 32px 36px 0;
@@ -165,14 +165,14 @@
   align-items: center;
   gap: 12px;
   padding: 13px 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .metadata-details summary::-webkit-details-marker {
   display: none;
 }
 .metadata-details summary #metadata-summary {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--faint);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -193,7 +193,7 @@
 }
 .metadata-fields label {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   display: block;
   min-width: 0;
 }
@@ -207,11 +207,11 @@
 }
 .metadata-field-label > span {
   color: var(--faint);
-  font-size: 9px;
+  font-size: 12px;
 }
 .metadata-fields label > span {
   color: var(--faint);
-  font-size: 9px;
+  font-size: 12px;
 }
 .metadata-fields input,
 .metadata-fields select {
@@ -221,7 +221,7 @@
   color: var(--text);
   border-radius: 5px;
   padding: 8px 9px;
-  font-size: 11px;
+  font-size: 12px;
   width: 100%;
   min-width: 0;
 }
@@ -241,7 +241,7 @@
   padding: 8px 14px;
   margin-top: 6px;
   border-radius: 5px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--accent);
   white-space: nowrap;
 }
@@ -259,7 +259,7 @@
 }
 .editor-modes button {
   padding: 12px 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--faint);
   position: relative;
 }
@@ -280,7 +280,7 @@
   gap: 15px;
 }
 .editor-export button {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--faint);
   white-space: nowrap;
 }
@@ -311,7 +311,7 @@
 }
 .source-toolbar > span {
   margin-left: auto;
-  font-size: 9px;
+  font-size: 12px;
   color: var(--faint);
 }
 .editor-body {
@@ -355,10 +355,10 @@
   margin-bottom: 22px;
 }
 .preview-caption > .eyebrow {
-  font-size: 8px;
+  font-size: 12px;
 }
 .preview-caption > span:last-child {
-  font-size: 9px;
+  font-size: 12px;
   color: var(--faint);
 }
 .writing-preview.prose {
@@ -407,7 +407,7 @@
   justify-content: space-between;
   gap: 15px;
   color: var(--faint);
-  font-size: 9px;
+  font-size: 12px;
   padding: 13px 36px;
   border-top: 1px solid var(--line);
 }

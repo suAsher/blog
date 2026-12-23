@@ -5,11 +5,12 @@ import { privatePWA } from './src/build/pwa-integration.mjs';
 // The anonymous login page may load only its exact public asset paths. Share
 // canonical tokens without exposing the authenticated /_astro/ asset tree.
 async function loginStyles() {
-  const [tokens, page] = await Promise.all([
+  const [tokens, themeMenu, page] = await Promise.all([
     readFile(new URL('./src/styles/tokens.css', import.meta.url), 'utf8'),
+    readFile(new URL('./src/styles/components/theme-menu.css', import.meta.url), 'utf8'),
     readFile(new URL('./public/login-assets/login.css', import.meta.url), 'utf8'),
   ]);
-  return `${tokens}\n${page}`;
+  return `${tokens}\n${themeMenu}\n${page}`;
 }
 
 const publicLoginStyles = {

@@ -1,0 +1,18 @@
+---
+const choices = [
+  { mode: 'light', name: '亮色', path: 'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0' },
+  { mode: 'dark', name: '暗色', path: 'M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z' },
+  { mode: 'system', name: '跟随系统', path: 'M4 5h16v11H4zM9 20h6m-3-4v4' },
+];
+---
+<details class="theme-menu" data-theme-menu hidden>
+  <summary class="icon-button" aria-label="外观" title="外观">
+    {choices.map(({ mode, path }) => <svg data-theme-icon={mode} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={path} /></svg>)}
+  </summary>
+  <div class="theme-panel" role="group" aria-label="外观">
+    {choices.map(({ mode, name, path }) => <button type="button" data-theme-choice={mode} aria-pressed="false">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={path} /></svg><span>{name}</span>
+      <svg class="theme-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
+    </button>)}
+  </div>
+</details>

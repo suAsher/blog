@@ -117,6 +117,24 @@ func TestStylesheetURLFollowsContent(t *testing.T) {
 	}
 }
 
+func TestAppearanceSwitchIsSelfHostedAndOptional(t *testing.T) {
+	f := setup(t)
+	body := get(t, f.handler, "/blog/").Body.String()
+	_, rest, found := strings.Cut(body, `<script src="`)
+	src, tail, _ := strings.Cut(rest, `"`)
+	if !found || !strings.HasPrefix(src, "/blog/theme.js?v=") || strings.Contains(tail, "<script") {
+		t.Fatalf("expected exactly one versioned script, got %q", src)
+	}
+	script := get(t, f.handler, src)
+	if script.Code != 200 || !strings.HasPrefix(script.Header().Get("Content-Type"), "text/javascript") || !strings.Contains(script.Body.String(), "asher-theme") {
+		t.Fatalf("theme script: %d %q", script.Code, script.Header().Get("Content-Type"))
+	}
+	// The control stays hidden until the script can make it work.
+	if !strings.Contains(body, "data-theme-menu hidden") || strings.Contains(body, "onclick") {
+		t.Error("the appearance menu must depend on the script only")
+	}
+}
+
 func TestAboutPage(t *testing.T) {
 	f := setup(t)
 	if get(t, f.handler, "/blog/about/").Code != 404 || strings.Contains(get(t, f.handler, "/blog/").Body.String(), "/blog/about/") {

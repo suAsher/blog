@@ -34,14 +34,13 @@
   width: min(460px, calc(100vw - 32px));
   padding: 26px;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   color: var(--text);
   box-shadow: var(--shadow);
 }
 .reading-settings::backdrop {
-  background: #03080bbd;
-  backdrop-filter: blur(8px);
+  background: var(--scrim);
 }
 .reading-settings__heading {
   display: flex;
@@ -60,7 +59,7 @@
   margin: 22px 0;
 }
 .reading-settings legend {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   padding: 0 0 10px;
 }
@@ -89,7 +88,7 @@
   justify-content: space-between;
   border-top: 1px solid var(--line);
   padding-top: 18px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .prose .image-open {
@@ -123,7 +122,7 @@
   color: var(--text);
 }
 .image-viewer::backdrop {
-  background: #03080bef;
+  background: #0f0f0ff2;
 }
 .image-viewer figure {
   display: flex;

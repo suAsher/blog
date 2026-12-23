@@ -46,15 +46,8 @@
     flex-wrap: wrap;
     gap: 0;
   }
-  .brand {
-    font-size: 20px;
-    gap: 10px;
-  }
   .brand-zh {
     font-size: 15px;
-  }
-  .brand-symbol {
-    font-size: 30px;
   }
   .site-header nav {
     order: 3;
@@ -66,9 +59,6 @@
   }
   .site-header nav a {
     font-size: 12px;
-  }
-  .site-header nav a[aria-current]:after {
-    bottom: -12px;
   }
   .header-tools {
     gap: 4px;
@@ -83,14 +73,10 @@
   }
   .site-footer > .mono {
     width: 100%;
-    font-size: 8px;
+    font-size: 12px;
   }
   .about-page {
     padding-block: 48px;
-  }
-  .about-page > h1 {
-    font-size: 43px;
-    letter-spacing: -1px;
   }
   .about-lead {
     font-size: 15px;
@@ -114,9 +100,6 @@
   .error-number {
     font-size: 110px;
   }
-  .not-found h1 {
-    font-size: 21px;
-  }
   .dialog-top h2 {
     font-size: 18px;
   }
@@ -124,10 +107,10 @@
     padding: 20px;
   }
   .dialog-footer {
-    font-size: 9px;
+    font-size: 12px;
   }
   .eyebrow {
-    font-size: 9px;
+    font-size: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -154,9 +137,6 @@
   }
   .site-header nav a {
     padding: 10px 3px;
-  }
-  .site-header nav a[aria-current]:after {
-    bottom: 0;
   }
   .header-tools {
     gap: 1px;
@@ -191,7 +171,7 @@
     width: calc(100% - 30px);
   }
   .site-header nav a {
-    font-size: 11px;
+    font-size: 12px;
     padding-inline: 3px;
   }
 }
@@ -249,8 +229,5 @@
   }
   .site-header nav a {
     padding-block: 10px;
-  }
-  .site-header nav a[aria-current]:after {
-    bottom: 0;
   }
 }

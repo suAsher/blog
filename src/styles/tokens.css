@@ -1,4 +1,5 @@
-/* Canonical visual language. The login stylesheet receives these same tokens at build time. */
+/* Neutral surfaces with one accent, in light and dark. The login stylesheet receives
+   these same tokens at build time; auth/public/style.css keeps the same values. */
 :root {
   color-scheme: dark;
   --font-sans:
@@ -9,37 +10,36 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --bg: #090d16;
-  --surface: #111824;
-  --surface-raised: #192333;
-  --surface-glass: #111a29c9;
-  --text: #edf2f9;
-  --muted: #a1aec1;
-  --faint: #8b9bb1;
-  --line: #a9c2e51a;
-  --line-strong: #abc7ea30;
-  --accent: #a1f0d1;
-  --accent-strong: #6ae4b9;
-  --accent-bg: #8ae8c30b;
-  --violet: #b8a3f2;
-  --violet-bg: #a68be714;
-  --blue: #8dbfee;
-  --blue-bg: #80b9ed12;
-  --danger: #f4b1a5;
-  --code-comment: #9bacc0;
+  --bg: #191919;
+  --surface: #202020;
+  --surface-raised: #2c2c2c;
+  --surface-glass: #202020;
+  --text: #e9e9e7;
+  --muted: #b3b1ab;
+  --faint: #a09e98;
+  --line: #ffffff17;
+  --line-strong: #ffffff29;
+  --accent: #8ab4f8;
+  --accent-strong: #aecbfa;
+  --accent-bg: #8ab4f81a;
+  --violet: #c3a6f0;
+  --violet-bg: #c3a6f014;
+  --blue: #7fc0de;
+  --blue-bg: #7fc0de14;
+  --danger: #f2a39a;
+  --code-comment: #a3a19b;
   --code-warm: #e6bf92;
-  --header: #090d16d9;
-  --input: #0c131f;
-  --card: linear-gradient(145deg, #182337e6, #101725eb);
-  --glow: #77dcbc10;
-  --shadow: 0 20px 60px #00000024;
-  --shadow-raised: 0 24px 80px #00000038, inset 0 1px 0 #ffffff06;
-  --gradient-accent: linear-gradient(
-    110deg,
-    var(--accent) 12%,
-    #96d9e4 56%,
-    var(--violet)
-  );
+  --header: #191919f2;
+  --input: #262626;
+  --card: var(--surface);
+  --glow: #8ab4f80f;
+  --shadow: 0 1px 2px #00000040, 0 8px 24px #00000040;
+  --shadow-raised: 0 0 0 1px #ffffff14, 0 12px 40px #00000080;
+  --on-accent: #0b1f3f;
+  --warm: #e3b77f;
+  --warm-bg: #e3b77f14;
+  --scrim: #000000a6;
+  --hover: #ffffff0e;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -49,16 +49,16 @@
   --space-7: 48px;
   --space-8: 64px;
   --space-9: 96px;
-  --text-xs: 11px;
+  --text-xs: 12px;
   --text-sm: 13px;
   --text-base: 15px;
   --text-lg: 18px;
   --text-xl: 24px;
-  --text-display: clamp(42px, 4.65vw, 66px);
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
-  --radius-xl: 24px;
+  --text-display: clamp(26px, 2.6vw, 34px);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
   --radius-pill: 999px;
   --content-width: 1184px;
   --reading-column: 760px;
@@ -74,30 +74,42 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f3f6fb;
-  --surface: #ffffff;
-  --surface-raised: #e9eef6;
-  --surface-glass: #ffffffd9;
-  --text: #1d2b40;
-  --muted: #52647c;
-  --faint: #60728a;
-  --line: #24466d18;
-  --line-strong: #24466d30;
-  --accent: #18775e;
-  --accent-strong: #10664f;
-  --accent-bg: #23886d09;
-  --violet: #7654b3;
-  --violet-bg: #8964c80c;
-  --blue: #3678b8;
-  --blue-bg: #4888c90b;
-  --danger: #a34232;
-  --code-comment: #586a80;
-  --code-warm: #9b4d16;
-  --header: #f3f6fbdf;
-  --input: #f2f5fa;
-  --card: linear-gradient(145deg, #fffffff5, #f8faffed);
-  --glow: #358a710b;
-  --shadow: 0 20px 60px #20395f0a;
-  --shadow-raised: 0 24px 80px #20395f10, inset 0 1px 0 #ffffff;
-  --gradient-accent: linear-gradient(110deg, #146f55 12%, #357b9e 56%, #7954ad);
+  --bg: #fff;
+  --surface: #fff;
+  --surface-raised: #f1f1ef;
+  --surface-glass: #fff;
+  --text: #2f2e2b;
+  --muted: #5d5c58;
+  --faint: #696863;
+  --line: #37352f17;
+  --line-strong: #37352f2b;
+  --accent: #0b57d0;
+  --accent-strong: #0842a0;
+  --accent-bg: #0b57d00f;
+  --violet: #6940a5;
+  --violet-bg: #6940a50d;
+  --blue: #0b6e99;
+  --blue-bg: #0b6e990d;
+  --danger: #b3261e;
+  --code-comment: #696863;
+  --code-warm: #8a4b0f;
+  --header: #fffffff2;
+  --input: #f7f7f5;
+  --card: var(--surface);
+  --glow: #0b57d008;
+  --shadow: 0 1px 2px #0f0f0f0a, 0 8px 24px #0f0f0f14;
+  --shadow-raised: 0 0 0 1px #0f0f0f0d, 0 12px 40px #0f0f0f1f;
+  --on-accent: #fff;
+  --warm: #8a4b0f;
+  --warm-bg: #d9730d12;
+  --scrim: #0f0f0f66;
+  --hover: #37352f0f;
+}
+
+/* Set for two frames while the appearance changes, so nothing fades through
+   an unreadable mix of both palettes. */
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
 }

@@ -1,0 +1,52 @@
+.hero {
+  padding-block: 40px 28px;
+}
+.hero-date {
+  margin-bottom: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  margin-top: 18px;
+}
+.hero-actions > .quiet-link {
+  color: var(--muted);
+}
+.desk-active .hero-copy > p:not(.hero-date) {
+  display: none;
+}
+.lab-invitation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 28px;
+  margin-block: 40px 56px;
+  padding: 22px 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+}
+.lab-invitation > div {
+  flex: 1 1 280px;
+}
+.lab-invitation h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.lab-invitation p {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+@media (max-width: 600px) {
+  .hero {
+    padding-block: 28px 20px;
+  }
+  .hero-actions .button {
+    min-height: 44px;
+  }
+}

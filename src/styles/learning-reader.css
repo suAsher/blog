@@ -2,12 +2,7 @@
   margin-block: 3rem;
   padding: clamp(1.2rem, 3vw, 2rem);
   border: 1px solid var(--line);
-  border-radius: 20px;
-  background: linear-gradient(
-    125deg,
-    color-mix(in srgb, var(--accent) 7%, transparent),
-    transparent
-  );
+  border-radius: var(--radius-lg);
 }
 .learning-reader h2 {
   margin-block: 1.2rem 0.6rem;

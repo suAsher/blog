@@ -19,7 +19,7 @@ export function practiceRecords(context: PracticeRecordsContext) {
   const heading = element("div", "learn-record-heading");
   const headingText = element("div");
   headingText.append(
-    element("span", "eyebrow", "EVIDENCE / 留下做过的痕迹"),
+    element("span", "eyebrow", "留下做过的痕迹"),
     element("h4", "", "你的实践记录"),
   );
   heading.append(

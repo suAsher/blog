@@ -85,7 +85,7 @@ export async function submitRealLogin(page: Page, baseURL: string | undefined, r
       element.dispatchEvent(new Event('input', { bubbles: true }));
     }, credentials.password);
     await page.locator('#remember').setChecked(remember);
-    await page.getByRole('button', { name: '进入知识空间', exact: true }).click();
+    await page.getByRole('button', { name: '登录', exact: true }).click();
   } catch {
     // Never expose locator evaluation arguments or request bodies in test errors.
     throw new Error('Unable to submit the deployment login form.');
@@ -106,3 +106,15 @@ export const test = base.extend({
   },
 });
 export { expect, type Page };
+
+/** Picks an appearance the way a reader does: open the menu, then choose. */
+export async function chooseTheme(page: Page, name: '亮色' | '暗色' | '跟随系统') {
+  await page.locator('[data-theme-menu] > summary').click();
+  await page.locator('[data-theme-menu]').getByRole('button', { name, exact: true }).click();
+}
+
+/** Switches through the application without touching the page's focus or menus. */
+export async function setTheme(page: Page, theme: string) {
+  await page.evaluate(mode => document.dispatchEvent(new CustomEvent('asher:choose-theme', { detail: mode })), theme);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+}

@@ -31,7 +31,7 @@
 .brand-zh {
   font-weight: 450;
   font-size: 17px;
-  letter-spacing: 1px;
+  letter-spacing: normal;
 }
 .brand-symbol {
   font-size: 37px;
@@ -63,16 +63,6 @@
 .site-header nav a[aria-current] {
   color: var(--text);
 }
-.site-header nav a[aria-current]:after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -30px;
-  width: 15px;
-  height: 2px;
-  background: var(--accent);
-  transform: translateX(-50%);
-}
 .header-tools {
   display: flex;
   gap: 17px;
@@ -92,7 +82,7 @@
 .search-trigger kbd {
   margin-left: 18px;
   color: var(--faint);
-  font-size: 10px;
+  font-size: 12px;
 }
 .tool-divider {
   height: 18px;
@@ -140,15 +130,8 @@
 }
 .button-primary {
   background: var(--accent);
-  color: #10291f;
+  color: var(--on-accent);
   border-color: transparent;
-}
-.button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 5px 22px #81d8b61c;
-}
-[data-theme="light"] .button-primary {
-  color: white;
 }
 .quiet-link {
   display: inline-flex;
@@ -162,7 +145,7 @@
   color: var(--accent);
 }
 .demo-pill {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   padding: 3px 8px;
   border: 1px solid var(--line);
@@ -178,7 +161,7 @@
   justify-content: space-between;
   gap: 20px;
   color: var(--faint);
-  font-size: 11px;
+  font-size: 12px;
 }
 .site-footer #device-tools {
   flex: 1 0 100%;
@@ -194,13 +177,9 @@
   font-size: 12px;
   font-weight: 400;
 }
-.footer-dot {
-  margin-left: 12px;
-  color: var(--accent);
-}
 .site-footer > .mono {
-  font-size: 9px;
-  letter-spacing: 1px;
+  font-size: 12px;
+  letter-spacing: normal;
 }
 
 /* Decorative lettering stays visual without entering visible-label text matching. */

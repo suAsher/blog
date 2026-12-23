@@ -12,7 +12,7 @@
   box-shadow: var(--shadow-raised);
 }
 .authoring-dialog::backdrop {
-  background: #030813c9;
+  background: var(--scrim);
 }
 .authoring-dialog-heading,
 .authoring-dialog-footer {
@@ -73,7 +73,7 @@
 .template-number {
   align-self: flex-start;
   margin-top: 2px;
-  font: 11px var(--mono);
+  font: 12px var(--mono);
   color: var(--accent);
 }
 .template-option strong {
@@ -194,7 +194,7 @@
     gap: 12px;
   }
   .authoring-dialog-heading .eyebrow {
-    font-size: 8px;
-    letter-spacing: 1px;
+    font-size: 12px;
+    letter-spacing: normal;
   }
 }

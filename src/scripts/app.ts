@@ -11,7 +11,6 @@ import { initReadingSync } from './reading-sync';
 import { canEdit, currentUser } from '../lib/session';
 import './pwa/client';
 import './action-menu';
-import "./motion";
 import {
   articleUrl,
   element,
@@ -76,27 +75,12 @@ window.addEventListener("pageshow", (event) => {
     });
 });
 
-const themeButton = document.querySelector<HTMLButtonElement>(
-  "[data-theme-toggle]",
-);
-function updateThemeLabel() {
-  themeButton?.setAttribute(
-    "aria-label",
-    `切换到${document.documentElement.dataset.theme === "dark" ? "浅" : "深"}色主题`,
-  );
-}
-updateThemeLabel();
-themeButton?.addEventListener("click", () => {
-  const next =
-    document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = next;
-  try {
-    localStorage.setItem("asher-theme", next);
-  } catch {
-    toast("主题已切换，此浏览器未允许保存偏好。");
-  }
-  updateThemeLabel();
+document.addEventListener("asher:theme", (event) => {
+  if (!(event as CustomEvent<{ saved: boolean }>).detail.saved)
+    toast("外观已切换，此浏览器未允许保存偏好。");
 });
+const chooseTheme = (mode: "light" | "dark" | "system") =>
+  document.dispatchEvent(new CustomEvent("asher:choose-theme", { detail: mode }));
 
 const logoutButton = document.querySelector<HTMLButtonElement>("[data-logout]");
 logoutButton?.addEventListener("click", async () => {
@@ -243,9 +227,16 @@ function commands(): Command[] {
     },
     {
       title: "切换主题",
-      detail: "在深色与浅色之间切换",
-      aliases: ["theme", "light", "dark"],
-      action: () => themeButton?.click(),
+      detail: "在亮色与暗色之间切换",
+      aliases: ["theme", "light", "dark", "外观"],
+      action: () =>
+        chooseTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"),
+    },
+    {
+      title: "主题跟随系统",
+      detail: "随设备的亮色或暗色设置自动变化",
+      aliases: ["theme", "system", "auto", "外观"],
+      action: () => chooseTheme("system"),
     },
   ];
   const entry = resumeArticle && getState()[resumeArticle.id];
@@ -304,7 +295,7 @@ function renderActions(term: string) {
     const icon = element(
       "span",
       "command-symbol",
-      command.title === "切换主题"
+      command.title.includes("主题")
         ? "◐"
         : command.title === "内容实验室"
           ? "✧"

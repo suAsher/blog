@@ -6,57 +6,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 40px;
-  padding: 82px 0 65px;
-}
-.lab-heading h1 {
-  font-size: clamp(42px, 5.5vw, 74px);
-  font-weight: 530;
-  line-height: 1.24;
-  letter-spacing: -2px;
-  margin: 24px 0;
+  padding: 40px 0 28px;
 }
 .lab-heading p {
   font-size: 15px;
   line-height: 1.95;
   color: var(--muted);
-}
-.lab-mark {
-  position: relative;
-  width: 270px;
-  height: 270px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(circle, #8ce3c417, transparent 60%);
-}
-.lab-mark > span {
-  position: absolute;
-  inset: 20px;
-  border: 1px solid #91e8c628;
-  border-radius: 50%;
-  transform: rotateX(56deg) rotate(-25deg);
-}
-.lab-mark > span:nth-child(2) {
-  transform: rotateY(53deg) rotate(30deg);
-  border-color: #aea0ee2c;
-}
-.lab-mark > span:nth-child(3) {
-  inset: 55px;
-  transform: rotate(30deg);
-  border-style: dashed;
-  opacity: 0.7;
-}
-.lab-mark i {
-  font: normal 75px Georgia;
-  color: var(--accent);
-  text-shadow: 0 0 45px #91e8c64d;
-}
-.lab-mark small {
-  position: absolute;
-  bottom: 4px;
-  font: 8px var(--mono);
-  letter-spacing: 3px;
-  color: var(--faint);
 }
 .lab-intro {
   display: flex;
@@ -84,7 +39,7 @@
   border: 1px solid var(--line);
   border-radius: 9px;
   padding: 18px 15px;
-  font: 11px var(--mono);
+  font: 12px var(--mono);
   color: var(--accent);
   display: flex;
   gap: 12px;
@@ -134,7 +89,7 @@
   flex-shrink: 0;
 }
 .lab-actions .button {
-  font-size: 11px;
+  font-size: 12px;
   min-height: 38px;
   padding: 9px 12px;
 }
@@ -145,7 +100,7 @@
   margin: 28px 0 15px;
 }
 .lab-footnote {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--faint);
   line-height: 1.9;
 }
@@ -192,15 +147,10 @@
   place-items: center;
   min-height: 370px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   margin-top: 28px;
   background:
-    radial-gradient(
-      ellipse at var(--pointer-x) var(--pointer-y),
-      #8ce3c414,
-      transparent 55%
-    ),
-    var(--surface, #10191f);
+    var(--surface);
 }
 .lab-motion-controls {
   display: flex;
@@ -214,7 +164,7 @@
   border: 1px solid transparent;
   border-radius: 5px;
   padding: 7px 13px;
-  font-size: 11px;
+  font-size: 12px;
   background: transparent;
   color: var(--muted);
   cursor: pointer;
@@ -236,14 +186,13 @@
   position: absolute;
   width: 190px;
   height: 90px;
-  border: 1px solid #8ce3c44d;
+  border: 1px solid var(--line-strong);
   border-radius: 50%;
   animation: lab-orbit 16s linear infinite;
-  box-shadow: 0 0 18px #8ce3c407;
 }
 .ring-two {
   transform: rotate(-45deg);
-  border-color: #b5a7ee4d;
+  border-color: var(--line-strong);
   animation-direction: reverse;
   animation-duration: 20s;
 }
@@ -251,23 +200,22 @@
   font: 65px Georgia;
   color: var(--accent);
   animation: lab-breathe 5s ease-in-out infinite;
-  text-shadow: 0 0 35px #8ce3c460;
 }
 .motion-beam {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, #8ce3c420, transparent);
+  background: linear-gradient(90deg, transparent, var(--accent-bg), transparent);
   opacity: 0;
 }
 .lab-motion > p {
   align-self: start;
-  font: 8px var(--mono);
-  letter-spacing: 3px;
+  font: 12px var(--mono);
+  letter-spacing: normal;
   color: var(--muted);
   margin: 0;
 }
 .lab-motion-status {
-  font-size: 10px;
+  font-size: 12px;
   position: absolute;
   bottom: 20px;
   color: var(--faint);
@@ -320,11 +268,7 @@
 }
 @media (max-width: 850px) {
   .lab-heading {
-    padding: 55px 0 40px;
-  }
-  .lab-mark {
-    width: 210px;
-    height: 210px;
+    padding: 32px 0 24px;
   }
   .lab-index {
     grid-template-columns: repeat(2, 1fr);
@@ -345,30 +289,24 @@
 }
 @media (max-width: 600px) {
   .lab-heading {
-    padding: 40px 0 35px;
-  }
-  .lab-heading h1 {
-    font-size: 43px;
+    padding: 28px 0 20px;
   }
   .lab-heading p {
     font-size: 13px;
-  }
-  .lab-mark {
-    display: none;
   }
   .lab-intro {
     align-items: flex-start;
     gap: 10px;
   }
   .lab-intro p {
-    font-size: 11px;
+    font-size: 12px;
   }
   .lab-index a {
     padding: 14px 10px;
     gap: 8px;
   }
   .lab-index a span {
-    font-size: 11px;
+    font-size: 12px;
   }
   .lab-section {
     padding-top: 52px;
@@ -383,8 +321,8 @@
     min-height: 330px;
   }
   .lab-motion > p {
-    font-size: 7px;
-    letter-spacing: 2px;
+    font-size: 12px;
+    letter-spacing: normal;
   }
   .lab-closing {
     gap: 15px;
@@ -401,6 +339,3 @@
 }
 
 .lab-shell .lab-heading { padding-block: 36px; }
-.lab-shell .lab-heading h1 { margin-block: 8px; font-size: clamp(32px, 4vw, 52px); }
-.lab-shell .lab-mark { width: 150px; height:150px; }
-.lab-shell .lab-mark i { font-size:44px; }

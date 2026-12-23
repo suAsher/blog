@@ -1,4 +1,4 @@
-import { test as authenticatedTest, expect, establishSession, submitRealLogin } from './fixtures';
+import { test as authenticatedTest, expect, establishSession, submitRealLogin, setTheme } from './fixtures';
 import { ContentHarness, sampleContent, unwrap } from './content-helpers';
 import type { ReadingSnapshot } from '../../src/lib/reading-sync';
 import AxeBuilder from '@axe-core/playwright';
@@ -77,7 +77,7 @@ test.describe('cross-device reading state and spaced review', () => {
     const status = page.locator('#reading-sync-status');
     await status.locator('summary').click();
     for (const theme of ['dark', 'light'] as const) {
-      await page.locator('html').evaluate((root, selected) => { root.dataset.theme = selected; }, theme);
+      await setTheme(page, theme);
       const result = await new AxeBuilder({ page }).include('#reading-sync-status').analyze();
       expect(result.violations).toEqual([]);
     }

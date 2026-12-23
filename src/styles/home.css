@@ -1,5 +1,5 @@
 /* Ordered feature modules preserve the original selector and media-query cascade. */
-@import url("./home/hero-orbit.css");
+@import url("./home/hero.css");
 @import url("./home/cards.css");
 @import url("./home/responsive.css");
 @import url("./home/enhancements.css");

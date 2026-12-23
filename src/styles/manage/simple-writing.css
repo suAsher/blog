@@ -4,11 +4,6 @@
   align-items: center;
   margin-bottom: 18px;
 }
-.writing-heading-compact h1 {
-  margin: 0;
-  font-size: 24px;
-  letter-spacing: -0.5px;
-}
 .writing-heading-actions .action-menu > summary.button {
   display: inline-flex;
   align-items: center;
@@ -19,12 +14,12 @@
   min-width: 30px;
   font-size: 16px;
   line-height: 1;
-  letter-spacing: 1px;
+  letter-spacing: normal;
 }
 .editor-more .action-menu-panel kbd {
   margin-left: 8px;
   color: var(--faint);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 /* The summary now lives inside the folded document info. */
@@ -92,6 +87,6 @@
   overflow-wrap: anywhere;
   margin-top: 5px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.65;
 }

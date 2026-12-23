@@ -1,5 +1,5 @@
 .learn-page {
-  padding-block: 76px 100px;
+  padding-block: 40px 72px;
   --path-accent: var(--accent);
 }
 [data-accent="blue"] {
@@ -9,71 +9,7 @@
   --path-accent: var(--violet);
 }
 .learn-hero {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 40px;
-  align-items: center;
-  margin-bottom: 64px;
-}
-.learn-hero h1 {
-  font-size: clamp(40px, 5.4vw, 72px);
-  line-height: 1.18;
-  letter-spacing: -0.045em;
-  margin: 24px 0;
-}
-.learn-hero h1 span {
-  color: var(--accent);
-}
-.learn-hero p {
-  color: var(--muted);
-  font-size: 16px;
-  line-height: 1.9;
-}
-.learn-constellation {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 220px;
-  background: radial-gradient(
-    ellipse at center,
-    var(--violet-bg),
-    transparent 68%
-  );
-}
-.learn-constellation span {
-  display: grid;
-  place-items: center;
-  width: 74px;
-  height: 84px;
-  border: 1px solid var(--line-strong);
-  border-radius: 20px;
-  font: 25px var(--mono);
-  color: var(--accent);
-  background: var(--surface-glass);
-  transform: rotate(-8deg);
-  box-shadow: var(--shadow);
-}
-.learn-constellation span:nth-of-type(2) {
-  color: var(--blue);
-  transform: translateY(-28px) rotate(5deg);
-}
-.learn-constellation span:nth-of-type(3) {
-  color: var(--violet);
-  transform: rotate(10deg);
-}
-.learn-constellation i {
-  width: 38px;
-  height: 1px;
-  background: var(--line-strong);
-  transform: rotate(-20deg);
-}
-.learn-constellation small {
-  position: absolute;
-  bottom: 8px;
-  font: 10px var(--mono);
-  letter-spacing: 0.2em;
-  color: var(--muted);
+  margin-bottom: 28px;
 }
 .learn-toolbar {
   display: flex;
@@ -119,7 +55,7 @@
   text-align: left;
   padding: 26px;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   background: var(--card);
   color: var(--text);
   min-width: 0;
@@ -141,7 +77,6 @@
   border-radius: 50%;
 }
 .learn-path-card:hover {
-  transform: translateY(-3px);
   border-color: var(--path-accent);
 }
 .learn-path-card[aria-current="true"] {
@@ -150,8 +85,8 @@
 }
 .learn-path-number {
   color: var(--path-accent);
-  font: 10px var(--mono);
-  letter-spacing: 0.12em;
+  font: 12px var(--mono);
+  letter-spacing: normal;
 }
 .learn-path-card strong {
   font-size: 24px;
@@ -166,7 +101,7 @@
 }
 .learn-path-meta {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   margin-top: auto;
 }
 .learn-path-card progress {
@@ -191,7 +126,7 @@
   text-align: center;
   color: var(--muted);
   border: 1px dashed var(--line-strong);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
 }
 .learn-empty > span {
   font-size: 48px;
@@ -281,7 +216,7 @@
 }
 .learn-chapter {
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   background: var(--surface-glass);
   margin-bottom: 24px;
   scroll-margin-top: 140px;
@@ -310,7 +245,7 @@
   overflow-wrap: anywhere;
 }
 .learn-chapter-count {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -335,7 +270,7 @@
 }
 .learn-lesson-number {
   color: var(--faint);
-  font: 11px var(--mono);
+  font: 12px var(--mono);
 }
 .learn-lesson-body {
   min-width: 0;
@@ -358,7 +293,7 @@
 }
 .learn-reading-status,
 .learn-is-read {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -371,14 +306,13 @@
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--line-strong);
-  border-radius: 22px;
+  border-radius: var(--radius-lg);
   padding: 30px;
   box-shadow: var(--shadow-raised);
   box-sizing: border-box;
 }
 .learn-dialog::backdrop {
-  background: #030811bb;
-  backdrop-filter: blur(7px);
+  background: var(--scrim);
 }
 .learn-dialog form {
   display: grid;
@@ -479,16 +413,8 @@
     gap: 8px;
     margin-bottom: 36px;
   }
-  .learn-constellation {
-    min-height: 155px;
-  }
-  .learn-constellation span {
-    width: 58px;
-    height: 65px;
-    font-size: 20px;
-  }
   .learn-hero .eyebrow {
-    font-size: 9px;
+    font-size: 12px;
   }
   .learn-toolbar {
     align-items: stretch;

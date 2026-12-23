@@ -125,7 +125,6 @@
   content: "";
   width: 12px;
   height: 18px;
-  background: radial-gradient(var(--muted) 1.3px, transparent 1.6px) 0 0/6px 6px;
 }
 .outline-grip:active {
   cursor: grabbing;

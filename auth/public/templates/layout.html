@@ -18,8 +18,11 @@
 {{if .Modified}}<meta property="article:modified_time" content="{{.Modified}}">{{end}}
 {{if .Site.Author}}<meta name="author" content="{{.Site.Author}}">{{end}}
 <link rel="alternate" type="application/rss+xml" title="{{.Site.Title}}" href="{{abs "/feed.xml"}}">
-<link rel="stylesheet" href="{{styleURL}}">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff">
+<script src="{{scriptURL}}"></script>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="{{styleURL}}">
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
@@ -30,6 +33,14 @@
       <a href="/blog/">文章</a>
       {{if .About}}<a href="/blog/about/"{{if .IsAbout}} aria-current="page"{{end}}>关于</a>{{end}}
       <a href="/feed.xml">RSS</a>
+      <details class="theme-menu" data-theme-menu hidden>
+        <summary aria-label="外观" title="外观"><svg data-theme-icon="light" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg><svg data-theme-icon="dark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg><svg data-theme-icon="system" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H4zM9 20h6m-3-4v4"/></svg></summary>
+        <div class="theme-panel" role="group" aria-label="外观">
+          <button type="button" data-theme-choice="light" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg><span>亮色</span><svg class="theme-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button>
+          <button type="button" data-theme-choice="dark" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg><span>暗色</span><svg class="theme-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button>
+          <button type="button" data-theme-choice="system" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H4zM9 20h6m-3-4v4"/></svg><span>跟随系统</span><svg class="theme-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button>
+        </div>
+      </details>
     </nav>
   </div>
 </header>

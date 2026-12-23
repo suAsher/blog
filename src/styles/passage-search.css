@@ -1,6 +1,6 @@
 .passage-page {
   max-width: 1060px;
-  padding-top: 64px;
+  padding-top: 40px;
   padding-bottom: 32px;
 }
 .passage-heading {
@@ -9,12 +9,6 @@
   align-items: end;
   gap: 32px;
   margin-bottom: 36px;
-}
-.passage-heading h1 {
-  font-size: clamp(36px, 5vw, 58px);
-  line-height: 1.2;
-  letter-spacing: -0.055em;
-  margin: 16px 0;
 }
 .passage-heading p {
   color: var(--muted);
@@ -176,10 +170,10 @@
   align-items: center;
   gap: 10px;
   color: var(--faint);
-  font-size: 11px;
+  font-size: 12px;
 }
 .passage-result-number {
-  font: 11px var(--mono);
+  font: 12px var(--mono);
   min-width: 22px;
 }
 .passage-kind {
@@ -238,7 +232,7 @@
   flex-wrap: wrap;
   gap: 7px;
   margin-top: 14px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .passage-route {
@@ -260,7 +254,7 @@
   align-items: baseline;
   margin-top: 14px;
   color: var(--faint);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.7;
 }
 .passage-result-tags {
@@ -327,7 +321,7 @@
 }
 .passage-footer-note {
   color: var(--faint);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.9;
   margin-top: 28px;
   display: flex;
@@ -379,9 +373,6 @@
   }
   .passage-heading {
     margin-bottom: 28px;
-  }
-  .passage-heading h1 {
-    font-size: 42px;
   }
   .passage-heading p {
     font-size: 14px;

@@ -68,12 +68,12 @@ export function placeGraphLabel(
 const GRAPH_LIMIT = 300;
 const GRAPH_EDGE_LIMIT = 2400;
 const GRAPH_PALETTE = [
-  "#78e0bd",
-  "#91bff1",
-  "#b39ae8",
-  "#efb77d",
-  "#e8889d",
-  "#82d7df",
+  "#5b8def",
+  "#3aa76d",
+  "#9a6dd7",
+  "#d9822b",
+  "#d95d5d",
+  "#2f9db5",
 ] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {

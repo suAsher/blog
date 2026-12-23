@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures';
+import { test, expect, type Page, chooseTheme } from './fixtures';
 import { readFile } from 'node:fs/promises';
 
 const featuredTitle = '把碎片知识，连成自己的系统';
@@ -186,19 +186,6 @@ test('code copy, readable table, image and table of contents work', async ({ pag
   await expect(page).toHaveURL(/#05/);
 });
 
-test('theme choice persists across pages and reloads', async ({ page }) => {
-  await page.goto('/?examples=1');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('button', { name: '切换到浅色主题' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await page.goto(featuredPath);
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await page.getByRole('button', { name: '切换到深色主题' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-});
-
 test('article return navigation and browser back retain search filters', async ({ page }) => {
   await page.goto('/articles/?examples=1');
   await page.getByRole('searchbox', { name: '搜索文章全文' }).fill('createSingleFlight');
@@ -265,7 +252,7 @@ test('opening an article keeps filters before the global app module is ready', a
   }
 });
 
-test('responsive pages fit viewport and reduced motion stops decorative animation', async ({ page }) => {
+test('responsive pages fit viewport and reduced motion keeps scrolling instant', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const path of ['/', '/articles/', featuredPath, '/library/', '/about/']) {
     await page.goto(path);
@@ -273,7 +260,6 @@ test('responsive pages fit viewport and reduced motion stops decorative animatio
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   }
   await page.goto('/?examples=1');
-  await expect(page.locator('.point-one')).toHaveCSS('animation-name', 'none');
   await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
 });
 
@@ -303,8 +289,9 @@ test('blocked local storage keeps current-page bookmarking usable with an honest
   await page.getByRole('button', { name: bookmarkLabel, exact: true }).click();
   await expect(page.getByRole('button', { name: savedLabel, exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('status').filter({ hasText: '浏览器不允许保存记录' })).toBeVisible();
-  await page.getByRole('button', { name: '切换到浅色主题' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await chooseTheme(page, '暗色');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('status').filter({ hasText: '未允许保存偏好' })).toBeVisible();
 });
 
 test('missing pages return a useful 404 with working recovery navigation', async ({ page, baseURL }) => {

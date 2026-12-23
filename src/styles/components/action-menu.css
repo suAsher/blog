@@ -19,7 +19,7 @@
   min-width: 168px;
   padding: 6px;
   border: 1px solid var(--line-strong);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--surface, var(--card));
   box-shadow: var(--shadow);
 }
@@ -29,11 +29,11 @@
   width: 100%;
   padding: 9px 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--text);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
@@ -41,7 +41,7 @@
 .action-menu-panel > a:hover,
 .action-menu-panel > button:hover,
 .action-menu-panel > a[aria-current] {
-  background: var(--accent-bg, rgba(127, 127, 127, 0.12));
+  background: var(--hover);
 }
 .action-menu-panel > [hidden] {
   display: none;
@@ -66,12 +66,12 @@
   align-items: center;
   gap: 4px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
 }
 .site-header nav .nav-more > summary::after {
   content: "▾";
-  font-size: 10px;
+  font-size: 12px;
   opacity: 0.7;
 }
 .site-header nav .nav-more > summary:hover,
@@ -93,7 +93,7 @@
     justify-content: center;
   }
   .site-header nav .nav-more > summary {
-    font-size: 11px;
+    font-size: 12px;
   }
   .site-header nav .nav-more .action-menu-panel {
     top: 100%;

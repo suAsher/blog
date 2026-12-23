@@ -1,32 +1,33 @@
 ---
+import ThemeInit from '../components/ThemeInit.astro';
+import ThemeMenu from '../components/ThemeMenu.astro';
 import '../styles/tokens.css';
+import '../styles/components/theme-menu.css';
 import '../styles/offline.css';
 ---
 <!doctype html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#090d16" />
+    <ThemeInit />
     <meta name="description" content="读取此设备上经过加密的离线资料。" />
     <title>离线阅读 · asher 知识空间</title>
     <link rel="icon" type="image/svg+xml" href="/icons/app-icon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
-    <script is:inline>try { document.documentElement.dataset.theme = localStorage.getItem('asher-theme') === 'light' ? 'light' : 'dark'; } catch {}</script>
   </head>
   <body>
     <header class="offline-header">
       <a class="offline-brand" href="/">asher <span>· 离线阅读</span></a>
       <div class="offline-actions">
+        <ThemeMenu />
         <button type="button" id="vault-lock" hidden>锁定</button>
         <button type="button" id="vault-clear">清除此设备资料</button>
       </div>
     </header>
     <main>
       <section class="offline-intro" id="offline-locked" aria-labelledby="offline-title">
-        <p class="eyebrow">ENCRYPTED ON THIS DEVICE</p>
         <h1 id="offline-title">离线，也只由你打开。</h1>
         <p>正文与配图以 AES-GCM 加密保存在此设备。离线口令独立于站点登录密码，不会保存，也无法找回。</p>
         <p id="vault-count" class="vault-count" role="status">正在检查此设备…</p>
@@ -41,7 +42,7 @@ import '../styles/offline.css';
         </form>
       </section>
       <section id="offline-library" hidden aria-labelledby="library-title">
-        <div class="library-heading"><div><p class="eyebrow">SAVED FOR SEVEN DAYS</p><h1 id="library-title">此设备的资料</h1></div><p id="library-status" role="status"></p></div>
+        <div class="library-heading"><div><h1 id="library-title">此设备的资料</h1></div><p id="library-status" role="status"></p></div>
         <ul id="offline-list" class="offline-list"></ul>
       </section>
       <article id="offline-reader" hidden>

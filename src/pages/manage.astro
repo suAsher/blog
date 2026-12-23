@@ -36,7 +36,7 @@ import { writingTemplateOptions } from '../lib/writing-templates';
         <div class="storage-note"><span class="live-dot"></span><p id="storage-status">文档与图片保存在你的服务器</p></div>
       </aside>
       <section class="writing-canvas" aria-label="文档编辑器">
-        <div id="editor-empty" class="editor-empty"><span class="empty-paper" aria-hidden="true">✧</span><span class="eyebrow">YOUR NEXT IDEA STARTS HERE</span><h2>给一个想法，留一页纸。</h2><p>站内写作会自动保存草稿。也可以把 Markdown、TXT 和配套图片一起带进来。</p><div><button class="button button-primary" id="empty-new-document">写第一篇文档</button><button class="quiet-link mint" id="empty-import">导入已有文档 <Icon name="arrow" size={16} /></button></div><span class="empty-footnote">草稿仅编辑和管理员可见。发布到空间后，所有成员均可阅读。</span></div>
+        <div id="editor-empty" class="editor-empty"><span class="empty-paper" aria-hidden="true">✧</span><h2>给一个想法，留一页纸。</h2><p>站内写作会自动保存草稿。也可以把 Markdown、TXT 和配套图片一起带进来。</p><div><button class="button button-primary" id="empty-new-document">写第一篇文档</button><button class="quiet-link mint" id="empty-import">导入已有文档 <Icon name="arrow" size={16} /></button></div><span class="empty-footnote">草稿仅编辑和管理员可见。发布到空间后，所有成员均可阅读。</span></div>
         <div id="editor-panel" hidden>
           <div class="editor-topbar"><div class="editor-state"><span id="document-status" class="status-pill">草稿</span><span id="save-status" role="status" aria-live="polite">所有修改已保存</span></div><div class="editor-actions"><a class="small-action" id="view-document" href="/articles/" hidden>查看文章 ↗</a><button class="small-action" id="restore-document" hidden>恢复为草稿</button><button class="small-action danger" id="delete-document" hidden>永久删除</button><button class="small-action" id="focus-writing" aria-pressed="false">专注写作</button><details class="action-menu editor-more"><summary class="small-action" aria-label="更多操作" title="更多操作">⋯</summary><div class="action-menu-panel"><button id="save-document" type="button">立即保存 <kbd>⌘ S</kbd></button><button id="milestone-document" type="button">保留里程碑</button><button id="open-document-history" type="button">历史版本</button><button id="export-markdown" type="button" title="下载包含元数据的 Markdown">导出 .md</button><button id="export-bundle" type="button" title="下载 Markdown 与配套图片 ZIP">打包导出（含图片）</button><hr /><button id="unpublish-document" type="button" hidden>撤回发布</button><button class="danger" id="trash-document" type="button">移入垃圾箱</button></div></details><button class="button button-primary publish-button" id="publish-document"><span id="publish-label">发布到空间</span> <Icon name="arrow" size={15} /></button></div></div>
           <div id="editor-problem" class="editor-problem" role="alert" hidden><p id="editor-problem-text"></p><div><button class="quiet-link" id="retry-save">重新保存</button><button class="quiet-link" id="reload-document" hidden>重新加载服务器版本</button><button class="quiet-link" id="download-local">下载当前未保存原文</button></div></div>
@@ -107,7 +107,7 @@ import { writingTemplateOptions } from '../lib/writing-templates';
             <button id="upload-inline-image" title="插入图片（也可直接粘贴或拖入）"><Icon name="download" size={14} /> 图片</button>
             <button id="configure-explorer" type="button" aria-haspopup="dialog" title="插入教学实验">◇ 实验</button>
           </div></div>
-          <div class="editor-body" id="editor-body" data-mode="write"><ReferencePane /><div class="source-pane"><label class="sr-only" for="document-source">Markdown 正文</label><textarea id="document-source" spellcheck="false" placeholder="从这里开始，让一个想法慢慢清晰。&#10;输入 [[ 连接已有文档，空行输入 / 插入内容块。&#10;&#10;## 一个值得深入的问题&#10;&#10;写下观察、判断，以及下一步想验证的事…"></textarea><div id="wiki-link-suggestions" class="connection-suggestions wiki-link-suggestions" role="listbox" aria-label="知识链接建议" hidden></div></div><div class="preview-pane" id="preview-pane" hidden><div class="preview-caption"><span class="eyebrow">READING PREVIEW</span><span id="preview-status">与正式文章使用相同渲染</span></div><article class="prose writing-preview" id="document-preview"></article></div></div>
+          <div class="editor-body" id="editor-body" data-mode="write"><ReferencePane /><div class="source-pane"><label class="sr-only" for="document-source">Markdown 正文</label><textarea id="document-source" spellcheck="false" placeholder="从这里开始，让一个想法慢慢清晰。&#10;输入 [[ 连接已有文档，空行输入 / 插入内容块。&#10;&#10;## 一个值得深入的问题&#10;&#10;写下观察、判断，以及下一步想验证的事…"></textarea><div id="wiki-link-suggestions" class="connection-suggestions wiki-link-suggestions" role="listbox" aria-label="知识链接建议" hidden></div></div><div class="preview-pane" id="preview-pane" hidden><div class="preview-caption"><span id="preview-status">与正式文章使用相同渲染</span></div><article class="prose writing-preview" id="document-preview"></article></div></div>
           <div class="editor-bottom"><span id="document-word-count">0 字符</span><span id="document-updated">草稿会自动保存到服务器</span></div>
         </div>
       </section>
@@ -117,7 +117,7 @@ import { writingTemplateOptions } from '../lib/writing-templates';
   <dialog id="writing-template-dialog" class="authoring-dialog" aria-labelledby="writing-template-title">
     <form>
       <header class="authoring-dialog-heading">
-        <div><span class="eyebrow">START WITH A QUESTION</span><h2 id="writing-template-title">给思考一个起点。</h2></div>
+        <div><h2 id="writing-template-title">给思考一个起点。</h2></div>
         <button class="button" id="close-writing-template" type="button">关闭</button>
       </header>
       <p class="authoring-intro">选择适合这次表达的结构。每个提示都能修改，已有文档会先保存。</p>
@@ -133,7 +133,6 @@ import { writingTemplateOptions } from '../lib/writing-templates';
           ))}
         </fieldset>
         <section class="template-preview-pane" aria-label="模板内容预览">
-          <span class="eyebrow">YOUR EDITABLE OUTLINE</span>
           <pre id="writing-template-preview" tabindex="0" role="region" aria-label="Markdown 写作骨架，可滚动"></pre>
         </section>
       </div>
@@ -142,7 +141,7 @@ import { writingTemplateOptions } from '../lib/writing-templates';
   </dialog>
   <dialog id="explorer-config-dialog" class="authoring-dialog explorer-config-dialog" aria-labelledby="explorer-config-title">
     <form>
-      <header class="authoring-dialog-heading"><div><span class="eyebrow">EXPLAIN THROUGH EXPLORATION</span><h2 id="explorer-config-title">让读者动手理解。</h2></div><button class="button" id="close-explorer-config" type="button">关闭</button></header>
+      <header class="authoring-dialog-heading"><div><h2 id="explorer-config-title">让读者动手理解。</h2></div><button class="button" id="close-explorer-config" type="button">关闭</button></header>
       <p class="authoring-intro">选择本站教学模型，试用后插入正文。模型用于解释机制，数值不代表生产实测。</p>
       <div class="explorer-config-fields">
         <div class="explorer-config-field">
@@ -161,7 +160,7 @@ import { writingTemplateOptions } from '../lib/writing-templates';
   </dialog>
   <dialog id="import-dialog" aria-labelledby="import-title">
     <div class="import-heading">
-      <div><span class="eyebrow">BRING YOUR KNOWLEDGE HOME</span><h2 id="import-title">把已有的思考，带进来<span>。</span></h2></div>
+      <div><h2 id="import-title">把已有的思考，带进来<span>。</span></h2></div>
       <button class="icon-button" id="close-import" aria-label="关闭导入"><Icon name="close" /></button>
     </div>
     <p class="import-intro">Markdown、TXT 与 PNG / JPG / GIF / WebP 图片。配图请与文档一起选择文件夹，保留原有相对路径。可以同时选择课程清单 index.json，在本机预览章节。</p>
@@ -188,7 +187,7 @@ import { writingTemplateOptions } from '../lib/writing-templates';
   </dialog>
   <dialog id="history-dialog" class="revision-dialog" aria-labelledby="history-title">
     <div class="revision-heading">
-      <div><span class="eyebrow">VERSIONS OF YOUR THINKING</span><h2 id="history-title">找回思考的一个版本</h2><p id="history-document-title"></p></div>
+      <div><h2 id="history-title">找回思考的一个版本</h2><p id="history-document-title"></p></div>
       <button class="icon-button" id="close-document-history" aria-label="关闭历史版本"><Icon name="close" /></button>
     </div>
     <p class="revision-intro">最多保留 12 个历史版本，合计上限 6 MiB。优先保留近期里程碑和发布等关键版本。恢复仅更新工作稿。</p>
@@ -204,7 +203,7 @@ import { writingTemplateOptions } from '../lib/writing-templates';
     <div class="revision-footer"><span id="revision-busy" role="status"></span><button class="button button-primary" id="restore-revision" disabled>恢复此版本到工作副本</button></div>
   </dialog>
   <dialog id="publish-review-dialog" class="revision-dialog" aria-labelledby="publish-review-title">
-    <div class="revision-heading"><div><span class="eyebrow">READY FOR YOUR READERS</span><h2 id="publish-review-title">发布前，再看一眼变化</h2><p id="publish-review-document"></p></div></div>
+    <div class="revision-heading"><div><h2 id="publish-review-title">发布前，再看一眼变化</h2><p id="publish-review-document"></p></div></div>
     <p id="publish-audience" class="revision-intro"></p>
     <p id="publish-legend" class="diff-legend"><span>− 线上已发布版本</span><span>+ 当前工作副本</span></p>
     <div id="publish-comparison" class="revision-comparison publish-comparison"></div>

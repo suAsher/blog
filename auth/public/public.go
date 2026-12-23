@@ -1,6 +1,7 @@
 // Package public serves the anonymous, indexable part of the site: public
 // article pages, the article index, RSS, sitemap and robots.txt. Every page is
-// rendered on the server so readers and crawlers need no JavaScript.
+// rendered on the server so readers and crawlers need no JavaScript; one small
+// script only remembers a light or dark appearance.
 package public
 
 import (
@@ -22,7 +23,7 @@ import (
 	"asher.space/auth/content"
 )
 
-//go:embed templates/*.html style.css
+//go:embed templates/*.html style.css theme.js
 var files embed.FS
 
 const (
@@ -45,6 +46,7 @@ type Handler struct {
 	site  Site
 	pages *template.Template
 	css   []byte
+	theme []byte
 	now   func() time.Time
 
 	mu     sync.Mutex
@@ -67,12 +69,18 @@ func New(store *content.Store, site Site) *Handler {
 	}
 	site.Origin = strings.TrimRight(site.Origin, "/")
 	css, _ := files.ReadFile("style.css")
-	style := fmt.Sprintf("/blog/style.css?v=%x", sha256.Sum256(css))[:len("/blog/style.css?v=")+12]
+	theme, _ := files.ReadFile("theme.js")
+	// Addresses change with the content, so caches never mix two versions.
+	versioned := func(path string, data []byte) string {
+		return path + "?v=" + fmt.Sprintf("%x", sha256.Sum256(data))[:12]
+	}
+	style, script := versioned("/blog/style.css", css), versioned("/blog/theme.js", theme)
 	funcs := template.FuncMap{
-		"lead":     lead,
-		"styleURL": func() string { return style },
-		"safe":     func(value string) template.HTML { return template.HTML(value) },
-		"abs":      func(path string) string { return site.Origin + path },
+		"lead":      lead,
+		"styleURL":  func() string { return style },
+		"scriptURL": func() string { return script },
+		"safe":      func(value string) template.HTML { return template.HTML(value) },
+		"abs":       func(path string) string { return site.Origin + path },
 		"tagURL": func(tag string) string {
 			return "/blog/?tag=" + url.QueryEscape(tag)
 		},
@@ -84,7 +92,7 @@ func New(store *content.Store, site Site) *Handler {
 		},
 	}
 	pages := template.Must(template.New("").Funcs(funcs).ParseFS(files, "templates/*.html"))
-	return &Handler{store: store, site: site, pages: pages, css: css, now: time.Now}
+	return &Handler{store: store, site: site, pages: pages, css: css, theme: theme, now: time.Now}
 }
 
 // Matches reports whether a path belongs to the public site.
@@ -137,8 +145,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	header.Set("X-Content-Type-Options", "nosniff")
 	header.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 	header.Set("X-Frame-Options", "DENY")
-	// Public pages carry no scripts at all.
-	header.Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+	// The only script is the site's own appearance switch; pages work without it.
+	header.Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 	path := r.URL.Path
 	switch {
 	case path == "/robots.txt":
@@ -149,6 +157,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		header.Set("Content-Type", "text/css; charset=utf-8")
 		header.Set("Cache-Control", "public, max-age=3600")
 		_, _ = w.Write(h.css)
+	case path == "/blog/theme.js":
+		header.Set("Content-Type", "text/javascript; charset=utf-8")
+		header.Set("Cache-Control", "public, max-age=3600")
+		_, _ = w.Write(h.theme)
 	case path == "/blog/":
 		h.list(w, r)
 	case path == "/blog/about":

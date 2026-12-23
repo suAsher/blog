@@ -1,7 +1,6 @@
 <section id="archive" aria-labelledby="archive-title">
   <header class="archive-heading">
     <div>
-      <span class="eyebrow">EXPERIMENT ARCHIVE</span>
       <h2 id="archive-title">实验档案</h2>
     </div>
     <a class="quiet-link mint" href="#compare">新建实验 ↑</a>
@@ -53,7 +52,7 @@
 <script>import "../scripts/experiment-archive";</script>
 <style is:global>
   #archive {padding:30px 0 48px;border-top:1px solid var(--line);scroll-margin-top:112px;overflow-wrap:anywhere;}
-  #archive h2 {font-size:clamp(25px,3vw,38px);font-weight:560;margin-top:6px}
+  #archive h2 {font-size:22px;font-weight:600}
   #archive h3 {font-size:18px;font-weight:560}
   #archive p,#archive small,#archive-size {color:var(--muted);font-size:13px;line-height:1.75;margin-top:6px}
   #archive p:empty {display:none}
@@ -61,7 +60,7 @@
   .archive-heading,.archive-controls,#archive-filter,.archive-item,.archive-row {display:flex;align-items:center;gap:10px;justify-content:space-between}
   .archive-heading,.archive-controls {flex-wrap:wrap}
   .archive-body {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:40px;margin-top:22px}
-  .archive-detail {padding:24px;border-radius:18px;border:1px solid var(--line-strong);background:linear-gradient(135deg,var(--accent-bg),var(--violet-bg));align-self:start;}
+  .archive-detail {padding:24px;border-radius:var(--radius-lg);border:1px solid var(--line-strong);align-self:start;}
   #archive input[type=search],#archive select {min-width:0;background:var(--input);color:var(--text);font-size:14px;padding:10px;border-radius:10px;border:1px solid var(--line-strong)}
   #archive-filter input {flex:1}
   #archive select {display:block;width:100%;margin-top:6px}

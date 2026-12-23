@@ -18,7 +18,7 @@ export function initEditorialReader(data: DocumentDetail, body: HTMLElement) {
   const headings = articleOverview(data.headings || []);
   if (overview) {
     overview.hidden = headings.length === 0;
-    overview.replaceChildren(node("span", "READING MAP / 本篇线索", "eyebrow"));
+    overview.replaceChildren(node("span", "本篇线索", "eyebrow"));
     const list = node("ol");
     for (const heading of headings) {
       const row = node("li");

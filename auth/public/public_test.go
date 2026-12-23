@@ -88,7 +88,7 @@ func TestListShowsOnlyPublicSnapshots(t *testing.T) {
 			t.Errorf("list leaks %q", leak)
 		}
 	}
-	if csp := response.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "default-src 'none'") {
+	if csp := response.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "default-src 'none'") || !strings.Contains(csp, "script-src 'self';") || strings.Contains(csp, "unsafe") {
 		t.Errorf("unexpected CSP %q", csp)
 	}
 	if tagged := get(t, f.handler, "/blog/?tag=go").Body.String(); !strings.Contains(tagged, "公开文章") || strings.Contains(tagged, "第二篇") {
