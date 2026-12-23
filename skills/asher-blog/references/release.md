@@ -78,6 +78,20 @@ go version -m "$OUT/auth-service"
 
 回读主分支和标签指向的提交并与 `TESTED_SHA` 逐项比较，标签对象与本机同名标签对象核对。若推送失败或结果未知，先读远端确认实际状态，保留本地标签。仅在确认目标仍正确时重试同一推送。遇到分叉、已有不同标签或不支持原子更新时，不强推、不覆盖标签。参考 [Git 原子推送](https://git-scm.com/docs/git-push)。
 
+## 推送容器镜像
+
+用户要求把某个版本推到镜像仓库时执行。镜像取自服务器上已校验、已展开的发布目录，与线上逐字节一致，不重新构建网页或程序。推送镜像不改变线上运行方式。
+
+```bash
+ssh "$SERVER" "bash -s $ID $REGISTRY" < "$BLOG_SKILL/scripts/server/images.sh"        # 只构建和试运行
+ssh "$SERVER" "bash -s $ID $REGISTRY push" < "$BLOG_SKILL/scripts/server/images.sh"   # 再推送
+```
+
+- `$REGISTRY` 是用户给出的仓库前缀，例如 `registry.example.com/name`。沿用服务器上已有的登录，不读取或输出凭据；没有登录时请用户自己登录。
+- 产物为 `asher-blog-web` 和 `asher-blog-auth`，标签为 `版本-提交前 8 位`。同名标签已存在时脚本停止，不覆盖。
+- 镜像不含文章、账号和配置。构建文件在 `deploy/images/`；早于它的发布目录没有这些文件，用环境变量 `ASHER_DOCKERFILES` 指向单独上传的目录。
+- 首次推送前确认仓库是公开还是私有：有的命名空间会自动建成公开仓库。推送后从仓库重新拉取，核对镜像 ID，并在未登录状态下检查能否读取，结果告诉用户。
+
 ## 创建 GitHub Release
 
 只在用户要求发布版本页时执行。先在 [Releases](https://github.com/suAsher/blog/releases) 核对版本是否已有发布页或草稿，避免重复创建。若已授权且连接器支持，可用等价操作。

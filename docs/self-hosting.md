@@ -49,6 +49,10 @@ docker compose -f compose.prebuilt.yaml up -d --no-build --wait
 
 更新时先上传到新的版本目录，再从该目录使用相同 Compose 项目名 `-p asher-knowledge` 启动，并检查健康状态。保留前一个版本目录，回滚时从前一个目录执行相同命令并加 `--force-recreate`。不要同时启动两套 Compose 配置；它们使用相同项目名和本机端口。若用 `current` 符号链接切换版本，也需重建容器以重新绑定内容目录。
 
+### 独立镜像
+
+`deploy/images/` 把已校验的发布包做成两个镜像：`web.Dockerfile` 含网页和 Nginx 配置，`auth.Dockerfile` 含文档与会话服务。镜像不含文章、账号和配置，运行 auth 镜像时仍需挂载 `/run/auth/config.json` 和 `/data/content`。构建、试运行和推送见项目 skill 的 `scripts/server/images.sh`。
+
 ### 静态页面诊断：SSH 隧道
 
 隧道直连 Nginx 可检查页面外壳和静态示例，不提供完整的登录、写作或内容 API。完整私有博客仍需下方 HTTPS 网关。在自己的电脑运行，替换示例中的服务器登录名和地址：
