@@ -1,0 +1,32 @@
+# Runs the published site image. Copy to /srv/asher-knowledge/compose.yaml next to
+# images.env, which names the exact versions of both images.
+name: asher-knowledge
+
+services:
+  blog:
+    image: ${BLOG_WEB_IMAGE:?Set BLOG_WEB_IMAGE in images.env}
+    user: "101:101"
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m,mode=1777
+    mem_limit: 96m
+    cpus: 0.50
+    pids_limit: 64
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "2m"
+        max-file: "3"

@@ -53,6 +53,8 @@ docker compose -f compose.prebuilt.yaml up -d --no-build --wait
 
 `deploy/images/` 把已校验的发布包做成两个镜像：`web.Dockerfile` 含网页和 Nginx 配置，`auth.Dockerfile` 含文档与会话服务。镜像不含文章、账号和配置，运行 auth 镜像时仍需挂载 `/run/auth/config.json` 和 `/data/content`。构建、试运行和推送见项目 skill 的 `scripts/server/images.sh`。
 
+直接用镜像运行时，将 [compose.web-image.yaml](../deploy/compose.web-image.yaml) 复制为 `/srv/asher-knowledge/compose.yaml`，[compose.session-image.yaml](../deploy/compose.session-image.yaml) 复制为 `gateway/compose.session.yaml`，在根目录的 `images.env` 写明两个镜像的完整标签，并在每条 Compose 命令中加上 `--env-file /srv/asher-knowledge/images.env`。已有站点可用 `scripts/server/use-images.sh` 转换，版本不变。
+
 ### 静态页面诊断：SSH 隧道
 
 隧道直连 Nginx 可检查页面外壳和静态示例，不提供完整的登录、写作或内容 API。完整私有博客仍需下方 HTTPS 网关。在自己的电脑运行，替换示例中的服务器登录名和地址：

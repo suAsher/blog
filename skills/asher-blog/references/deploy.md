@@ -31,20 +31,31 @@ ssh "$SERVER" "bash -s $ID" < "$BLOG_SKILL/scripts/server/prepare.sh"
 ```
 
 - 网关有两种结构。**独立网关**自己占用 80/443，用三份 Compose。**共用服务器**由已有的 Nginx 负责域名、证书和 80/443，网关只监听 `127.0.0.1:18080`，没有 `compose.http.yaml`。以 `gateway/` 里实际存在的文件为准，漏掉或多加一份都会改变端口。
-- 下面是服务器 Bash 辅助函数，两种结构通用。`site_compose` 的首个参数为本次明确选定的版本绝对路径。静态服务名为 `blog`。版本目录要用 `readlink -f` 得到的真实路径，从 `current` 链接进入再写相对路径会指错位置。保持同一项目名。重定向标准输入可防止 Compose 消耗通过 SSH 传递的后续脚本。
+- 程序有两种运行方式，以根目录有没有 `images.env` 区分。**镜像方式**直接运行 `images.env` 写明的 `asher-blog-web` 和 `asher-blog-auth`，静态站点用根目录的 `compose.yaml`。**文件方式**用基础镜像挂载发布目录里的文件。两种方式都保留 `releases/`、`current` 和 `gateway/auth-service`，用来核对版本和制作镜像。
+- 镜像方式在切换前多一步：`prepare.sh` 之后按[推送容器镜像](release.md#推送容器镜像)制作并推送本次镜像，`switch.sh` 会核对镜像标注的提交号，缺少时拒绝切换。`switch.sh` 不更新 Compose 文件；新版的 `deploy/compose.web-image.yaml` 或 `deploy/compose.session-image.yaml` 有变化时，先审阅，再单独更新根目录 `compose.yaml` 和 `gateway/compose.session.yaml`。
+- 从文件方式改为镜像方式，每台服务器执行一次 [use-images.sh](../scripts/server/use-images.sh)。它不改变版本，停写十余秒，失败会恢复原方式：
+
+```bash
+ssh "$SERVER" "bash -s $REGISTRY" < "$BLOG_SKILL/scripts/server/use-images.sh"
+```
+
+- 下面是服务器 Bash 辅助函数，以上结构和运行方式通用。`site_compose` 的首个参数为本次明确选定的版本绝对路径。静态服务名为 `blog`。版本目录要用 `readlink -f` 得到的真实路径，从 `current` 链接进入再写相对路径会指错位置。保持同一项目名。重定向标准输入可防止 Compose 消耗通过 SSH 传递的后续脚本。
 
 ```bash
 ROOT=/srv/asher-knowledge
+images=()
+[ ! -e "$ROOT/images.env" ] || images=(--env-file "$ROOT/images.env")
 gateway_compose() (
   cd "$ROOT/gateway" || exit 1
   files=(-f compose.yaml)
   [ ! -e compose.http.yaml ] || files+=(-f compose.http.yaml)
-  docker compose --env-file runtime.env "${files[@]}" -f compose.session.yaml "$@" </dev/null
+  docker compose --env-file runtime.env "${images[@]}" "${files[@]}" -f compose.session.yaml "$@" </dev/null
 )
 site_compose() (
-  cd "$1" || exit 1
+  file=compose.prebuilt.yaml
+  if [ ${#images[@]} -gt 0 ]; then cd "$ROOT" || exit 1; file=compose.yaml; else cd "$1" || exit 1; fi
   shift
-  docker compose --env-file "$ROOT/runtime.env" -f compose.prebuilt.yaml "$@" </dev/null
+  docker compose --env-file "$ROOT/runtime.env" "${images[@]}" -f "$file" "$@" </dev/null
 )
 gateway_compose config --quiet
 site_compose "$ROOT/releases/${ID:?需设置本次发布目录名}" config --quiet
