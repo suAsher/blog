@@ -49,13 +49,13 @@ test.describe('appearance', () => {
     const peer = await context.newPage();
     await peer.goto('/about/');
     await chooseTheme(page, '暗色');
-    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(25, 25, 25)');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(18, 21, 30)');
     await expect(peer.locator(html)).toHaveAttribute('data-theme', 'dark');
-    await expect(peer.locator('body')).toHaveCSS('background-color', 'rgb(25, 25, 25)');
+    await expect(peer.locator('body')).toHaveCSS('background-color', 'rgb(18, 21, 30)');
     await peer.close();
     await context.clearCookies();
     await page.goto('/login/');
-    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(25, 25, 25)');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(18, 21, 30)');
     expect(errors).toEqual([]);
   });
 

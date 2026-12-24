@@ -4,6 +4,7 @@ import ThemeInit from '../components/ThemeInit.astro';
 import ThemeMenu from '../components/ThemeMenu.astro';
 import NavigationTransitions from '../components/NavigationTransitions.astro';
 import QuickCapture from '../components/daily/QuickCapture.astro';
+import GrowthRings from '../components/GrowthRings.astro';
 import SyncStatus from '../components/SyncStatus.astro';
 import { exampleContentEnabled } from '../lib/examples';
 import '../styles/global.css';
@@ -11,6 +12,8 @@ import '../styles/graph.css';
 interface Props { title?: string; description?: string; active?: string; article?: boolean }
 const { title, description = '一个安静的角落，用来探索技术、连接知识，也留住思考。', active = '', article = false } = Astro.props;
 const includeExamples = exampleContentEnabled(process.env.BLOG_INCLUDE_EXAMPLES);
+// The home cover and the writing workspace have their own canvas; other pages share one.
+const backdrop = !['home', 'manage'].includes(active);
 const moreActive = ['library', 'graph', 'manage', 'workspaces', 'ask', 'about', 'inbox'].includes(active ?? '');
 ---
 <!doctype html>
@@ -51,7 +54,7 @@ const moreActive = ['library', 'graph', 'manage', 'workspaces', 'ask', 'about', 
       }, { capture: true });
     </script>
   </head>
-  <body class:list={[{ 'article-page': article }]}>
+  <body class:list={[{ 'article-page': article }]} data-section={active || undefined}>
     <a class="skip-link" href="#main">跳到主要内容</a>
     <header class="site-header">
       <div class="header-inner">
@@ -87,6 +90,7 @@ const moreActive = ['library', 'graph', 'manage', 'workspaces', 'ask', 'about', 
         </div>
       </div>
     </header>
+    {backdrop && <div class="page-backdrop" aria-hidden="true"><GrowthRings seed={active || 'space'} count={11} size={600} /></div>}
     <main id="main"><slot /></main>
     <footer class="site-footer shell"><a class="footer-brand" href="/">asher <span>· 知识空间</span></a><span>© {new Date().getFullYear()}</span><div id="device-tools"><SyncStatus /></div></footer>
     <dialog id="search-dialog" aria-labelledby="search-title">

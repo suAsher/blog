@@ -2,6 +2,7 @@ import { readState, saveState, updateEntry, type ReadingState, type ReadingEntry
 import type { ReadingReviewAction } from '../lib/reading-sync';
 import type { SearchArticle } from '../lib/search';
 import { searchArticles, getTags, getCategories } from '../lib/search';
+import { growthRings, ringsForMinutes, toneOf } from '../lib/rings';
 import { ApiError, requestJSON, type DocumentList } from '../lib/documents';
 import { shouldUseExamples } from '../lib/examples';
 
@@ -133,10 +134,23 @@ export function syncBookmarkButtons() {
     if (text) text.textContent = saved ? '取消收藏' : '收藏';
   });
 }
+const SVG = 'http://www.w3.org/2000/svg';
+/** An article's own rings: drawn from its id, with more rings for longer reads. */
+export function articleRings(article: SearchArticle, size: number, extra = 0) {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('article-rings');
+  const count = ringsForMinutes(article.readingMinutes) + extra;
+  for (const path of growthRings({ seed: article.id, count, radius: size * 0.44, cx: size / 2, cy: size / 2 }).paths) {
+    const ring = document.createElementNS(SVG, 'path'); ring.setAttribute('d', path); svg.append(ring);
+  }
+  return svg;
+}
 export function makeCard(article: SearchArticle, resume = false, library = true) {
   const card = element('article', library ? 'article-card library-card' : 'article-card');
-  // A shared placeholder says nothing about an article and pushes the next one
-  // off the screen, so only a chosen cover takes up space.
+  card.dataset.tone = toneOf(article.category || '');
+  // Only a chosen cover takes up space; other cards carry their small ring mark.
   if (article.cover) {
     const cover = element('a', 'card-cover');
     cover.href = articleUrl(article.id, resume);
@@ -150,7 +164,9 @@ export function makeCard(article: SearchArticle, resume = false, library = true)
   const content = element('div', 'card-content');
   card.dataset.articleCard = article.id;
   const meta = element('div', 'card-meta');
-  meta.append(element('span', 'demo-mark', article.demo ? '示例文章' : article.category || '文章'), element('span', '', `${article.readingMinutes} 分钟阅读`));
+  const mark = element('span', 'card-category');
+  mark.append(articleRings(article, 40), element('span', 'demo-mark', article.demo ? '示例文章' : article.category || '文章'));
+  meta.append(mark, element('span', '', `${article.readingMinutes} 分钟阅读`));
   const heading = element('h3');
   const link = element('a', '', article.title); link.href = articleUrl(article.id, resume); heading.append(link);
   const bottom = element('div', 'card-bottom');

@@ -34,6 +34,23 @@ test.describe("visual system regressions", () => {
     }
   });
 
+  test("the login cover stays beside or above a fully visible form", async ({
+    page, context,
+  }) => {
+    await page.goto("about:blank");
+    await context.clearCookies();
+    for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 640 }]) {
+      await page.setViewportSize(size);
+      await page.goto("/login/");
+      const cover = (await page.locator(".login-cover").boundingBox())!;
+      const form = (await page.locator("#login-form").boundingBox())!;
+      const beside = cover.x + cover.width <= form.x;
+      expect(beside || cover.y + cover.height <= form.y).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    }
+    await expect(page.locator(".login-cover svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
   test("the image viewer occupies the complete viewport without inherited dialog offset", async ({
     page,
   }) => {

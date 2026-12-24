@@ -19,7 +19,7 @@
 {{if .Site.Author}}<meta name="author" content="{{.Site.Author}}">{{end}}
 <link rel="alternate" type="application/rss+xml" title="{{.Site.Title}}" href="{{abs "/feed.xml"}}">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f2f4fa">
 <script src="{{scriptURL}}"></script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="{{styleURL}}">
@@ -28,7 +28,7 @@
 <a class="skip" href="#main">跳到正文</a>
 <header class="site-header">
   <div class="wrap header-row">
-    <a class="brand" href="/blog/">{{.Site.Title}}</a>
+    <a class="brand" href="/blog/"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><rect class="brand-tile" width="48" height="48" rx="14"/><path fill="#fff" d="M15 20c0-8 19-8 19 1v14h-5v-3c-7 7-18 2-16-5 1-6 10-7 16-5v-2c0-4-8-4-9 0zm14 6c-5-2-11-1-11 3 0 4 11 3 11-3"/></svg>{{.Site.Title}}</a>
     <nav aria-label="站点">
       <a href="/blog/">文章</a>
       {{if .About}}<a href="/blog/about/"{{if .IsAbout}} aria-current="page"{{end}}>关于</a>{{end}}

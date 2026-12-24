@@ -198,14 +198,14 @@
 }
 .callout-tip {
   border-left-color: var(--violet) !important;
-  background: var(--violet)0b !important;
+  background: var(--violet-bg) !important;
 }
 .callout-tip .callout-heading {
   color: var(--violet);
 }
 .callout-warning {
   border-left-color: var(--warm) !important;
-  background: var(--warm)0b !important;
+  background: var(--warm-bg) !important;
 }
 .callout-warning .callout-heading {
   color: var(--warm);

@@ -1,12 +1,16 @@
 import type { SearchArticle } from '../lib/search';
-import { articleUrl, element, makeCard, queryPublished, syncBookmarkButtons, usingExamples } from './shared';
+import { toneOf } from '../lib/rings';
+import { articleRings, articleUrl, element, makeCard, queryPublished, syncBookmarkButtons, usingExamples } from './shared';
 
 const area = document.getElementById('home-featured');
 function featuredCard(article: SearchArticle) {
   const card = element('article', 'featured-card');
+  card.dataset.tone = toneOf(article.category || '');
   const cover = element('a', 'featured-image'); cover.href = articleUrl(article.id); cover.tabIndex = -1; cover.setAttribute('aria-hidden', 'true');
-  const image = element('img'); image.src = article.cover || '/images/orbit.svg'; image.alt = ''; image.width = 600; image.height = 500;
-  cover.append(image);
+  if (article.cover) {
+    const image = element('img'); image.src = article.cover; image.alt = ''; image.width = 600; image.height = 500;
+    cover.append(image);
+  } else { cover.classList.add('featured-rings'); cover.append(articleRings(article, 400, 6)); }
   const content = element('div', 'featured-copy');
   content.append(element('div', 'featured-label', article.demo ? '示例阅读 · 演示内容' : '最近发布'));
   const title = element('h3'); const link = element('a', '', article.title); link.href = articleUrl(article.id); title.append(link); content.append(title, element('p', '', article.description));

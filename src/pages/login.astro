@@ -2,6 +2,16 @@
 import ThemeInit from '../components/ThemeInit.astro';
 import ThemeMenu from '../components/ThemeMenu.astro';
 import NavigationTransitions from '../components/NavigationTransitions.astro';
+import GrowthRings from '../components/GrowthRings.astro';
+// General subjects only: this page is public and says nothing about the articles.
+const marks = [
+  { ring: 3, from: 70, to: 214, tone: 'sun', label: 'Linux' },
+  { ring: 5, from: 160, to: 292, tone: 'leaf', label: 'Go' },
+  { ring: 7, from: 110, to: 196, tone: 'sky', label: '网络', side: 'left' as const },
+  { ring: 8, from: 236, to: 318, tone: 'coral', label: '容器' },
+  { ring: 10, from: 188, to: 247, tone: 'iris', label: '监控' },
+  { ring: 11, from: 262, to: 294, tone: 'sun', label: 'AI' },
+];
 ---
 <!doctype html>
 <html lang="zh-CN" data-theme="light">
@@ -25,6 +35,13 @@ import NavigationTransitions from '../components/NavigationTransitions.astro';
     </header>
 
     <main class="login-main">
+      <div class="login-cover">
+        <GrowthRings seed="asher" count={19} size={900} reach={0.63} marks={marks} />
+        <div class="cover-copy">
+          <p class="cover-title">让知识生长，<br />让思考发光。</p>
+          <p class="cover-note">在文字里探索，在实践中理解。让零散的想法，逐渐连成自己的地图。</p>
+        </div>
+      </div>
       <section class="login-card" aria-labelledby="login-title">
         <h1 id="login-title">欢迎回来</h1>
         <p class="card-description">登录后继续阅读和写作。</p>

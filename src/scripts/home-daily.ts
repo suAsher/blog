@@ -183,7 +183,7 @@ function renderDashboard(data: Dashboard) {
   );
   map?.setAttribute(
     "aria-label",
-    `过去 366 天写作活动；${data.streak.current} 天连续记录。虚线表示未知历史。`,
+    `过去 366 天写作活动；${data.streak.current} 天连续记录。小圆点表示未知历史。`,
   );
   const streak = document.querySelector<HTMLElement>("#today-streak");
   if (streak)
@@ -192,7 +192,7 @@ function renderDashboard(data: Dashboard) {
   if (history)
     history.textContent = data.historyComplete
       ? "每格代表当天有内容的文档数。"
-      : "虚线表示尚未记录的历史；空格不代表那天没有写作。";
+      : "小圆点表示尚未记录的历史，不代表那天没有写作。";
   const lists = document.querySelector<HTMLElement>("#today-lists");
   lists?.replaceChildren(
     section(

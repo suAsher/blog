@@ -1,5 +1,6 @@
 {{define "list"}}{{template "head" .}}
 <section class="wrap hero">
+  {{template "rings"}}
   <h1>{{if .Tag}}#{{.Tag}}{{else}}{{.Site.Title}}{{end}}</h1>
   {{if .Tag}}<p class="lede">{{.Total}} 篇文章 · <a href="/blog/">查看全部</a></p>
   {{else if .Description}}<p class="lede">{{.Description}}{{if .About}} <a href="/blog/about/">关于作者</a>{{end}}</p>{{end}}

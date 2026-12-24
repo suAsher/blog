@@ -1,0 +1,371 @@
+/* Growth rings and topic colour: the layer that gives pages their character.
+   Loaded last, because it dresses surfaces that other files lay out. */
+
+/* Six stable topic tones, chosen by category in src/lib/rings.ts. */
+[data-tone="0"] { --tone: var(--accent); --tone-bg: var(--accent-bg); }
+[data-tone="1"] { --tone: var(--green); --tone-bg: var(--green-bg); }
+[data-tone="2"] { --tone: var(--coral); --tone-bg: var(--coral-bg); }
+[data-tone="3"] { --tone: var(--violet); --tone-bg: var(--violet-bg); }
+[data-tone="4"] { --tone: var(--blue); --tone-bg: var(--blue-bg); }
+[data-tone="5"] { --tone: var(--warm); --tone-bg: var(--warm-bg); }
+
+/* Each destination keeps one colour in the navigation and behind its title. */
+body { --section: var(--accent); --section-bg: var(--accent-bg); }
+body:is([data-section="learn"], [data-section="library"]) { --section: var(--green); --section-bg: var(--green-bg); }
+body:is([data-section="lab"], [data-section="graph"]) { --section: var(--violet); --section-bg: var(--violet-bg); }
+body:is([data-section="inbox"], [data-section="workspaces"]) { --section: var(--warm); --section-bg: var(--warm-bg); }
+body[data-section="ask"] { --section: var(--blue); --section-bg: var(--blue-bg); }
+body[data-section="about"] { --section: var(--coral); --section-bg: var(--coral-bg); }
+
+.growth-rings {
+  max-width: none;
+  overflow: visible;
+}
+.rings > path {
+  stroke: var(--ring-color, var(--cover-ring));
+  stroke-width: 1.2;
+  stroke-opacity: calc(0.52 - var(--ring) * 0.022);
+}
+.ring-core {
+  fill: var(--ring-color, var(--on-cover));
+}
+.ring-mark {
+  --mark-color: var(--mark-sun);
+}
+.ring-mark[data-mark="coral"] { --mark-color: var(--mark-coral); }
+.ring-mark[data-mark="leaf"] { --mark-color: var(--mark-leaf); }
+.ring-mark[data-mark="sky"] { --mark-color: var(--mark-sky); }
+.ring-mark[data-mark="iris"] { --mark-color: var(--mark-iris); }
+.ring-mark > path {
+  stroke: var(--mark-color);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.ring-mark > circle {
+  fill: var(--mark-color);
+  stroke: var(--cover);
+  stroke-width: 4;
+  paint-order: stroke;
+}
+
+/* Page backdrop: a wash of the section colour with rings at its right edge. */
+body {
+  position: relative;
+}
+.page-backdrop {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 400px;
+  overflow: hidden;
+  background: linear-gradient(var(--section-bg), transparent);
+  -webkit-mask-image: linear-gradient(#000 45%, transparent);
+  mask-image: linear-gradient(#000 45%, transparent);
+  pointer-events: none;
+}
+.page-backdrop > .growth-rings {
+  --ring-color: var(--section);
+  position: absolute;
+  top: -110px;
+  right: max(-130px, calc((100vw - var(--content-width)) / 2 - 190px));
+  width: 560px;
+}
+
+/* Reading keeps the wash quiet, and focus mode removes it. */
+.article-page .page-backdrop {
+  height: 320px;
+  opacity: 0.7;
+}
+.focus-mode .page-backdrop {
+  display: none;
+}
+.page-backdrop .ring-core {
+  display: none;
+}
+/* Panels that used to show the page through now sit above the wash. */
+:is(.graph-stats > div, .learn-empty, .passage-route, .ws-main, .ws-view-empty, .demo-explanation, .compare-report, .archive-detail, .lab-index a, .prose .table-wrap) {
+  background: var(--surface);
+}
+
+.privacy-note {
+  background: color-mix(in srgb, var(--blue) 9%, var(--surface));
+}
+
+/* Shell */
+.site-header nav .nav-more > summary {
+  padding: 6px 11px;
+  border-radius: var(--radius-sm);
+}
+.brand-symbol {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--cover);
+  color: var(--on-cover);
+}
+.site-header nav a[aria-current],
+.site-header nav .nav-more > summary[aria-current] {
+  color: var(--section);
+  background: var(--section-bg);
+}
+.search-trigger {
+  border-color: var(--line);
+}
+.site-footer {
+  color: var(--muted);
+}
+
+/* Home cover */
+.hero.shell {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: 312px;
+  margin-top: 24px;
+  padding: 44px 48px;
+  border-radius: 24px;
+  background: linear-gradient(120deg, var(--cover), var(--cover-deep));
+  color: var(--on-cover);
+}
+.hero > .growth-rings {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: -70px;
+  width: 600px;
+  translate: 0 -46%;
+}
+.hero.hero h1 {
+  font-size: clamp(30px, 3.7vw, 48px);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.hero.hero p {
+  color: var(--on-cover-muted);
+}
+.hero .hero-actions {
+  margin-top: 26px;
+}
+.hero .button-primary {
+  min-height: 44px;
+  padding-inline: 20px;
+  background: var(--on-cover);
+  color: #1c2a66;
+}
+.hero .button-primary:hover {
+  background: #dfe6ff;
+}
+.hero-actions > .quiet-link {
+  color: var(--on-cover);
+}
+.hero-actions > .quiet-link:hover {
+  color: var(--mark-sun);
+}
+.hero :is(a, button):focus-visible {
+  outline-color: var(--mark-sun);
+}
+
+/* Desk: three separate cards, one colour for each kind of work. */
+.desk {
+  margin-top: 20px;
+}
+.desk-tracks {
+  gap: 18px;
+  overflow: visible;
+  border: 0;
+  background: none;
+}
+.desk-track {
+  --track: var(--accent);
+  --track-bg: var(--accent-bg);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--track) 13%, var(--surface));
+}
+#continue-writing { --track: var(--blue); --track-bg: var(--blue-bg); }
+#continue-practice { --track: var(--violet); --track-bg: var(--violet-bg); }
+.desk-track + .desk-track {
+  border: 0;
+}
+.desk-track > a:is(:hover, :focus-visible) {
+  background: var(--track-bg);
+}
+.desk-track .desk-label {
+  color: var(--track);
+  font-weight: 600;
+}
+
+/* Today */
+.today-capture-card {
+  display: flex;
+  flex-direction: column;
+}
+.today-capture-card textarea {
+  flex: 1;
+}
+.today-section .section-heading h2,
+.section-heading h2 {
+  font-weight: 650;
+}
+.today-stat-grid > div {
+  --stat: var(--warm);
+  padding: 14px 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--warm-bg);
+}
+.today-stat-grid > div:nth-child(2) { --stat: var(--accent); background: var(--accent-bg); }
+.today-stat-grid > div:nth-child(3) { --stat: var(--green); background: var(--green-bg); }
+.today-stat-grid strong {
+  color: var(--stat);
+  font: 650 28px/1.2 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.today-day {
+  border-radius: 3px;
+}
+.today-day.is-unknown {
+  border: 0;
+  border-radius: 50%;
+  background: var(--line-strong);
+  scale: 0.4;
+}
+.today-day[data-level="1"] { background: color-mix(in srgb, var(--green) 32%, var(--surface)); }
+.today-day[data-level="2"] { background: color-mix(in srgb, var(--green) 54%, var(--surface)); }
+.today-day[data-level="3"] { background: color-mix(in srgb, var(--green) 76%, var(--surface)); }
+.today-day[data-level="4"] { background: var(--green); }
+.today-list h3::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 9px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+}
+.today-list:nth-child(2) h3::before { border-color: var(--warm); }
+.today-list:nth-child(3) h3::before { border-color: var(--green); }
+
+/* Articles */
+.article-rings {
+  fill: none;
+  stroke: var(--tone, var(--accent));
+}
+.article-card {
+  display: flex;
+  flex-direction: column;
+}
+.article-card .card-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.article-card .card-bottom {
+  margin-top: auto;
+}
+.article-card .card-content > p {
+  margin-bottom: 18px;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.article-card:hover {
+  border-color: var(--tone);
+}
+.card-content h3 a:hover {
+  color: var(--tone, var(--accent));
+}
+.card-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.card-category > .article-rings {
+  width: 42px;
+  height: 42px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--tone-bg);
+  stroke-width: 1.5;
+}
+.card-category > .demo-mark {
+  color: var(--tone);
+  font-size: 13px;
+  font-weight: 600;
+}
+.featured-label {
+  color: var(--tone, var(--accent));
+  font-weight: 600;
+}
+.featured-copy h3 {
+  max-width: 24em;
+}
+.featured-image.featured-rings {
+  display: grid;
+  place-items: center;
+  min-height: 210px;
+  background: var(--tone-bg);
+}
+.featured-rings > .article-rings {
+  position: absolute;
+  width: 440px;
+  height: 440px;
+  stroke-width: 1.5;
+}
+
+/* Home closing sections */
+.learning-entrance-card,
+.lab-invitation {
+  background: var(--surface);
+}
+.learning-entrance-card {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--green) 13%, var(--surface));
+}
+.lab-invitation {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--violet) 12%, var(--surface));
+}
+.lab-invitation .quiet-link {
+  color: var(--violet);
+}
+.content-strip > span:first-child svg { color: var(--accent); }
+.content-strip > span:nth-child(2) svg { color: var(--violet); }
+
+@media (max-width: 800px) {
+  .hero > .growth-rings {
+    right: -260px;
+    opacity: 0.75;
+  }
+}
+@media (max-width: 600px) {
+  .hero.shell {
+    min-height: 0;
+    margin-top: 16px;
+    padding: 28px 24px;
+    border-radius: 20px;
+  }
+  .desk-tracks {
+    gap: 10px;
+  }
+  .hero.hero h1 {
+    font-size: 28px;
+  }
+  .hero > .growth-rings {
+    right: -400px;
+    opacity: 1;
+  }
+  .page-backdrop > .growth-rings {
+    top: -190px;
+    right: -300px;
+  }
+}
+@media print {
+  .page-backdrop,
+  .hero > .growth-rings {
+    display: none;
+  }
+}

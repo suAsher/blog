@@ -26,7 +26,7 @@
     requestAnimationFrame(() => requestAnimationFrame(() => { delete root.dataset.themeSwitching; }));
     root.dataset.themeMode = mode;
     root.dataset.theme = dark ? 'dark' : 'light';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#191919' : '#ffffff');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#12151e' : '#f2f4fa');
     describe();
   };
   const choose = next => {

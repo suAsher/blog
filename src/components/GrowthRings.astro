@@ -1,0 +1,21 @@
+---
+import { growthRings } from '../lib/rings';
+interface Mark { ring: number; from: number; to: number; tone: string; label?: string; side?: 'left' | 'right' }
+interface Props { seed: string; count: number; size?: number; reach?: number; marks?: Mark[]; class?: string }
+const { seed, count, size = 800, reach = 0.46, marks = [], class: className } = Astro.props;
+const center = size / 2;
+const rings = growthRings({ seed, count, radius: size * reach, cx: center, cy: center });
+---
+<svg class:list={['growth-rings', className]} viewBox={`0 0 ${size} ${size}`} fill="none" aria-hidden="true" focusable="false">
+  <g class="rings">{rings.paths.map((path, index) => <path d={path} style={`--ring:${index}`} />)}</g>
+  <circle class="ring-core" cx={center} cy={center} r={size * 0.008} />
+  {marks.map((mark, index) => {
+    const end = rings.point(mark.ring, mark.to * Math.PI / 180);
+    const left = mark.side === 'left';
+    return <g class="ring-mark" data-mark={mark.tone} style={`--mark:${index}`}>
+      <path pathLength="1" d={rings.arc(mark.ring, mark.from, mark.to)} />
+      <circle cx={end.x} cy={end.y} r={size * 0.0085} />
+      {mark.label && <text x={end.x + (left ? -1 : 1) * size * 0.022} y={end.y + size * 0.0075} text-anchor={left ? 'end' : 'start'}>{mark.label}</text>}
+    </g>;
+  })}
+</svg>

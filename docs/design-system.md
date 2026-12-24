@@ -1,6 +1,15 @@
 # Visual system
 
-The interface follows the restraint of Notion and Google products: a white or neutral dark grey canvas, warm grey text, hairline borders and one blue for actions, links and active states. Violet, teal and amber only mark categories and notices. There are no gradients, glows or idle animation. Light and dark share the same semantic token names. System fonts and local SVG assets keep the interface independent of external font and image services.
+Growth rings are the site's one illustration, taken from its own line 让知识生长. An indigo cover with coloured arcs opens the login page, the home page and the public blog. Everything else is a pale blue-grey (or ink-blue) canvas with solid cards, one indigo for actions and links, and topic colours that carry meaning. There is no idle animation: the login rings draw once, and not at all under reduced motion. Light and dark share the same semantic token names. System fonts and inline SVG keep the interface independent of external font and image services.
+
+## Growth rings and topic colour
+
+- `src/lib/rings.ts` draws every ring from a text seed, so the same article always gets the same mark. More reading time means more rings (three to eight).
+- `GrowthRings.astro` renders covers and page backdrops at build time; `articleRings()` in `src/scripts/shared.ts` draws article marks in the browser. Only a chosen cover image replaces the featured article's rings.
+- `toneOf(category)` gives each category one of six tones through `data-tone`. `data-section` on the body gives each destination one colour for its navigation item and page backdrop.
+- `src/styles/components/growth-rings.css` holds this layer and loads last. Panels placed over a backdrop need an opaque background.
+- The public blog's CSP forbids inline styles, so `auth/public/templates/rings.html` uses attributes only. After changing the generator run `node scripts/generate-public-rings.mjs`.
+- The login page is public: its ring labels name general subjects, never anything read from the articles.
 
 ## Tokens and ownership
 
@@ -17,7 +26,8 @@ The interface follows the restraint of Notion and Google products: a white or ne
 | Edges | `--line`, `--line-strong` | Separators and panel outlines |
 | Primary action | `--accent`, `--accent-strong`, `--accent-bg` | Main buttons, active states, reading progress |
 | Text on accent | `--on-accent` | Labels on primary buttons |
-| Categories | `--violet`, `--violet-bg`, `--warm`, `--warm-bg` | Category marks, drafts, cautions |
+| Categories | `--violet`, `--warm`, `--green`, `--coral`, `--blue` and their `-bg` pairs | Topic tones, section colours, drafts, cautions |
+| Cover | `--cover`, `--cover-deep`, `--cover-ring`, `--on-cover`, `--mark-*` | The indigo cover and its arcs, in both appearances |
 | Information | `--blue`, `--blue-bg` | Context notices and supporting surfaces |
 | Feedback | `--danger` | Error text |
 | Interaction | `--hover`, `--scrim` | Hover fill, dialog backdrop |
@@ -37,6 +47,7 @@ Use semantic variables in new features. Feature-specific dimensions can remain l
 3. Site shell, overlays, information pages and their existing responsive rules.
 4. Command menu, page transitions, page headings and the appearance menu.
 5. Shared finished surfaces, discovery page surfaces and final responsive polish.
+6. Growth rings, topic tones and section colours.
 
 `home.css` imports the hero, cards, breakpoints and enhancements in order. `components/page-heading.css` sets one title scale for every page. `manage.css` imports workspace, editor, import dialog, responsive rules, and focus/insertion controls in their prior order. These splits followed a formatting-only pass; they do not introduce cascade layers or reorder media queries.
 

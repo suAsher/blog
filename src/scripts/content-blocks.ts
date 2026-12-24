@@ -4,12 +4,12 @@ import { scheduleExplorers } from './explorers/loader';
 import { enhanceRecallCards } from './recall';
 
 const NS = 'http://www.w3.org/2000/svg';
-const darkColors = ['#8ab4f8', '#e3b77f', '#81c995', '#c3a6f0', '#f28b82', '#7fc0de'];
-const lightColors = ['#0b57d0', '#a85b12', '#1e7b3c', '#6940a5', '#b3261e', '#0b6e99'];
+const darkColors = ['#a3b8ff', '#ecbd80', '#86d3aa', '#c9aef7', '#f5a593', '#7fcbe0'];
+const lightColors = ['#2c4ec2', '#a85b12', '#1a6b49', '#6a43b5', '#a83a26', '#0b6785'];
 const palette = () => isLight() ? lightColors : darkColors;
 const isLight = () => document.documentElement.dataset.theme === 'light';
-const lightDiagram = { primaryColor: '#f1f1ef', primaryTextColor: '#2f2e2b', primaryBorderColor: '#a5a39d', lineColor: '#696863', secondaryColor: '#f7f7f5', tertiaryColor: '#ffffff' };
-const darkDiagram = { primaryColor: '#2c2c2c', primaryTextColor: '#e9e9e7', primaryBorderColor: '#6f6e6a', lineColor: '#a09e98', secondaryColor: '#262626', tertiaryColor: '#202020' };
+const lightDiagram = { primaryColor: '#e8ecf6', primaryTextColor: '#1b2340', primaryBorderColor: '#97a1bd', lineColor: '#5b647c', secondaryColor: '#f7f8fc', tertiaryColor: '#ffffff' };
+const darkDiagram = { primaryColor: '#272d3c', primaryTextColor: '#e7eaf3', primaryBorderColor: '#667089', lineColor: '#9ba3b7', secondaryColor: '#141823', tertiaryColor: '#1a1e2a' };
 let themeObserver: MutationObserver | undefined;
 function watchTheme() {
   if (themeObserver) return;

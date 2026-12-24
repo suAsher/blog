@@ -2,13 +2,22 @@
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
 import TodaySection from '../components/daily/TodaySection.astro';
+import GrowthRings from '../components/GrowthRings.astro';
 import LearningEntrance from '../components/LearningEntrance.astro';
 import { exampleContentEnabled } from '../lib/examples';
 import '../styles/desk.css';
+const marks = [
+  { ring: 2, from: 60, to: 200, tone: 'sun' },
+  { ring: 4, from: 150, to: 300, tone: 'leaf' },
+  { ring: 6, from: 120, to: 214, tone: 'sky' },
+  { ring: 7, from: 246, to: 338, tone: 'coral' },
+  { ring: 9, from: 172, to: 236, tone: 'iris' },
+];
 const includeExamples = exampleContentEnabled(process.env.BLOG_INCLUDE_EXAMPLES);
 ---
 <Layout active="home">
   <section class="hero shell">
+    <GrowthRings seed="asher" count={17} size={640} reach={0.72} marks={marks} />
     <div class="hero-copy">
       <p class="hero-date" id="desk-date">我的知识空间</p>
       <h1>让知识生长，让思考发光。</h1>

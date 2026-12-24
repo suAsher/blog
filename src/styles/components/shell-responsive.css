@@ -203,6 +203,7 @@
     height: 108px;
   }
   .site-header .header-inner {
+    row-gap: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: 62px 46px;
