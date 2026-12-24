@@ -130,6 +130,7 @@ svg {
   position: relative;
   overflow: hidden;
   isolation: isolate;
+  container-type: size;
   margin: 16px 0 16px 16px;
   border-radius: 28px;
   background: linear-gradient(160deg, var(--cover), var(--cover-deep));
@@ -153,11 +154,14 @@ svg {
   line-height: 1.85;
 }
 .growth-rings {
+  /* Scaled by both sides of the cover, and never higher than the copy, whose
+     last line ends about 325px down: the marks must not run through the text. */
+  --size: min(108cqw, 95.5cqh);
   position: absolute;
   z-index: -1;
-  right: -150px;
-  bottom: -190px;
-  width: max(108%, 860px);
+  top: max(325px - 0.117 * var(--size), 100cqh - 0.771 * var(--size));
+  right: calc(34.5cqw - var(--size) / 2);
+  width: var(--size);
   max-width: none;
   overflow: visible;
 }
@@ -440,9 +444,11 @@ svg {
     display: none;
   }
   .growth-rings {
-    right: -330px;
+    --size: 640px;
+    top: auto;
+    right: auto;
+    left: max(60px, 100cqw - 310px);
     bottom: -240px;
-    width: 640px;
   }
   .ring-mark > text {
     display: none;

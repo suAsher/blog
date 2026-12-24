@@ -51,6 +51,49 @@ test.describe("visual system regressions", () => {
     await expect(page.locator(".login-cover svg")).toHaveAttribute("aria-hidden", "true");
   });
 
+  test("coloured arcs never run through the cover text", async ({ page, context, baseURL }) => {
+    const collisions = (copy: string, art: string) => page.evaluate(([copy, art]) => {
+      const boxes = [...document.querySelectorAll(copy)].flatMap((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return [...range.getClientRects()];
+      });
+      const visible = document.querySelector(art)!.parentElement!.getBoundingClientRect();
+      const inside = (x: number, y: number, box: DOMRect) =>
+        x > box.left - 4 && x < box.right + 4 && y > box.top - 4 && y < box.bottom + 4;
+      const hits = new Set<string>();
+      if (!boxes.length) hits.add("no text found");
+      for (const mark of document.querySelectorAll(`${art} .ring-mark`)) {
+        const path = mark.querySelector("path")!;
+        const matrix = path.getScreenCTM()!;
+        for (let step = 0; step <= 60; step++) {
+          const { x, y } = path.getPointAtLength(path.getTotalLength() * step / 60).matrixTransform(matrix);
+          if (inside(x, y, visible) && boxes.some((box) => inside(x, y, box))) hits.add(mark.getAttribute("data-mark")!);
+        }
+        const label = mark.querySelector("text")?.getBoundingClientRect();
+        if (label?.width && boxes.some((box) => label.left < box.right && label.right > box.left && label.top < box.bottom && label.bottom > box.top))
+          hits.add(`label ${mark.textContent}`);
+      }
+      return [...hits];
+    }, [copy, art]);
+    const sizes = [[320, 640], [390, 844], [760, 1000], [905, 700], [1024, 768], [1024, 1366], [1200, 741], [1280, 640], [1440, 900], [1920, 1080], [2560, 1300]];
+    await page.goto("about:blank");
+    await context.clearCookies();
+    await page.goto("/login/");
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      expect.soft({ width, height, hits: await collisions(".cover-title, .cover-note", ".login-cover > svg") })
+        .toEqual({ width, height, hits: [] });
+    }
+    await establishSession(context, baseURL);
+    await page.goto("/");
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      expect.soft({ width, height, hits: await collisions(".hero h1, .hero-actions a", ".hero > svg") })
+        .toEqual({ width, height, hits: [] });
+    }
+  });
+
   test("the image viewer occupies the complete viewport without inherited dialog offset", async ({
     page,
   }) => {

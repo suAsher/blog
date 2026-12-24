@@ -199,6 +199,9 @@ a:hover { text-decoration-thickness: 2px; }
 
 .site-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; padding: 24px 0 40px; }
 
+@media (max-width: 960px) {
+  .rings { right: -250px; }
+}
 @media (max-width: 760px) {
   .list-layout { grid-template-columns: 1fr; gap: 0; }
   .tags-panel { margin-bottom: 48px; }

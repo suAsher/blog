@@ -335,7 +335,7 @@ body {
 .content-strip > span:first-child svg { color: var(--accent); }
 .content-strip > span:nth-child(2) svg { color: var(--violet); }
 
-@media (max-width: 800px) {
+@media (max-width: 1040px) {
   .hero > .growth-rings {
     right: -260px;
     opacity: 0.75;
@@ -355,7 +355,8 @@ body {
     font-size: 28px;
   }
   .hero > .growth-rings {
-    right: -400px;
+    right: auto;
+    left: max(150px, 100% - 200px);
     opacity: 1;
   }
   .page-backdrop > .growth-rings {
