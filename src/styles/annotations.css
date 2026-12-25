@@ -17,7 +17,7 @@
   white-space: nowrap;
   user-select: none;
 }
-.article-page:has(#annotation-capture:not([hidden]), #annotation-panel[open]) :is(.quick-capture-fab, #exit-focus) {
+.article-page:has(#annotation-capture:not([hidden]), #annotation-panel[open]) :is(.quick-capture-fab, #exit-focus, .reader-lookup) {
   visibility: hidden;
 }
 html:has(#annotation-panel[open]) {

@@ -265,3 +265,72 @@ func TestDueReviewResponseIsOrderedBoundedAndFresh(t *testing.T) {
 		t.Fatal("getter leaked mutable authoritative state")
 	}
 }
+
+func reviewOf(t *testing.T, response map[string]any) (map[string]any, any) {
+	t.Helper()
+	entry := response["results"].([]any)[0].(map[string]any)["entry"].(map[string]any)
+	return entry["review"].(map[string]any), entry["fieldRevisions"].(map[string]any)["review"]
+}
+
+func TestReviewMovesOncePerLocalDayAndCanBeUndone(t *testing.T) {
+	s := testStore(t)
+	now := time.Date(2026, 12, 25, 13, 0, 0, 0, time.UTC) // 21:00 in Shanghai
+	s.now = func() time.Time { return now }
+	act := func(n int, base any, action string) (map[string]any, any) {
+		return reviewOf(t, readingPost(t, s, readingOperationInput(n, "note", map[string]any{"review": base}, map[string]any{"reviewAction": action})))
+	}
+	planned, base := act(1, 0, "enable")
+	now = now.Add(20 * time.Minute)
+	first, base := act(2, base, "complete")
+	if first["step"] != float64(1) {
+		t.Fatal("first completion not applied", first)
+	}
+	now = now.Add(3 * time.Second)
+	second, base := act(3, base, "complete")
+	if second["dueAt"] != first["dueAt"] || second["step"] != first["step"] {
+		t.Fatal("same-day completion moved the plan", first, second)
+	}
+	undo := "undo@0@" + planned["dueAt"].(string) + "@"
+	undone, base := act(4, base, undo)
+	if undone["dueAt"] != planned["dueAt"] || undone["step"] != float64(0) || undone["lastReviewedAt"] != nil {
+		t.Fatal("undo did not restore the plan", undone)
+	}
+	_, base = act(5, base, "complete")
+	now = time.Date(2026, 12, 25, 16, 0, 0, 0, time.UTC) // the next day in Shanghai
+	late, base := act(6, base, undo)
+	if late["step"] != float64(1) {
+		t.Fatal("undo reached into an earlier day", late)
+	}
+	if next, _ := act(7, base, "complete"); next["step"] != float64(2) {
+		t.Fatal("completion blocked on the following day", next)
+	}
+	for i, broken := range []string{"undo", "undo@4@" + planned["dueAt"].(string) + "@", "undo@0@@", "undo@0@soon@", "undo@0@" + planned["dueAt"].(string) + "@soon", "undo@x@" + planned["dueAt"].(string) + "@"} {
+		input := readingOperationInput(20+i, "note", map[string]any{"review": 0}, map[string]any{"reviewAction": broken})
+		if w := apiCall(NewHandler(s), "POST", "/api/reading-state", map[string]any{"operations": []any{input}}); w.Code != 400 {
+			t.Fatal("malformed undo accepted", broken, w.Code)
+		}
+	}
+}
+
+func TestDueReviewsSeparateDocumentsNobodyCanOpen(t *testing.T) {
+	s := testStore(t)
+	h := NewHandler(s)
+	now := time.Date(2026, 12, 25, 0, 0, 0, 0, time.UTC)
+	s.now = func() time.Time { return now }
+	created := metadataResult(t, apiCall(h, "POST", "/api/documents", map[string]any{"title": "可读", "source": "正文", "date": "2026-12-25"}))
+	id := created["id"].(string)
+	deleted := strings.Repeat("f", 32)
+	for i, key := range []string{id, deleted} {
+		readingPost(t, s, readingOperationInput(i+1, key, map[string]any{"review": 0}, map[string]any{"reviewAction": "enable"}))
+	}
+	now = now.Add(25 * time.Hour)
+	due := metadataResult(t, apiCall(h, "GET", "/api/reviews?limit=20", nil))
+	if due["total"] != float64(0) || len(due["due"].([]any)) != 0 || len(due["unavailable"].([]any)) != 2 {
+		t.Fatal("a draft or deleted document counted as due", due)
+	}
+	apiCall(h, "POST", "/api/documents/"+id+"/publish", map[string]any{"version": created["version"]})
+	due = metadataResult(t, apiCall(h, "GET", "/api/reviews?limit=20", nil))
+	if due["total"] != float64(1) || due["due"].([]any)[0].(map[string]any)["key"] != id || due["unavailable"].([]any)[0] != deleted {
+		t.Fatal("published document missing from due reviews", due)
+	}
+}

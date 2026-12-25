@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { parseChart } from "../../src/lib/content-blocks";
 import {
+  AmbiguousMeasurements,
+  confirmMeasurements,
   readMeasurements,
   delta,
   experimentDraft,
@@ -30,6 +32,48 @@ describe("experiment comparison", () => {
     "x,b,1e13,1",
   ])("rejects incomplete or ambiguous input %s", (input) => {
     expect(() => readMeasurements(input)).toThrow();
+  });
+  const ambiguity = (input: string) => {
+    try {
+      readMeasurements(input);
+    } catch (error) {
+      if (error instanceof AmbiguousMeasurements) return error;
+      throw error;
+    }
+  };
+  it.each([
+    ["吞吐量,tok/s,1,200,1,440", ["1200", "1440"]],
+    ["吞吐量, tok/s, 1,200, 1,440", ["1200", "1440"]],
+    ["吞吐量，tok/s，1,200，1,440.5", ["1200", "1440.5"]],
+    ["吞吐量,tok/s,1,200,980", ["1200", "980"]],
+    ["吞吐量,tok/s,980,1,200,1,250", ["980", "1200", "1250"]],
+    ["错误,次,0,1,200", ["0", "1200"]],
+    ["吞吐量,tok/s,1,200,300,1,440,500", ["1200300", "1440500"]],
+  ])("asks before reading possible thousands separators in %s", (input, grouped) => {
+    const problem = ambiguity(input)!;
+    expect(problem.grouped).toEqual(grouped);
+    // Either answer is written back in a form that is never asked about again.
+    for (const cells of [problem.grouped, problem.separate])
+      expect(readMeasurements(confirmMeasurements(input, problem, cells))[0].values).toEqual(cells.map(Number));
+  });
+  it.each([
+    "吞吐量, tok/s, 120, 126, 144",
+    "吞吐量,tok/s,120,126,144",
+    "首字延迟,ms,250,240,200",
+    "吞吐量, tok/s, 1, 200, 1, 440",
+    "误差,次,0,500,600",
+  ])("reads ordinary runs without asking: %s", (input) => {
+    expect(ambiguity(input)).toBeUndefined();
+  });
+  it("points at the row to confirm and leaves the others alone", () => {
+    const input = "延迟,ms,250,200\n\n吞吐量,tok/s,1,200,1,440";
+    const problem = ambiguity(input)!;
+    expect(problem.message).toContain("第 2 行");
+    expect(confirmMeasurements(input, problem, problem.grouped)).toBe("延迟,ms,250,200\n\n吞吐量, tok/s, 1200, 1440");
+  });
+  it("reads grouped digits pasted from a spreadsheet, where tabs separate the cells", () => {
+    expect(readMeasurements("吞吐量\ttok/s\t1,200\t1,440")[0].values).toEqual([1200, 1440]);
+    expect(() => readMeasurements("吞吐量\ttok/s\t1,20\t1,440")).toThrow();
   });
   it("writes a Markdown table and one compatible chart per unit with no public visibility", () => {
     const doc = experimentDraft(

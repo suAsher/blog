@@ -465,6 +465,98 @@ svg {
     font-size: 15px;
   }
 }
+/* Phones: the whole form, button included, fits the first screen. */
+@media (max-width: 900px) and (max-height: 780px) {
+  .login-header {
+    height: 68px;
+  }
+  .login-cover {
+    min-height: 156px;
+  }
+  .cover-copy {
+    bottom: 16px;
+  }
+  .cover-title {
+    font-size: 22px;
+  }
+  .growth-rings {
+    --size: 480px;
+    left: max(120px, 100cqw - 230px);
+    bottom: -210px;
+  }
+  .login-card {
+    padding-block: 24px 28px;
+  }
+  .card-description {
+    margin-bottom: 16px;
+  }
+  .form-options {
+    margin-bottom: 14px;
+  }
+}
+/* A phone on its side has width to spare and no height: cover beside the form. */
+@media (min-width: 560px) and (max-height: 500px) {
+  .login-main {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(320px, 1.15fr);
+  }
+  .login-header {
+    padding-inline: 28px 14px;
+  }
+  .login-header .theme-menu > .icon-button {
+    color: var(--muted);
+  }
+  .login-cover {
+    min-height: 0;
+    margin: 10px 0 10px 10px;
+  }
+  .cover-copy {
+    inset: 84px 20px auto;
+  }
+  .cover-title {
+    font-size: 24px;
+  }
+  .cover-note {
+    display: none;
+  }
+  .growth-rings {
+    --size: 480px;
+    top: auto;
+    right: auto;
+    left: 70px;
+    bottom: -290px;
+  }
+  .ring-mark > text {
+    display: none;
+  }
+  .login-card {
+    align-self: center;
+    padding-block: 14px;
+  }
+  .login-card h1 {
+    margin-bottom: 8px;
+    font-size: 22px;
+  }
+  .card-description {
+    display: none;
+  }
+  .form-field {
+    margin-bottom: 10px;
+  }
+  .form-field > label {
+    margin-bottom: 4px;
+  }
+  .input-wrap,
+  .submit-button {
+    min-height: 46px;
+  }
+  .form-options {
+    margin-bottom: 8px;
+  }
+  .card-footer {
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;

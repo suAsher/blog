@@ -32,6 +32,18 @@ type Callbacks = {
   notice: (message: string, error?: boolean) => void;
 };
 type Preview = { html: string; headings: unknown[]; readingMinutes: number };
+const summaries = (root: HTMLElement) =>
+  [...root.querySelectorAll("details")].map((details, index) => ({
+    details,
+    key: `${index}:${details.querySelector("summary")?.textContent}`,
+  }));
+const openDetails = (root: HTMLElement) =>
+  summaries(root).filter(({ details }) => details.open).map(({ key }) => key);
+/** Rendering again replaces the preview; answers and tables the writer opened stay open. */
+function restoreDetails(root: HTMLElement, opened: string[]) {
+  for (const { details, key } of summaries(root))
+    if (opened.includes(key)) details.open = true;
+}
 const draftKey = (id: string) => `asher-unsaved-${id}`;
 
 export class DocumentEditor {
@@ -118,7 +130,7 @@ export class DocumentEditor {
       this.downloadLocal(),
     );
     document
-      .querySelectorAll<HTMLButtonElement>("[data-mode]")
+      .querySelectorAll<HTMLButtonElement>("button[data-mode]")
       .forEach((button) =>
         button.addEventListener("click", () =>
           this.setMode(button.dataset.mode || "write"),
@@ -571,7 +583,7 @@ export class DocumentEditor {
     input("source-toolbar").hidden =
       mode === "preview" || this.current?.status === "trash";
     document
-      .querySelectorAll<HTMLButtonElement>("[data-mode]")
+      .querySelectorAll<HTMLButtonElement>("button[data-mode]")
       .forEach((button) => {
         const selected = button.dataset.mode === mode;
         button.classList.toggle("active", selected);
@@ -590,8 +602,12 @@ export class DocumentEditor {
         jsonRequest("POST", { source: fields.source.value, documentId: id }),
       );
       if (version !== this.previewVersion || this.current?.id !== id) return;
-      input("document-preview").innerHTML = result.html;
-      enhanceContent(input("document-preview"));
+      const target = input("document-preview");
+      const opened = target.dataset.documentId === id ? openDetails(target) : [];
+      target.innerHTML = result.html;
+      target.dataset.documentId = id;
+      enhanceContent(target);
+      restoreDetails(target, opened);
       if (input("document-preview").querySelector(".math"))
         void import("../math")
           .then(({ renderMath }) => renderMath(input("document-preview")))

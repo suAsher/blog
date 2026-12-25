@@ -50,6 +50,35 @@ test("an annotation becomes a draft question card with a citation and existing r
   }
 });
 
+test("answers and chart tables stay open in the editor preview", async ({ page, content }) => {
+  const card = `\`\`\`recall\n${JSON.stringify({ question: "能判断吗？", answer: "还要看后面的编号。" })}\n\`\`\`\n\n`;
+  const chart = `\`\`\`chart\n${JSON.stringify({ type: "bar", title: "吞吐", labels: ["基线", "复测 1"], series: [{ name: "吞吐", values: [1.6, 2] }] })}\n\`\`\`\n`;
+  const draft = await content.create(sampleContent("预览展开", card + chart));
+  await page.goto(`/manage/?id=${draft.id}`);
+  const parts = [".recall-answer", ".recall-definition", ".chart-data", ".chart-widget .widget-source"];
+  const preview = page.locator("#document-preview");
+  await page.getByRole("button", { name: "预览", exact: true }).click();
+  await expect(preview.locator(".chart-widget")).toBeVisible();
+  let renders = 0;
+  page.on("request", (request) => { if (request.url().endsWith("/api/preview")) renders++; });
+  for (const part of parts) await preview.locator(`${part} > summary`).click();
+  await page.waitForTimeout(700);
+  expect(renders).toBe(0);
+  for (const part of parts) await expect(preview.locator(part)).toHaveAttribute("open", "");
+  // Rendering again, by changing mode or text, keeps what the writer opened.
+  await page.getByRole("button", { name: "对照", exact: true }).click();
+  await expect.poll(() => renders).toBe(1);
+  await expect(preview.locator(".recall-answer-text")).toBeVisible();
+  await page.locator("#document-source").focus();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type("补一句。");
+  await expect(preview).toContainText("补一句。");
+  for (const part of parts) await expect(preview.locator(part)).toHaveAttribute("open", "");
+  await preview.locator(".recall-answer > summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(preview.locator(".recall-answer-text")).toBeHidden();
+});
+
 test("cards reject invalid definitions and respect the ten-card budget", async ({ page, content }) => {
   const definition = (value: unknown) => `\`\`\`recall\n${JSON.stringify(value)}\n\`\`\`\n\n`;
   const valid = definition({ question: "试着回答", answer: "参考解释" });

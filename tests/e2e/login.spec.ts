@@ -144,6 +144,17 @@ test.describe('deployed cookie login', () => {
     } finally { await isolated.close(); }
   });
 
+  test('small screens show the whole form without scrolling', async ({ page }) => {
+    await page.goto('/login/');
+    for (const [width, height] of [[375, 667], [360, 640], [390, 844], [844, 390], [667, 375]]) {
+      await page.setViewportSize({ width, height });
+      const top = (await page.locator('#username').boundingBox())!.y;
+      const button = (await page.locator('#login-submit').boundingBox())!;
+      expect.soft({ width, height, fits: top > 0 && button.y + button.height <= height }).toEqual({ width, height, fits: true });
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    }
+  });
+
   test('the login page fits the viewport, respects reduced motion and loads only local assets', async ({ page, baseURL }) => {
     const errors: string[] = [];
     const external: string[] = [];

@@ -11,7 +11,8 @@ import {
   saveQuickNote,
   TODAY_NOTE_DRAFT_KEY,
 } from "../lib/quick-note";
-import { articleUrl, element, loadLibraryIndex } from "./shared";
+import { performReadingReview } from "./reading-sync";
+import { articleUrl, element, getState, loadLibraryIndex, toast } from "./shared";
 
 const form = document.querySelector<HTMLFormElement>("#today-capture");
 const note = document.querySelector<HTMLTextAreaElement>("#today-note");
@@ -30,6 +31,8 @@ interface DueReview {
 interface DueReviews {
   due: DueReview[];
   total: number;
+  /** Due plans whose document was deleted or withdrawn. */
+  unavailable?: string[];
 }
 
 try {
@@ -77,6 +80,21 @@ function section(
   return container;
 }
 
+function unavailableReviews(keys: string[]) {
+  const note = element("p", "today-review-missing",
+    `另有 ${keys.length} 篇到期文章已删除或未发布，没有计入今天。`);
+  const stop = element("button", "quiet-link", "停止提醒");
+  stop.type = "button";
+  stop.setAttribute("aria-label", `停止提醒这 ${keys.length} 篇打不开的文章`);
+  stop.addEventListener("click", () => {
+    for (const key of keys) performReadingReview(key, "disable");
+    note.remove();
+    toast(`已停止提醒 ${keys.length} 篇打不开的文章。`);
+  });
+  note.append(" ", stop);
+  return note;
+}
+
 async function renderDueReviews(container: HTMLElement) {
   const version = ++reviewVersion;
   container.replaceChildren(element("h3", "", "今日阅读回顾"), element("p", "", "正在读取回顾计划…"));
@@ -86,20 +104,17 @@ async function renderDueReviews(container: HTMLElement) {
       loadLibraryIndex(),
     ]);
     if (version !== reviewVersion) return;
-    container.replaceChildren(element("h3", "", `今日阅读回顾${reviews.total ? ` · ${reviews.total}` : ""}`));
-    if (!reviews.due.length) {
-      container.append(element("p", "", "今天没有到期文章。加入回顾后，会按节奏在这里出现。"));
-      return;
-    }
     const byKey = new Map(index.map(document => [document.id, document]));
+    const unreadable = reviews.due.map(due => due.key).filter(key => !byKey.has(key));
+    // A plan stopped on this page may not have reached the server yet.
+    const missing = [...(reviews.unavailable ?? []), ...unreadable]
+      .filter(key => getState()[key]?.review?.enabled !== false);
+    const total = reviews.total - unreadable.length;
+    container.replaceChildren(element("h3", "", `今日阅读回顾${total ? ` · ${total}` : ""}`));
+    if (!total) container.append(element("p", "", "今天没有到期文章。加入回顾后，会按节奏在这里出现。"));
     for (const due of reviews.due) {
       const document = byKey.get(due.key);
-      if (!document) {
-        const missing = element("p", "today-review-missing", "一篇到期文章当前不可打开，发布后可继续回顾。");
-        missing.setAttribute("role", "status");
-        container.append(missing);
-        continue;
-      }
+      if (!document) continue;
       const link = element("a", "today-document-link");
       link.href = articleUrl(document.id);
       link.append(
@@ -108,6 +123,7 @@ async function renderDueReviews(container: HTMLElement) {
       );
       container.append(link);
     }
+    if (missing.length) container.append(unavailableReviews(missing));
   } catch {
     if (version !== reviewVersion) return;
     container.replaceChildren(

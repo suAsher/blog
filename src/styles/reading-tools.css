@@ -159,6 +159,78 @@
   color: var(--text);
   font-size: 12px;
 }
+.reader-review-plan {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.reader-review-plan[hidden] {
+  display: none;
+}
+.reader-review-plan .reader-tool {
+  color: var(--accent);
+}
+/* A quick look from search or a note: says that the saved place is untouched. */
+.reader-lookup {
+  position: fixed;
+  z-index: 34;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 24px);
+  padding: 6px 6px 6px 18px;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-raised);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.reader-lookup[hidden] {
+  display: none;
+}
+.reader-lookup p {
+  margin-right: 8px;
+}
+.reader-lookup button {
+  min-height: 34px;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  color: var(--accent);
+}
+.reader-lookup button:hover {
+  background: var(--accent-bg);
+}
+.reader-lookup .reader-lookup-close {
+  min-width: 34px;
+  color: var(--muted);
+  font-size: 17px;
+}
+@media (max-width: 600px) {
+  .reader-lookup {
+    bottom: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: max-content;
+    padding: 10px 12px 6px;
+    border-radius: var(--radius-lg);
+  }
+  .reader-lookup p {
+    flex: 1 0 100%;
+    margin: 0;
+    text-align: center;
+  }
+}
+@media print {
+  .reader-lookup {
+    display: none;
+  }
+}
 @media (max-width: 900px) {
   .article-page .reader-layout {
     display: block;

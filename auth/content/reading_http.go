@@ -87,7 +87,9 @@ func (s *Store) dueReviews(limit int) (ReviewsData, error) {
 	if err != nil {
 		return ReviewsData{}, err
 	}
-	result := ReviewsData{Due: []DueReview{}}
+	result := ReviewsData{Due: []DueReview{}, Unavailable: []string{}}
+	// Without the index every plan stays listed; the page then marks what it cannot open.
+	published, _ := s.linksLocked("published")
 	now := s.now()
 	for key, entry := range state.Entries {
 		if entry.Review == nil || !entry.Review.Enabled || entry.Review.DueAt == nil {
@@ -96,6 +98,12 @@ func (s *Store) dueReviews(limit int) (ReviewsData, error) {
 		due, _ := time.Parse(time.RFC3339Nano, *entry.Review.DueAt)
 		if due.After(now) {
 			continue
+		}
+		if published != nil && documentID.MatchString(key) {
+			if _, exists := published.documents[key]; !exists {
+				result.Unavailable = append(result.Unavailable, key)
+				continue
+			}
 		}
 		result.Total++
 		result.Due = append(result.Due, DueReview{key, *entry.Review.DueAt, entry.Review.Step})
@@ -110,6 +118,10 @@ func (s *Store) dueReviews(limit int) (ReviewsData, error) {
 		if len(result.Due) > limit {
 			result.Due = result.Due[:limit]
 		}
+	}
+	sort.Strings(result.Unavailable)
+	if len(result.Unavailable) > 100 {
+		result.Unavailable = result.Unavailable[:100]
 	}
 	return result, nil
 }

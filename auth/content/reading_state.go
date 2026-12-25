@@ -2,6 +2,8 @@ package content
 
 import (
 	"encoding/json"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -31,10 +33,43 @@ func withFieldRevision(revisions FieldRevisions, field string, value int64) Fiel
 	return revisions
 }
 
-func applyReview(previous *ReadingReview, action string, now time.Time) (*ReadingReview, error) {
+// An undo carries the plan it returns to, because reading.json keeps only the
+// current one: "undo@<step>@<dueAt>@<lastReviewedAt, or empty>".
+func parseReviewUndo(action string) (*ReadingReview, bool) {
+	parts := strings.Split(action, "@")
+	if len(parts) != 4 || parts[0] != "undo" || len(action) > 100 {
+		return nil, false
+	}
+	step, err := strconv.Atoi(parts[1])
+	if err != nil {
+		return nil, false
+	}
+	review := &ReadingReview{Enabled: true, Step: step, DueAt: &parts[2]}
+	if parts[3] != "" {
+		review.LastReviewedAt = &parts[3]
+	}
+	return review, validateReview(review) == nil
+}
+
+func reviewedToday(review ReadingReview, now time.Time, location *time.Location) bool {
+	if review.LastReviewedAt == nil {
+		return false
+	}
+	last, err := time.Parse(time.RFC3339Nano, *review.LastReviewedAt)
+	return err == nil && last.In(location).Format(time.DateOnly) == now.In(location).Format(time.DateOnly)
+}
+
+func applyReview(previous *ReadingReview, action string, now time.Time, location *time.Location) (*ReadingReview, error) {
 	review := ReadingReview{}
 	if previous != nil {
 		review = *previous
+	}
+	if restored, ok := parseReviewUndo(action); ok {
+		// Only today's completion can be taken back; a late replay changes nothing.
+		if review.Enabled && reviewedToday(review, now, location) {
+			return restored, nil
+		}
+		return &review, nil
 	}
 	var days int
 	switch action {
@@ -45,6 +80,10 @@ func applyReview(previous *ReadingReview, action string, now time.Time) (*Readin
 	case "complete":
 		if !review.Enabled {
 			return nil, &apiError{Status: 409, Code: "REVIEW_DISABLED", Message: "这篇文章尚未启用复习，请先设置复习计划。"}
+		}
+		// A second click, another tab or a replay on the same day must not move the plan again.
+		if reviewedToday(review, now, location) {
+			return &review, nil
 		}
 		if review.Step < 3 {
 			review.Step++
@@ -63,7 +102,7 @@ func applyReview(previous *ReadingReview, action string, now time.Time) (*Readin
 	return &review, nil
 }
 
-func applyReadingOperation(entry ReadingEntry, operation readingOperation, revision int64, now time.Time) (ReadingEntry, []string, []string, error) {
+func applyReadingOperation(entry ReadingEntry, operation readingOperation, revision int64, now time.Time, location *time.Location) (ReadingEntry, []string, []string, error) {
 	applied, conflicts := []string{}, []string{}
 	for _, field := range []string{"bookmarked", "read", "progress", "review"} {
 		patchField := field
@@ -88,7 +127,7 @@ func applyReadingOperation(entry ReadingEntry, operation readingOperation, revis
 		case "review":
 			var action string
 			_ = json.Unmarshal(raw, &action)
-			review, err := applyReview(entry.Review, action, now)
+			review, err := applyReview(entry.Review, action, now, location)
 			if err != nil {
 				return ReadingEntry{}, nil, nil, err
 			}
@@ -145,7 +184,7 @@ func (s *Store) updateReading(operations []readingOperation) (ReadingBatchData, 
 			continue
 		}
 		previous, exists := state.Entries[operation.Key]
-		entry, applied, conflicts, err := applyReadingOperation(previous, operation, state.Revision+1, s.now())
+		entry, applied, conflicts, err := applyReadingOperation(previous, operation, state.Revision+1, s.now(), s.location)
 		if err != nil {
 			return ReadingBatchData{}, err
 		}

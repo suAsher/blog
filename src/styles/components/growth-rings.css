@@ -364,6 +364,17 @@ body {
     right: -300px;
   }
 }
+/* Here the title sits on one long line, so the arcs move further aside. */
+@media (min-width: 400px) and (max-width: 600px) {
+  .hero > .growth-rings {
+    left: calc(100% - 70px);
+  }
+}
+@media (min-width: 601px) and (max-width: 760px) {
+  .hero > .growth-rings {
+    right: -430px;
+  }
+}
 @media print {
   .page-backdrop,
   .hero > .growth-rings {

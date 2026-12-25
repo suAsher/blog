@@ -1,4 +1,6 @@
 import {
+  AmbiguousMeasurements,
+  confirmMeasurements,
   delta,
   experimentDraft,
   readMeasurements,
@@ -64,7 +66,22 @@ function render() {
   } catch (error) {
     preview.textContent = (error as Error).message;
     save.disabled = true;
+    if (error instanceof AmbiguousMeasurements) preview.append(readingChoice(error));
   }
+}
+function readingChoice(problem: AmbiguousMeasurements) {
+  const choices = element("div", "run-choices");
+  for (const cells of [problem.grouped, problem.separate]) {
+    const choice = element("button", "button", `${cells.length} 个值：${cells.join("、")}`);
+    choice.type = "button";
+    choice.addEventListener("click", () => {
+      data.value = confirmMeasurements(data.value, problem, cells);
+      onChange();
+      data.focus({ preventScroll: true });
+    });
+    choices.append(choice);
+  }
+  return choices;
 }
 function onChange() {
   modified =

@@ -87,7 +87,10 @@ func validateReadingOperation(wire readingOperationWire) (readingOperation, erro
 			value = progress
 		case "review":
 			var action string
-			if json.Unmarshal(raw, &action) != nil || action != "enable" && action != "complete" && action != "disable" {
+			if json.Unmarshal(raw, &action) != nil {
+				return op, bad(400, "复习操作无效。")
+			}
+			if _, undo := parseReviewUndo(action); !undo && action != "enable" && action != "complete" && action != "disable" {
 				return op, bad(400, "复习操作无效。")
 			}
 			value = action

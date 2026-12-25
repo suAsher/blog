@@ -149,6 +149,45 @@ test("topic workspace saves a reading path, compares published snapshots, and re
   }
 });
 
+test("comparison keeps the other side and both places in the text", async ({ page, context, baseURL }) => {
+  const content = new ContentHarness(context.request, baseURL || "");
+  const ids: string[] = [];
+  let workspace: { id: string; version: number } | undefined;
+  try {
+    const body = Array.from({ length: 14 }, (_, index) => `## 第 ${index + 1} 节\n\n${"对照阅读的示例正文。".repeat(40)}`).join("\n\n");
+    for (const name of ["左文", "右文", "换上的文"]) {
+      const doc = await content.create(sampleContent(name, body));
+      ids.push((await content.action(doc, "publish")).id);
+    }
+    workspace = await unwrap(await context.request.post("/api/workspaces", {
+      headers: { Origin: baseURL! },
+      data: { title: "位置", description: "", documentIds: ids, questions: [], positions: [] },
+    }));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/workspaces/?id=${workspace!.id}`);
+    await page.getByRole("tab", { name: /对照/ }).click();
+    const panels = page.locator(".ws-compare-article");
+    await expect(panels.locator(".ws-compare-body")).toHaveCount(2);
+    const scroll = (left: number, right: number) => panels.evaluateAll((items, tops) => items.forEach((item, index) => { item.scrollTop = tops[index]; }), [left, right]);
+    const places = () => panels.evaluateAll((items) => items.map((item) => item.scrollTop));
+    await scroll(600, 450);
+    await expect.poll(places).toEqual([600, 450]);
+    await page.getByRole("tab", { name: /路径/ }).click();
+    await expect(panels.first()).toBeHidden();
+    await page.getByRole("tab", { name: /对照/ }).click();
+    await expect.poll(places).toEqual([600, 450]);
+    await page.getByLabel("右侧文章").selectOption(ids[2]);
+    await expect(panels.nth(1)).toContainText("换上的文");
+    await expect.poll(places).toEqual([600, 0]);
+    await page.getByLabel("右侧文章").selectOption(ids[1]);
+    await expect(panels.nth(1)).toContainText("右文");
+    await expect.poll(places).toEqual([600, 450]);
+  } finally {
+    if (workspace) await context.request.delete(`/api/workspaces/${workspace.id}`, { headers: { Origin: baseURL! }, data: { version: workspace.version } });
+    await content.cleanup();
+  }
+});
+
 test("unavailable workspace references stay visible until explicitly removed", async ({
   page,
   context,

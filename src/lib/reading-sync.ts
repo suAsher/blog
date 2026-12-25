@@ -12,7 +12,8 @@ export const READING_SYNC_MAX_OUTBOX = 1024;
 export const READING_SYNC_MAX_STORE_BYTES = 2_000_000;
 
 export type ReadingField = 'bookmarked' | 'read' | 'progress' | 'review';
-export type ReadingReviewAction = 'enable' | 'complete' | 'disable';
+/** An undo carries the plan it returns to, because only the current plan is stored. */
+export type ReadingReviewAction = 'enable' | 'complete' | 'disable' | `undo@${number}@${string}@${string}`;
 export type ReadingFieldRevisions = Record<ReadingField, number>;
 export type ReadingOperationPatch = Partial<Pick<ReadingEntry, 'bookmarked' | 'read' | 'progress'>> & {
   reviewAction?: ReadingReviewAction;
@@ -154,7 +155,7 @@ function sanitizePatch(value: unknown): ReadingOperationPatch | undefined {
   if (typeof value.progress === 'number' && Number.isFinite(value.progress)) {
     patch.progress = Math.max(0, Math.min(100, value.progress));
   } else if (value.progress !== undefined) return undefined;
-  if (['enable', 'complete', 'disable'].includes(String(value.reviewAction))) {
+  if (['enable', 'complete', 'disable'].includes(String(value.reviewAction)) || parseReviewUndo(value.reviewAction)) {
     patch.reviewAction = value.reviewAction as ReadingReviewAction;
   } else if (value.reviewAction !== undefined) return undefined;
   return patchFields(patch).length ? patch : undefined;
@@ -394,10 +395,30 @@ function localEntry(entry: ReadingServerEntry): ReadingEntry {
   return local;
 }
 
+const reviewDay = (value: number | string) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value));
+
+/** The server applies the same rule: a plan moves forward at most once a day. */
+export const reviewedToday = (review: ReadingReview | undefined, now: number): boolean =>
+  Boolean(review?.lastReviewedAt) && reviewDay(review!.lastReviewedAt!) === reviewDay(now);
+
+export const reviewUndoAction = (review: ReadingReview): ReadingReviewAction =>
+  `undo@${review.step}@${review.dueAt ?? ''}@${review.lastReviewedAt ?? ''}`;
+
+export function parseReviewUndo(action: unknown): ReadingReview | undefined {
+  const match = typeof action === 'string' && /^undo@([0-3])@([^@]{1,40})@([^@]{0,40})$/.exec(action);
+  if (!match) return undefined;
+  return parseReview({ enabled: true, step: Number(match[1]), dueAt: match[2], lastReviewedAt: match[3] || null });
+}
+
 export function applyReadingReviewAction(previous: ReadingReview | undefined, action: ReadingReviewAction, now: number): ReadingReview {
   const iso = new Date(now).toISOString();
   if (action === 'disable') return { enabled: false, step: previous?.step ?? 0, dueAt: null, lastReviewedAt: previous?.lastReviewedAt ?? null };
   if (action === 'enable') return { enabled: true, step: 0, dueAt: new Date(now + 86_400_000).toISOString(), lastReviewedAt: previous?.lastReviewedAt ?? null };
+  const undone = parseReviewUndo(action);
+  if (previous && (undone || reviewedToday(previous, now))) {
+    return undone && previous.enabled && reviewedToday(previous, now) ? undone : previous;
+  }
   const step = Math.min(3, (previous?.step ?? 0) + 1);
   const days = [1, 3, 7, 30][step] ?? 30;
   return { enabled: true, step, dueAt: new Date(now + days * 86_400_000).toISOString(), lastReviewedAt: iso };

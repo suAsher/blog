@@ -3,6 +3,7 @@ import type { ReadingState } from '../../src/lib/storage';
 import {
   applyReadingSyncResponse,
   applyReadingReviewAction,
+  reviewUndoAction,
   emptyReadingSyncStore,
   markOperationsSent,
   mergeReadingSyncStores,
@@ -125,6 +126,31 @@ describe('spaced review model', () => {
     expect(applyReadingReviewAction(capped, 'disable', day * 42)).toEqual({
       enabled: false, step: 3, dueAt: null, lastReviewedAt: new Date(day * 41).toISOString(),
     });
+  });
+
+  it('moves the plan once per Shanghai day and can return to the original date', () => {
+    const at = (value: string) => Date.parse(value);
+    const planned = applyReadingReviewAction(undefined, 'enable', at('2026-12-25T01:00:00Z'));
+    const done = applyReadingReviewAction(planned, 'complete', at('2026-12-25T13:20:17Z'));
+    expect(done).toMatchObject({ step: 1, dueAt: '2026-12-28T13:20:17.000Z' });
+    expect(applyReadingReviewAction(done, 'complete', at('2026-12-25T13:20:20Z'))).toEqual(done);
+    // 16:00 UTC is midnight in Shanghai: the next day may count again.
+    expect(applyReadingReviewAction(done, 'complete', at('2026-12-25T15:59:59Z'))).toEqual(done);
+    expect(applyReadingReviewAction(done, 'complete', at('2026-12-25T16:00:00Z'))).toMatchObject({ step: 2 });
+
+    const undo = reviewUndoAction(planned);
+    expect(applyReadingReviewAction(done, undo, at('2026-12-25T13:21:00Z'))).toEqual(planned);
+    expect(applyReadingReviewAction(done, undo, at('2026-12-26T13:21:00Z'))).toEqual(done);
+    expect(applyReadingReviewAction(planned, undo, at('2026-12-25T13:21:00Z'))).toEqual(planned);
+  });
+
+  it('keeps an undo through the stored outbox and refuses a malformed one', () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const undo = 'undo@0@2026-12-26T01:00:00.000Z@' as const;
+    const queued = queueReadingPatch(emptyReadingSyncStore(), 'article', { reviewAction: undo }, id, 100);
+    expect(parseReadingSyncStore(JSON.stringify(queued)).outbox[0].patch.reviewAction).toBe(undo);
+    for (const broken of ['undo@9@2026-12-26T01:00:00Z@', 'undo@1@soon@', 'undo@1@@', 'undo'])
+      expect(queueReadingPatch(emptyReadingSyncStore(), 'article', { reviewAction: broken as never }, id, 100).outbox).toEqual([]);
   });
 });
 

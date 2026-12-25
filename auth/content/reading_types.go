@@ -79,4 +79,6 @@ type DueReview struct {
 type ReviewsData struct {
 	Due   []DueReview `json:"due"`
 	Total int         `json:"total"`
+	// Due plans whose document was deleted or withdrawn, so nobody can open it.
+	Unavailable []string `json:"unavailable"`
 }

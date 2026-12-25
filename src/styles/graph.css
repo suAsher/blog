@@ -89,6 +89,21 @@
   overflow: auto;
   padding-right: 4px;
 }
+.graph-node-list:empty,
+.graph-search-status:empty {
+  display: none;
+}
+.graph-search-status {
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.graph-node-list:has(a:not([hidden])) + .graph-more-list:not(:empty) {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line-strong);
+}
 .graph-node-list a {
   flex: 0 0 auto;
   min-height: 32px;

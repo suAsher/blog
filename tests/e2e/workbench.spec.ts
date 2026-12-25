@@ -16,6 +16,13 @@ test("compare measurements privately, resume the draft and retain the values", a
     await page.goto("/lab/#compare");
     const title = uniqueName("复测");
     await page.locator("#run-title").fill(title);
+    // Commas that may group digits are confirmed first, never read silently.
+    await page.locator("#run-data").fill("吞吐量,tok/s,1,200,1,440");
+    await expect(page.getByRole("button", { name: "保存实验草稿" })).toBeDisabled();
+    await expect(page.locator("#run-preview")).not.toContainText("%");
+    await page.getByRole("button", { name: "2 个值：1200、1440" }).click();
+    await expect(page.locator("#run-data")).toHaveValue("吞吐量, tok/s, 1200, 1440");
+    await expect(page.locator("#run-preview")).toContainText("+20.00%");
     await page
       .locator("#run-data")
       .fill("吞吐量\tGB/s\t100\t105\t112\n延迟,ms,10,8,7");

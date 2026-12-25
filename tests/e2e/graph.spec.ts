@@ -142,6 +142,31 @@ test.describe("knowledge graph", () => {
     await expect(page.locator("#graph-state")).toContainText("还没有已发布的知识节点");
   });
 
+  test("finds published titles that were not drawn", async ({ page, content }) => {
+    let hidden = await content.create(sampleContent("部署实验 1P1D 与 Router"));
+    hidden = await content.action(hidden, "publish");
+    const drawn = { id: "a".repeat(32), title: "Router 入门", tags: [], kind: "article" };
+    await page.route("**/api/graph?**", (route) => route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true, data: { nodes: [drawn], edges: [], totalNodes: 2, totalEdges: 0, truncated: true } }),
+    }));
+    await page.goto("/graph/");
+    const search = page.getByRole("searchbox", { name: "搜索知识节点" });
+    const more = page.getByRole("navigation", { name: "未画进图里的文章" });
+    await expect(page.getByRole("link", { name: drawn.title })).toBeVisible();
+    await search.fill("router 1p1d");
+    await expect(more.getByRole("link")).toHaveCount(1);
+    await expect(more.getByRole("link")).toHaveAttribute("href", `/articles/${hidden.id}/`);
+    await expect(page.getByRole("link", { name: drawn.title })).toBeHidden();
+    await expect(page.locator("#graph-search-status")).toContainText("另有 1 篇未画进图里");
+    await search.fill("这个词哪里都没有");
+    await expect(page.locator("#graph-search-status")).toContainText("没有标题包含这些词的文章");
+    await expect(page.getByRole("link", { name: "搜索正文 →" })).toHaveAttribute("href", /\/articles\/\?q=/);
+    await search.fill("");
+    await expect(page.locator("#graph-search-status")).toBeHidden();
+    await expect(page.getByRole("link", { name: drawn.title })).toBeVisible();
+  });
+
   test("keeps the full 300-node budget usable without page overflow", async ({ page }) => {
     const nodes = Array.from({ length: 300 }, (_, index) => ({
       id: index.toString(16).padStart(32, "0"),

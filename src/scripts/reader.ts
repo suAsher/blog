@@ -1,5 +1,6 @@
 import { getState, patchEntry, toast } from './shared';
 import { performReadingReview } from './reading-sync';
+import { reviewedToday, reviewUndoAction, type ReadingReviewAction } from '../lib/reading-sync';
 import { initReadingTools } from './reading-tools';
 import { enhanceContent } from './content-blocks';
 
@@ -29,6 +30,35 @@ resume.hidden = true;
 root.querySelector('.article-breadcrumb')?.append(resume);
 let resumeRequested = new URLSearchParams(location.search).get('resume') === '1' && !location.hash;
 let resumeY: number | undefined;
+// Opened from a search hit, an annotation or a section link: a quick look must
+// not replace the place the reader stopped at, until they choose to read on.
+let lookup = /^#(?:passage|annotation)-/.test(location.hash) || Boolean(location.hash) &&
+  (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'navigate';
+const lookingUp = () => lookup && lastSaved > 0;
+const lookupBar = document.createElement('aside');
+lookupBar.className = 'reader-lookup';
+lookupBar.setAttribute('aria-label', '临时查阅');
+lookupBar.hidden = true;
+const lookupText = document.createElement('p');
+const lookupKeep = document.createElement('button');
+lookupKeep.type = 'button';
+lookupKeep.textContent = '从这里继续读';
+const lookupBack = document.createElement('button');
+lookupBack.type = 'button';
+lookupBack.textContent = '回到原进度';
+const lookupClose = document.createElement('button');
+lookupClose.type = 'button';
+lookupClose.className = 'reader-lookup-close';
+lookupClose.setAttribute('aria-label', '收起提示，保留原进度');
+lookupClose.textContent = '×';
+lookupBar.append(lookupText, lookupKeep, lookupBack, lookupClose);
+root.append(lookupBar);
+let lookupDismissed = false;
+function syncLookup() {
+  // A finished article keeps its mark either way, so it needs no prompt.
+  lookupBar.hidden = !lookingUp() || lookupDismissed || Boolean(getState()[id]?.read);
+  lookupText.textContent = `临时查阅，原进度 ${Math.round(lastSaved)}% 已保留`;
+}
 
 function syncRead() {
   const read = Boolean(getState()[id]?.read);
@@ -57,17 +87,36 @@ reviewComplete.id = 'review-complete';
 reviewComplete.className = 'reader-tool';
 reviewComplete.textContent = '完成本次回顾';
 reviewComplete.hidden = true;
-toolbar?.append(reviewToggle, reviewComplete);
+const reviewPlan = document.createElement('span');
+reviewPlan.className = 'reader-review-plan';
+reviewPlan.hidden = true;
+const reviewNote = document.createElement('span');
+reviewNote.id = 'review-note';
+const reviewUndo = document.createElement('button');
+reviewUndo.type = 'button';
+reviewUndo.id = 'review-undo';
+reviewUndo.className = 'reader-tool';
+reviewUndo.textContent = '撤销';
+reviewUndo.setAttribute('aria-label', '撤销今天的回顾');
+reviewUndo.hidden = true;
+reviewPlan.append(reviewNote, reviewUndo);
+toolbar?.append(reviewToggle, reviewComplete, reviewPlan);
+// Kept for this page only: the stored plan has no room for the one before it.
+let undoReview: ReadingReviewAction | undefined;
+const reviewDate = (value: string) =>
+  new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', month: 'long', day: 'numeric' }).format(new Date(value));
 
 function syncReview() {
   const review = getState()[id]?.review;
   const enabled = Boolean(review?.enabled);
   reviewToggle.setAttribute('aria-pressed', String(enabled));
   reviewToggleLabel.textContent = enabled ? '停止回顾' : '加入回顾';
-  reviewComplete.hidden = !enabled;
-  if (enabled && review?.dueAt) {
-    reviewComplete.title = `下次回顾：${new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium' }).format(new Date(review.dueAt))}`;
-  } else reviewComplete.removeAttribute('title');
+  const done = enabled && reviewedToday(review, Date.now());
+  reviewComplete.hidden = !enabled || done;
+  reviewPlan.hidden = !enabled || !review?.dueAt;
+  if (review?.dueAt) reviewNote.textContent = `${done ? '今天已回顾 · ' : ''}下次 ${reviewDate(review.dueAt)}`;
+  if (!done) undoReview = undefined;
+  reviewUndo.hidden = !undoReview;
 }
 
 reviewToggle.addEventListener('click', () => {
@@ -77,7 +126,21 @@ reviewToggle.addEventListener('click', () => {
   }
 });
 reviewComplete.addEventListener('click', () => {
-  if (performReadingReview(id, 'complete')) toast('已完成本次回顾，下一次日期已更新。');
+  const previous = getState()[id]?.review;
+  if (!previous?.enabled || reviewedToday(previous, Date.now()) || !performReadingReview(id, 'complete')) return;
+  undoReview = reviewUndoAction(previous);
+  syncReview();
+  reviewUndo.focus({ preventScroll: true });
+  const next = getState()[id]?.review?.dueAt;
+  toast(`已完成本次回顾${next ? `，下次 ${reviewDate(next)}` : ''}。今天再读不会改变日期。`);
+});
+reviewUndo.addEventListener('click', () => {
+  if (!undoReview || !performReadingReview(id, undoReview)) return;
+  undoReview = undefined;
+  syncReview();
+  reviewComplete.focus({ preventScroll: true });
+  const due = getState()[id]?.review?.dueAt;
+  toast(`已撤销，回顾日期恢复为 ${due ? reviewDate(due) : '原定日期'}。`);
 });
 document.addEventListener('reading:change', syncReview);
 syncReview();
@@ -126,6 +189,7 @@ function saveProgress() {
   pendingScroll = false;
   // Looking at the cover or controls should not erase an existing checkpoint.
   if (progress === 0 || Math.abs(lastSaved - progress) < .4) return;
+  lookup = false;
   lastSaved = progress; patchEntry(id, { progress });
 }
 function updateProgress() {
@@ -149,7 +213,7 @@ window.addEventListener('scroll', () => {
   if (resumeY === undefined || Math.abs(window.scrollY - resumeY) > 1) {
     resumeRequested = false;
     resumeY = undefined;
-    pendingScroll = true;
+    pendingScroll = !lookingUp();
   }
   if (!scheduled) { scheduled = true; requestAnimationFrame(updateProgress); }
 }, { passive: true });
@@ -167,6 +231,8 @@ function resumeReading() {
   if (!body || panel?.open || !lastSaved) return;
   resumeRequested = false;
   pendingScroll = false;
+  lookup = false;
+  syncLookup();
   resume.hidden = true;
   const top = body.getBoundingClientRect().top + window.scrollY;
   const distance = Math.max(1, body.offsetHeight - window.innerHeight + 100);
@@ -181,11 +247,31 @@ function syncCheckpoint() {
   lastSaved = entry?.progress || 0;
   resume.hidden = !lastSaved || Boolean(entry?.read) || resumeY !== undefined;
   resume.textContent = `继续上次 ${Math.round(lastSaved)}% ↗`;
+  syncLookup();
   if (resumeRequested && lastSaved && !location.hash && document.readyState === 'complete') {
     resumeReading();
   }
 }
 resume.addEventListener('click', resumeReading);
+lookupBack.addEventListener('click', resumeReading);
+lookupClose.addEventListener('click', () => { lookupDismissed = true; syncLookup(); });
+lookupKeep.addEventListener('click', () => {
+  lookup = false;
+  updateProgress();
+  // Chosen on purpose, so even the very top replaces the old place.
+  lastSaved = progress;
+  patchEntry(id, { progress });
+  syncLookup();
+  syncCheckpoint();
+  toast(`已改为从 ${Math.round(lastSaved)}% 继续读。`);
+});
+// "定位原文" in the notes list moves the page for the same reason.
+document.addEventListener('reading:lookup', () => {
+  flushProgress();
+  lookup = true;
+  lookupDismissed = false;
+  syncLookup();
+});
 // A new device may receive its first server checkpoint after the article loads.
 document.addEventListener('reading:change', syncCheckpoint);
 if (document.readyState !== 'complete') window.addEventListener('load', syncCheckpoint, { once: true });

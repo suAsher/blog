@@ -265,6 +265,7 @@ export function initAnnotations(
     target?.closest("[data-output-collapsed]")?.dispatchEvent(
       new Event("asher:reveal-output"),
     );
+    document.dispatchEvent(new Event("reading:lookup"));
     target?.scrollIntoView({ block: "center", behavior: "instant" });
     article.tabIndex = -1;
     article.focus({ preventScroll: true });

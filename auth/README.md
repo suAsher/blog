@@ -104,11 +104,11 @@ docker compose --env-file runtime.env -f compose.yaml -f compose.http.yaml -f co
 
 `GET /api/reading-state` 返回 `{revision,entries}`；每条包含 `bookmarked`、`read`、`progress`（0–100）、服务器毫秒 `updatedAt`、四个字段各自的 `fieldRevisions`，以及可选 `review`。新条目的字段版本为零。状态最多 10000 个键、序列化文件最多 4 MiB；键最多 240 个 UTF-8 字节，禁止控制字符、原型键和穿越路径片段。浏览器原有记录仍可作为首次迁移来源，不直接信任客户端时间决定覆盖顺序。
 
-`POST /api/reading-state` 接收 `{operations:[{opId,key,base,patch}]}`，每批 1–32 个操作、最多 32 KiB。`opId` 为 UUID，`base` 必须精确包含 patch 对应字段的安全非负整数版本。`bookmarked` / `read` 为布尔值，`progress` 为数值；复习通过 `patch.reviewAction` 的 `enable` / `complete` / `disable` 操作，对应 `base.review`。不接收 `null`、未知字段或批内重复 UUID。
+`POST /api/reading-state` 接收 `{operations:[{opId,key,base,patch}]}`，每批 1–32 个操作、最多 32 KiB。`opId` 为 UUID，`base` 必须精确包含 patch 对应字段的安全非负整数版本。`bookmarked` / `read` 为布尔值，`progress` 为数值；复习通过 `patch.reviewAction` 的 `enable` / `complete` / `disable` / `undo@<step>@<dueAt>@<lastReviewedAt 或空>` 操作，对应 `base.review`。不接收 `null`、未知字段或批内重复 UUID。
 
 服务器对每个字段分别比较版本：匹配的接受、冲突的保留服务器值；接受字段的操作递增一次全局版本，为其字段赋相同新版本，纯冲突不递增。返回 `{revision,results:[{opId,key,applied,conflicts,entry}]}`，业务冲突保持 HTTP 200；`entry` 总为本批完成后的规范服务器值。同一 UUID 的最近 256 个回执及规范请求摘要持久保存，原样重试不会重复应用，返回可选 `replayed:true`；UUID 被不同内容复用返回 409 `OP_ID_REUSE`。回执淘汰后，原始字段 CAS 仍防止旧操作覆盖新状态。整个批次先验证、一次落盘；任何格式、容量或领域错误均不产生部分写入。
 
-复习启用后 1 天到期；完成复习依次安排 3、7、30 天，随后每 30 天。间隔由服务器 UTC 时钟计算；禁用清除下次到期时间但保留最近复习时间。未启用计划时提交完成返回 409 `REVIEW_DISABLED`。`GET /api/reviews?limit=20` 返回 `{due:[{key,dueAt,step}],total}`，仅返回到期键、时间和阶段，不附带草稿正文；按到期时间和键排序，limit 为 1–100。阅读界面需将结果与可见发布文章连接，隐藏已撤回或不存在的文章。
+复习启用后 1 天到期；完成复习依次安排 3、7、30 天，随后每 30 天。同一天（`CONTENT_TIMEZONE`）再次完成不改变计划；`undo@…` 带着完成前的计划，仅当天有效，过后提交不产生变化。间隔由服务器 UTC 时钟计算；禁用清除下次到期时间但保留最近复习时间。未启用计划时提交完成返回 409 `REVIEW_DISABLED`。`GET /api/reviews?limit=20` 返回 `{due:[{key,dueAt,step}],total,unavailable}`，`unavailable` 是文档已删除或未发布的到期键（最多 100 个），不计入 `total`；仅返回到期键、时间和阶段，不附带草稿正文；按到期时间和键排序，limit 为 1–100。阅读界面需将结果与可见发布文章连接，隐藏已撤回或不存在的文章。
 
 断网或登录过期时浏览器应保留待同步操作；恢复后用原始基础版本提交，冲突需要明确选择重新应用本机值。不要用客户端时间戳强行覆盖其他设备，也不要将每次滚动都发送服务器。现有会话、精确 Origin、每 IP 每分钟 600 次和 `no-store` 边界对新接口同样适用；同步并不等于离线认证。
 

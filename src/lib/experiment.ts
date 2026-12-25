@@ -9,6 +9,59 @@ export interface Metric {
   values: number[];
 }
 
+/** "1,200,1,440" may be four values or two; the writer decides, never the parser. */
+export class AmbiguousMeasurements extends Error {
+  constructor(
+    readonly line: number,
+    readonly separate: string[],
+    readonly grouped: string[],
+  ) {
+    super("第 " + (line + 1) + " 行的逗号可能是千位分隔符，请先确认怎样读取。");
+  }
+}
+const thousands = /^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/;
+const spread = (cells: string[]) => {
+  const values = cells.map(Number).filter((n) => n > 0);
+  // One value beside zeros has nothing to be close to; only a wild rival loses to it.
+  if (values.length < 2 && values.length < cells.length) return 100;
+  return Math.max(...values) / Math.min(...values);
+};
+/** Repeated runs measure the same thing, so the reading whose values lie closer
+    together is the likelier one. `glued` marks cells that follow a plain comma
+    with no space around it, the only kind that can sit inside a number. */
+function groupedReading(cells: string[], glued: boolean[]): string[] | undefined {
+  if (cells.length > 14 || !cells.every((cell) => /^\d+(?:\.\d+)?$/.test(cell))) return;
+  let best = cells;
+  const walk = (at: number, taken: string[]) => {
+    if (at === cells.length) {
+      if (taken.length > 1 && spread(taken) < spread(best)) best = taken;
+      return;
+    }
+    let value = cells[at];
+    walk(at + 1, [...taken, value]);
+    if (!/^[1-9]\d{0,2}$/.test(value)) return;
+    for (let next = at + 1; next < cells.length && glued[next] && /^\d{3}(?:\.\d+)?$/.test(cells[next]); next++) {
+      value += cells[next];
+      walk(next + 1, [...taken, value]);
+      if (cells[next].includes(".")) return;
+    }
+  };
+  walk(0, []);
+  return best === cells ? undefined : best;
+}
+/** Rewrite one row the way the writer confirmed, so it reads the same from then on. */
+export function confirmMeasurements(input: string, choice: AmbiguousMeasurements, cells: string[]) {
+  let row = -1;
+  return input
+    .split(/\r?\n/)
+    .map((line) => {
+      if (!line.trim() || ++row !== choice.line) return line;
+      const [name, unit] = line.split(/[,，]/).map((cell) => cell.trim());
+      return [name, unit, ...cells].join(", ");
+    })
+    .join("\n");
+}
+
 export function readMeasurements(input: string): Metric[] {
   if (input.length > 16000) throw new Error("表格过长，最多 16,000 个字符。");
   const lines = input.split(/\r?\n/).filter((line) => line.trim());
@@ -17,10 +70,20 @@ export function readMeasurements(input: string): Metric[] {
   let columns = 0;
   const names = new Set<string>();
   return lines.map((line, i) => {
-    const [name, unit, ...cells] = line
-      .split(line.includes("\t") ? "\t" : /[,，]/)
-      .map((cell) => cell.trim());
+    const tabs = line.includes("\t");
+    // Separators stay in the list, so each one can be checked for spaces.
+    const parts = tabs ? line.split(/(\t)/) : line.split(/([,，])/);
+    const raw = parts.filter((_, index) => index % 2 === 0);
+    const [name, unit, ...cells] = raw
+      .map((cell) => cell.trim())
+      // Tabs already separate the cells, so a comma inside one can only group digits.
+      .map((cell) => (tabs && thousands.test(cell) ? cell.replaceAll(",", "") : cell));
     const row = "第 " + (i + 1) + " 行";
+    if (!tabs) {
+      const glued = cells.map((_, index) => /\S,\S/.test(parts.slice(2 * index + 2, 2 * index + 5).join("")));
+      const grouped = groupedReading(cells, glued);
+      if (grouped) throw new AmbiguousMeasurements(i, cells, grouped);
+    }
     if (
       !name ||
       name.length > 48 ||

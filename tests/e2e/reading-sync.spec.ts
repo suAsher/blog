@@ -60,16 +60,84 @@ test.describe('cross-device reading state and spaced review', () => {
     }
   });
 
-  test('shows an unavailable due document without inventing a public link', async ({ page }) => {
-    const missing = 'f'.repeat(32);
+  test('counts only reviews that can be opened and stops reminders for the rest', async ({ page, context }) => {
+    const missing = ['f'.repeat(32), 'e'.repeat(32)];
     await page.route('**/api/reviews?limit=20', route => route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ ok: true, data: { due: [{ key: missing, dueAt: new Date().toISOString(), step: 2 }], total: 1 } }),
+      body: JSON.stringify({ ok: true, data: { due: [{ key: missing[0], dueAt: new Date().toISOString(), step: 2 }], total: 1, unavailable: [missing[1]] } }),
     }));
     await page.goto('/');
-    await expect(page.locator('.today-due-reviews')).toContainText('一篇到期文章当前不可打开');
-    await expect(page.locator(`a[href*="${missing}"]`)).toHaveCount(0);
+    const reviews = page.locator('.today-due-reviews');
+    await expect(reviews.getByRole('heading')).toHaveText('今日阅读回顾');
+    await expect(reviews).toContainText('今天没有到期文章');
+    await expect(reviews).toContainText('另有 2 篇到期文章已删除或未发布');
+    for (const key of missing) await expect(page.locator(`a[href*="${key}"]`)).toHaveCount(0);
+    await reviews.getByRole('button', { name: '停止提醒这 2 篇打不开的文章' }).click();
+    await expect(reviews).not.toContainText('另有');
+    await expect.poll(async () => {
+      const state = await (await context.request.get('/api/reading-state')).json();
+      return missing.map(key => state.data.entries[key]?.review?.enabled);
+    }).toEqual([false, false]);
+  });
+
+  test('finishing a review twice in a day keeps one date, and undo restores the plan', async ({ page, content }) => {
+    let article = await content.create(sampleContent('当天回顾一次', '## 正文\n\n内容。'));
+    article = await content.action(article, 'publish');
+    await page.goto(`/articles/${article.id}/`);
+    const note = page.locator('#review-note');
+    await page.getByRole('button', { name: '加入回顾', exact: true }).click();
+    await expect(note).toHaveText(/^下次 \d+月\d+日$/);
+    const planned = await note.textContent();
+    const complete = page.getByRole('button', { name: '完成本次回顾', exact: true });
+    await complete.click();
+    await expect(complete).toBeHidden();
+    await expect(note).toHaveText(/^今天已回顾 · 下次 /);
+    expect(await note.textContent()).not.toContain(planned!);
+    const undo = page.getByRole('button', { name: '撤销今天的回顾' });
+    await expect(undo).toBeFocused();
+    await undo.click();
+    await expect(note).toHaveText(planned!);
+    await complete.click();
+    const finished = await note.textContent();
+    await expect(page.locator('#reading-sync-status')).toHaveAttribute('data-sync-phase', 'synced');
+    await page.reload();
+    await expect(note).toHaveText(finished!);
+    await expect(complete).toBeHidden();
+  });
+
+  test('looking up a passage keeps the saved place until the reader chooses to move it', async ({ page, content }) => {
+    const text = Array.from({ length: 12 }, (_, index) => `## 第 ${index + 1} 节\n\n${'逐段阅读的示例正文。'.repeat(60)}${index === 3 ? '唯一定位词' : ''}`).join('\n\n');
+    let article = await content.create(sampleContent('临时查阅', text));
+    article = await content.action(article, 'publish');
+    const saved = () => page.evaluate(id => JSON.parse(localStorage.getItem('asher-reading-v1') || '{}')[id]?.progress, article.id);
+    const settle = () => page.waitForTimeout(700); // longer than the delayed save
+    await page.goto(`/articles/${article.id}/`);
+    await expect(page.locator('#article-body h2').last()).toBeAttached();
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    await expect.poll(saved).toBe(100);
+
+    const open = async () => {
+      await page.goto('/search/?q=唯一定位词');
+      await page.locator(`a[href*="${article.id}"]`).first().click();
+      await expect(page.locator('.reader-lookup')).toContainText('原进度 100% 已保留');
+      await page.mouse.wheel(0, 300);
+      await settle();
+      expect(await saved()).toBe(100);
+    };
+    await open();
+    await page.getByRole('button', { name: '回到原进度' }).click();
+    await expect(page.locator('.reader-lookup')).toBeHidden();
+    await settle();
+    expect(await saved()).toBe(100);
+
+    await open();
+    await page.getByRole('button', { name: '从这里继续读' }).click();
+    await expect(page.locator('.reader-lookup')).toBeHidden();
+    await expect.poll(saved).toBeLessThan(80);
+    const moved = await saved();
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    await expect.poll(saved).toBeGreaterThan(moved);
   });
 
   test('keeps the open footer status accessible in dark and light themes', async ({ page }) => {
