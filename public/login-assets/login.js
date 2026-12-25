@@ -19,8 +19,11 @@
     } catch { return '/'; }
   }
   const next = safeDestination(params.get('next'));
+  // The browser carries the section of a shared link to this page, but not onwards.
+  const anchor = /^#[^\s#]{1,300}$/.test(location.hash) && location.hash !== '#login-title' ? location.hash : '';
+  const withAnchor = url => anchor && url === next && !url.includes('#') ? url + anchor : url;
   // The mark reloads this page; keep where the reader was going.
-  if (next !== '/') document.querySelector('.login-header .brand')?.setAttribute('href', '/login/?' + new URLSearchParams({ next }));
+  if (next !== '/') document.querySelector('.login-header .brand')?.setAttribute('href', '/login/?' + new URLSearchParams({ next }) + anchor);
   reveal?.addEventListener('click', () => {
     const visible = password.type === 'password';
     password.type = visible ? 'text' : 'password';
@@ -63,7 +66,7 @@
       const result = await response.json();
       if (response.ok && result.ok === true) {
         password.value = '';
-        location.replace(safeDestination(result.redirect || next));
+        location.replace(withAnchor(safeDestination(result.redirect || next)));
         return;
       }
       if (response.status === 429) showError('尝试次数过多，请稍后再试。');
@@ -80,6 +83,6 @@
   // A returning session skips the form. Static preview has no auth endpoint.
   void fetch('/auth/session', { credentials: 'same-origin', signal: AbortSignal.timeout(5000) })
     .then(response => response.ok && response.headers.get('content-type')?.includes('application/json') ? response.json() : null)
-    .then(session => { if (session?.authenticated === true) location.replace(next); })
+    .then(session => { if (session?.authenticated === true) location.replace(withAnchor(next)); })
     .catch(() => { /* Connection errors leave the login form fully available. */ });
 })();

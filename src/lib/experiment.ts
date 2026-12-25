@@ -209,6 +209,7 @@ export function experimentDraft(
     tags: ["复测"],
     cover: "",
     description:
+      `${metrics[0].name} ${metrics[0].values[0]} → ${metrics[0].values.at(-1)} ${metrics[0].unit} · ` +
       metrics.length +
       " 项指标 · " +
       (metrics[0].values.length - 1) +

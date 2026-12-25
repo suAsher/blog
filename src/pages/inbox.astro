@@ -67,6 +67,10 @@ import '../styles/inbox.css';
         <div>
           <strong id="inbox-selected-count">尚未选择资料</strong>
           <p>每次最多 100 篇；只更新整理进度。</p>
+          <details id="inbox-hidden" class="inbox-hidden" hidden>
+            <summary id="inbox-hidden-summary"></summary>
+            <ul id="inbox-hidden-list"></ul>
+          </details>
         </div>
         <label for="inbox-stage">
           整理进度
@@ -77,6 +81,7 @@ import '../styles/inbox.css';
           </select>
         </label>
         <button id="inbox-apply" class="button button-primary" type="button" disabled>更新所选进度</button>
+        <button id="inbox-apply-visible" class="button button-primary" type="button" hidden></button>
         <button id="inbox-clear-selection" class="button" type="button" disabled>清除选择</button>
       </section>
       <div class="inbox-list-heading">

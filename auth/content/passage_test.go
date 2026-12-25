@@ -174,3 +174,20 @@ func TestPassageSearchOffersArticlesByTheirTitle(t *testing.T) {
 		t.Fatal("tag filter ignored for titles")
 	}
 }
+
+func TestPassageSearchKeepsTheChosenCategory(t *testing.T) {
+	s := testStore(t)
+	h := NewHandler(s)
+	for _, category := range []string{"Go 工程实践", "数据库与缓存"} {
+		created := metadataResult(t, apiCall(h, "POST", "/api/documents", map[string]any{"title": category, "source": "失败后重试。", "date": "2026-12-25", "category": category}))
+		apiCall(h, "POST", "/api/documents/"+created["id"].(string)+"/publish", map[string]any{"version": created["version"]})
+	}
+	all := metadataResult(t, apiCall(h, "GET", "/api/search/passages?q=%E9%87%8D%E8%AF%95", nil))
+	one := metadataResult(t, apiCall(h, "GET", "/api/search/passages?q=%E9%87%8D%E8%AF%95&category=go+%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5", nil))
+	if all["total"] != float64(2) || one["total"] != float64(1) || one["passages"].([]any)[0].(map[string]any)["category"] != "Go 工程实践" {
+		t.Fatal("category filter ignored", all["total"], one)
+	}
+	if w := apiCall(h, "GET", "/api/search/passages?q=a&category="+strings.Repeat("a", 101), nil); w.Code != 400 {
+		t.Fatal("unbounded category accepted", w.Code)
+	}
+}

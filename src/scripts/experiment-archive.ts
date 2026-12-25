@@ -10,6 +10,8 @@ import {
   compareRecords,
   displayValue,
   readRecord,
+  recordName,
+  savedTime,
   maximumRecords,
   type Method,
   type ExperimentRecord,
@@ -52,6 +54,8 @@ const key = () =>
     reference.value,
     method.value,
   ]);
+
+pick("new").addEventListener("click", () => measurements.dispatchEvent(new CustomEvent("experiment:new")));
 
 function syncBoxes() {
   list.querySelectorAll("input").forEach((box) => {
@@ -143,8 +147,9 @@ async function load(start: number) {
             ? "有未发布修改"
             : "已发布";
       description.append(
-        element("small", "", [doc.date, state, "v" + doc.version].join(" · ")),
+        element("small", "", [doc.date, state, "v" + doc.version, savedTime(doc.updatedAt) + " 保存"].join(" · ")),
       );
+      if (doc.description) description.append(element("small", "archive-summary", doc.description));
       description.append(element("small", "archive-version"));
       label.append(box, description);
       const edit = editLink(doc.id, "编辑 ↗");
@@ -176,7 +181,7 @@ function render() {
   reference.replaceChildren();
   const labels = entries.map((r, i) => {
     const letter = String.fromCharCode(65 + i);
-    const name = letter + " · " + r.title;
+    const name = letter + " · " + recordName(r, entries);
     reference.add(new Option(name, r.id));
     const row = element("div", "archive-row");
     const details = element("details");

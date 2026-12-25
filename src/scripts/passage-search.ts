@@ -9,10 +9,13 @@ import {
   type PassageResults,
 } from "../lib/passage-search";
 
+import { withoutQuotes } from "../lib/search-preview";
+
 const get = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const query = get<HTMLInputElement>("passage-query");
 const tag = get<HTMLSelectElement>("passage-tag");
+const category = get<HTMLSelectElement>("passage-category");
 const path = get<HTMLSelectElement>("passage-path");
 const results = get("passage-results");
 const status = get("passage-status");
@@ -45,6 +48,7 @@ function selected(select: HTMLSelectElement, value: string) {
 function restoreInputs() {
   query.value = state.q;
   selected(tag, state.tag);
+  selected(category, state.category ?? "");
   selected(path, state.pathId);
 }
 function cancel() {
@@ -193,13 +197,17 @@ function clearResults() {
   get("passage-empty").hidden = true;
 }
 function showEmpty(hasQuery: boolean) {
+  const bare = hasQuery ? withoutQuotes(state.q) : undefined;
+  const unquote = get("passage-unquoted");
+  unquote.hidden = !bare;
+  unquote.textContent = bare ? `去掉引号，搜 ${bare}` : "";
   get("passage-empty").hidden = false;
   get("passage-empty-title").textContent = hasQuery
     ? "暂时没有匹配的段落"
     : "让一个关键词，带你回到上下文";
   get("passage-empty-description").textContent = hasQuery
-    ? "试试更短的关键词，或清除标签与路线筛选。"
-    : "搜索正文段落、代码、列表与表格；标签和路线帮你缩小范围。";
+    ? "试试更短的关键词，或清除标签、分类与路线筛选。"
+    : "搜索正文段落、代码、列表与表格；标签、分类和路线帮你缩小范围。";
 }
 async function search(focusResults = false, invalid?: string) {
   cancel();
@@ -273,6 +281,7 @@ function fromInputs(mode: "push" | "replace", immediate = true) {
     ...state,
     q: query.value.trim(),
     tag: tag.value,
+    category: category.value,
     pathId: path.value,
     offset: 0,
     limit:
@@ -308,6 +317,14 @@ async function loadFacets() {
       tag.append(option);
     }
     selected(tag, state.tag);
+    category.replaceChildren(node("option", "", "全部分类"));
+    category.options[0].value = "";
+    for (const item of tags.value.categories ?? []) {
+      const option = node("option", "", `${item.name} (${item.count})`);
+      option.value = item.name;
+      category.append(option);
+    }
+    selected(category, state.category ?? "");
   }
   if (paths.status === "fulfilled") {
     path.replaceChildren(node("option", "", "全部路线"));
@@ -344,12 +361,18 @@ query.addEventListener("compositionend", () => {
 query.addEventListener("input", () => {
   if (!composing) fromInputs("replace", false);
 });
-for (const input of [tag, path])
+for (const input of [tag, category, path])
   input.addEventListener("change", () => fromInputs("push"));
 get("passage-reset").addEventListener("click", () => {
   query.value = "";
   tag.value = "";
+  category.value = "";
   path.value = "";
+  fromInputs("push");
+  query.focus();
+});
+get("passage-unquoted").addEventListener("click", () => {
+  query.value = withoutQuotes(state.q) ?? state.q;
   fromInputs("push");
   query.focus();
 });

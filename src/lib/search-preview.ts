@@ -47,6 +47,15 @@ export function resultExcerpt(
   return article.description;
 }
 
+/** Copied names often arrive with quotes. Undefined when there is nothing to take off. */
+export function withoutQuotes(query: string): string | undefined {
+  const bare = query
+    .replace(/["“”„`「」『』]/g, " ")
+    .replace(/(^|\s)['‘’]+|['‘’]+(?=\s|$)/g, "$1")
+    .replace(/\s+/g, " ").trim();
+  return bare && bare !== query.trim() ? bare : undefined;
+}
+
 export function draftSearchHref(query: string) {
   return "/manage/?" + new URLSearchParams({ status: "draft", q: query.trim() });
 }

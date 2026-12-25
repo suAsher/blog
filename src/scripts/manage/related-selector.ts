@@ -1,4 +1,4 @@
-import { requestJSON, type DocumentDetail } from "../../lib/documents";
+import { ApiError, requestJSON, type DocumentDetail } from "../../lib/documents";
 
 interface LinkTarget {
   id: string;
@@ -53,16 +53,24 @@ export class RelatedDocumentSelector {
           const document = await requestJSON<DocumentDetail>(
             `/api/documents/${encodeURIComponent(id)}`,
           );
-          if (document.status === "trash") throw new Error("unavailable");
+          if (document.status === "trash")
+            return {
+              id,
+              title: `${document.title}（在垃圾箱里，恢复后可用）`,
+              status: "draft",
+              unavailable: true,
+            } as LinkTarget;
           return {
             id: document.id,
             title: document.title,
             status: document.status,
           } as LinkTarget;
-        } catch {
+        } catch (error) {
+          // Deleted for good is final; anything else may pass, so the two must not look alike.
+          const gone = error instanceof ApiError && error.status === 404;
           return {
             id,
-            title: "暂时无法读取的相关文档",
+            title: gone ? "已永久删除的文档，可以移除" : "暂时无法读取的相关文档",
             status: "draft",
             unavailable: true,
           } as LinkTarget;

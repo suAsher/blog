@@ -15,8 +15,24 @@ export interface ExperimentRecord {
   title: string;
   version: number;
   date: string;
+  /** When this version was saved; tells records of the same name and day apart. */
+  savedAt?: string;
   context: string;
   metrics: Metric[];
+}
+export const savedTime = (value?: string) =>
+  value && Number.isFinite(Date.parse(value))
+    ? new Intl.DateTimeFormat("zh-CN", {
+        timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
+      }).format(new Date(value))
+    : "";
+/** Name a record by its title, adding the value and time when another one shares it. */
+export function recordName(record: ExperimentRecord, records: ExperimentRecord[]) {
+  if (!records.some((other) => other.id !== record.id && other.title === record.title)) return record.title;
+  const [metric] = record.metrics;
+  return [record.title, `${metric.name}末次 ${displayValue(metric.values.at(-1)!)} ${metric.unit}`, savedTime(record.savedAt)]
+    .filter(Boolean).join(" · ");
 }
 
 export const methods = {
@@ -148,7 +164,7 @@ export function readRecord(
   doc: Pick<
     DocumentDetail,
     "id" | "title" | "date" | "version" | "source" | "status" | "category"
-  >,
+  > & { updatedAt?: string },
 ): ExperimentRecord {
   const { id, title, version, date, source } = doc;
   if (doc.status === "trash" || doc.category !== "实验记录")
@@ -210,7 +226,7 @@ export function readRecord(
     )
     .filter((text) => text !== contextPlaceholder)
     .join("\n\n");
-  return { id, title, version, date, metrics, context };
+  return { id, title, version, date, ...(doc.updatedAt ? { savedAt: doc.updatedAt } : {}), metrics, context };
 }
 
 function metricValue(values: number[], method: Method) {
@@ -354,7 +370,7 @@ export function analysisDraft(
       "- " +
       labels[i] +
       " · " +
-      escapeMeasurement(r.title) +
+      escapeMeasurement(recordName(r, records)) +
       " · " +
       r.date +
       " · v" +

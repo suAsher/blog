@@ -28,6 +28,9 @@ let dirty = false,
   busy = false,
   ready = false;
 let view = "path";
+/** A question still in the input belongs to its own topic until it is added. */
+const typed = new Map<string, string>();
+const questionInput = () => get<HTMLInputElement>("ws-question");
 const normal = (value: Workspace): Workspace => ({
   ...value,
   documentIds: value.documentIds || [],
@@ -99,7 +102,9 @@ function renderList() {
   );
 }
 function open(workspace?: Workspace) {
+  if (!get("ws-editor").hidden) typed.set(current?.id ?? "", questionInput().value);
   current = workspace && normal(workspace);
+  questionInput().value = typed.get(current?.id ?? "") ?? "";
   draft = current ? copy(current) : emptyWorkspace();
   dirty = false;
   get("ws-editor").hidden = false;
@@ -389,6 +394,7 @@ function renderContent() {
     resolveWorkspaceDocuments(draft.documentIds, documents).flatMap((ref) =>
       ref.document ? [ref.document] : [],
     ),
+    current?.id,
   );
   if (view === "compare") void renderComparison();
   if (view === "canvas")
@@ -416,8 +422,29 @@ function setView(next: string) {
     });
   renderContent();
 }
+/** Takes the typed question into the list; false when it does not fit. */
+function addTypedQuestion() {
+  const text = questionInput().value.trim();
+  if (!text) return true;
+  if (draft.questions.length >= 50) {
+    notice("一个主题最多保存 50 个问题。", true);
+    return false;
+  }
+  draft = {
+    ...draft,
+    questions: [...draft.questions, { id: crypto.randomUUID(), text, done: false }],
+  };
+  questionInput().value = "";
+  changed();
+  renderQuestions();
+  renderPeek();
+  return true;
+}
 async function save() {
   if (busy) return;
+  const included = Boolean(questionInput().value.trim());
+  // Saving with a question still in the input means that question too.
+  if (!addTypedQuestion()) return;
   const issue = validateWorkspace(draft);
   if (issue) {
     notice(issue, true);
@@ -436,8 +463,11 @@ async function save() {
       ),
     );
     workspaces = [saved, ...workspaces.filter((w) => w.id !== saved.id)];
+    typed.delete("");
     open(saved);
-    notice("主题已保存，阅读路径与问题已同步。");
+    notice(included
+      ? "主题已保存，输入框里的问题也加进了清单。"
+      : "主题已保存，阅读路径与问题已同步。");
   } catch (error) {
     if (error instanceof ApiError && error.status === 409) {
       get("ws-conflict").hidden = false;
@@ -491,6 +521,8 @@ async function deleteCurrent() {
       jsonRequest("DELETE", { version: current.version }),
     );
     workspaces = workspaces.filter((w) => w.id !== current!.id);
+    typed.delete(current.id);
+    questionInput().value = "";
     current = undefined;
     dirty = false;
     get("ws-editor").hidden = true;
@@ -578,7 +610,9 @@ get("ws-new").addEventListener("click", () => {
 get("ws-retry").addEventListener("click", () => void load());
 get("ws-save").addEventListener("click", () => void save());
 get("ws-discard").addEventListener("click", () => {
-  if (!busy) open(current);
+  if (busy) return;
+  questionInput().value = "";
+  open(current);
 });
 get("ws-title").addEventListener("input", () => {
   draft = { ...draft, title: get<HTMLInputElement>("ws-title").value };
@@ -594,26 +628,8 @@ get("ws-description").addEventListener("input", () => {
 get("ws-document-search").addEventListener("input", renderPicker);
 get("ws-question-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  const input = get<HTMLInputElement>("ws-question"),
-    text = input.value.trim();
-  if (!text) {
-    input.focus();
-    return;
-  }
-  if (draft.questions.length >= 50) {
-    notice("一个主题最多保存 50 个问题。", true);
-    return;
-  }
-  draft = {
-    ...draft,
-    questions: [
-      ...draft.questions,
-      { id: crypto.randomUUID(), text, done: false },
-    ],
-  };
-  input.value = "";
-  changed();
-  renderQuestions();
+  if (questionInput().value.trim()) addTypedQuestion();
+  else questionInput().focus();
 });
 get("ws-compare-wide").addEventListener("click", () => setWide(!document.querySelector(".ws-page.is-wide")));
 get("ws-canvas-tidy").addEventListener("click", () => {
@@ -651,7 +667,9 @@ tabs.forEach((tab, index) => {
   });
 });
 window.addEventListener("beforeunload", (event) => {
-  if (dirty) {
+  const waiting = questionInput().value.trim() ||
+    [...typed].some(([id, text]) => id !== (current?.id ?? "") && text.trim());
+  if (dirty || waiting) {
     event.preventDefault();
   }
 });

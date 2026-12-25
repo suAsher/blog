@@ -12,15 +12,56 @@ let candidates: DocumentSummary[] = [];
 let shown: { id: string; panel: HTMLElement; failed?: boolean }[] = [];
 /** Last place read in each article, per side. */
 const places = new Map<string, number>();
+/** The same per topic in this browser, as a share of the article: widths differ next time. */
+const STORAGE = "asher-compare-places-v1";
+interface Remembered {
+  sides: string[];
+  places: Record<string, number>;
+}
+let topic = "";
+let remembered: Record<string, Remembered> = {};
+try {
+  const value: unknown = JSON.parse(localStorage.getItem(STORAGE) || "{}");
+  if (value && typeof value === "object" && !Array.isArray(value))
+    remembered = value as Record<string, Remembered>;
+} catch {
+  /* Without storage the places last as long as this page. */
+}
+const recall = (): Remembered => {
+  const value = Object.hasOwn(remembered, topic) ? remembered[topic] : undefined;
+  return {
+    sides: Array.isArray(value?.sides) ? value.sides : [],
+    places: value?.places && typeof value.places === "object" ? value.places : {},
+  };
+};
+function remember(change: Partial<Remembered>) {
+  if (!topic) return;
+  const { [topic]: _previous, ...others } = remembered;
+  const next = { ...recall(), ...change };
+  remembered = Object.fromEntries([
+    ...Object.entries(others).slice(-19),
+    [topic, { ...next, places: Object.fromEntries(Object.entries(next.places).slice(-20)) }],
+  ]);
+  try {
+    localStorage.setItem(STORAGE, JSON.stringify(remembered));
+  } catch {
+    /* Reading goes on; only the place is not kept. */
+  }
+}
 const selection = () => [
   get<HTMLSelectElement>("ws-compare-left"),
   get<HTMLSelectElement>("ws-compare-right"),
 ];
-export function setComparisonDocuments(documents: DocumentSummary[]) {
+export function setComparisonDocuments(documents: DocumentSummary[], workspaceId = "") {
   candidates = documents.filter((doc) => doc.status === "published");
+  const switched = workspaceId !== topic;
+  if (switched) {
+    topic = workspaceId;
+    places.clear();
+  }
   const values = comparisonSelection(
     candidates.map((doc) => doc.id),
-    selection().map((select) => select.value),
+    switched && recall().sides.length ? recall().sides : selection().map((select) => select.value),
   );
   selection().forEach((select, index) => {
     select.replaceChildren(
@@ -42,7 +83,10 @@ function showMessage(text: string) {
 }
 function restorePlaces() {
   shown.forEach(({ id, panel }, index) => {
-    panel.scrollTop = places.get(`${index}:${id}`) ?? 0;
+    const key = `${index}:${id}`;
+    const share = recall().places[key];
+    panel.scrollTop = places.get(key) ??
+      (Number.isFinite(share) ? share * (panel.scrollHeight - panel.clientHeight) : 0);
   });
 }
 function createPanel(index: number, ...content: (Node | string)[]) {
@@ -81,11 +125,21 @@ function articlePanel(index: number, document: DocumentDetail) {
     element("p", "ws-compare-meta", `已发布版本 · ${document.date}`),
     body,
   );
+  let timer: ReturnType<typeof setTimeout> | undefined;
   panel.addEventListener(
     "scroll",
     () => {
       // Hiding the view must not count as scrolling back to the top.
-      if (panel.offsetParent) places.set(`${index}:${document.id}`, panel.scrollTop);
+      if (!panel.offsetParent) return;
+      const key = `${index}:${document.id}`, owner = topic;
+      places.set(key, panel.scrollTop);
+      const share = panel.scrollTop / Math.max(1, panel.scrollHeight - panel.clientHeight);
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (owner !== topic) return;
+        const { [key]: _older, ...rest } = recall().places;
+        remember({ places: { ...rest, [key]: Math.round(share * 1e5) / 1e5 } });
+      }, 250);
     },
     { passive: true },
   );
@@ -157,5 +211,8 @@ export async function renderComparison() {
   restorePlaces();
 }
 selection().forEach((select) =>
-  select.addEventListener("change", () => void renderComparison()),
+  select.addEventListener("change", () => {
+    remember({ sides: selection().map((side) => side.value) });
+    void renderComparison();
+  }),
 );

@@ -32,6 +32,7 @@ export interface PassageResults {
 export interface PassageQuery {
   q: string;
   tag: string;
+  category?: string;
   pathId: string;
   limit: number;
   offset: number;
@@ -49,13 +50,14 @@ export function parsePassageQuery(search: string): {
   const state: PassageQuery = {
     q: (params.get("q") || "").trim(),
     tag: params.get("tag") || "",
+    ...(params.get("category") ? { category: params.get("category")! } : {}),
     pathId: params.get("pathId") || "",
     limit: Number(params.get("limit") ?? 12),
     offset: Number(params.get("offset") ?? 0),
   };
   if (new TextEncoder().encode(`/search/${search}`).length > 4096)
     return { state, error: "搜索地址过长，请缩短关键词或筛选条件。" };
-  const accepted = ["q", "tag", "pathId", "limit", "offset"];
+  const accepted = ["q", "tag", "category", "pathId", "limit", "offset"];
   for (const key of params.keys()) {
     if (!accepted.includes(key) || params.getAll(key).length !== 1)
       return {
@@ -68,11 +70,13 @@ export function parsePassageQuery(search: string): {
   if (
     /\p{Cc}/u.test(params.get("q") || "") ||
     /\p{Cc}/u.test(state.tag) ||
-    [...state.tag].length > 64
+    [...state.tag].length > 64 ||
+    /\p{Cc}/u.test(state.category ?? "") ||
+    [...(state.category ?? "")].length > 100
   )
     return {
       state,
-      error: "关键词与标签不能包含控制字符，标签不得超过 64 个字符。",
+      error: "关键词、标签与分类不能包含控制字符，标签不得超过 64 个字符，分类不得超过 100 个字符。",
     };
   if (state.pathId && !identifier.test(state.pathId))
     return { state, error: "路线地址无效，请重新选择路线。" };
@@ -96,6 +100,7 @@ export function passageParams(state: PassageQuery): URLSearchParams {
   const params = new URLSearchParams();
   if (state.q) params.set("q", state.q);
   if (state.tag) params.set("tag", state.tag);
+  if (state.category) params.set("category", state.category);
   if (state.pathId) params.set("pathId", state.pathId);
   if (state.limit !== 12) params.set("limit", String(state.limit));
   if (state.offset) params.set("offset", String(state.offset));

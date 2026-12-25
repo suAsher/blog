@@ -177,16 +177,7 @@ async function renderProgress() {
 async function loadDesk() {
   const list = document.getElementById("home-learning-paths");
   if (!list) return;
-  void requestJSON<Pick<InboxData, "counts">>("/api/inbox?limit=1")
-    .then(({ counts }) => {
-      const pending = document.getElementById("desk-pending");
-      const unverified = document.getElementById("desk-unverified");
-      if (pending) pending.textContent = "待整理 · " + counts.pending;
-      if (unverified) unverified.textContent = "待验证 · " + counts.unverified;
-    })
-    .catch(() => {
-      /* Standalone links remain useful offline. */
-    });
+  loadCounts();
   void renderProgress();
   try {
     paths = (
@@ -203,8 +194,21 @@ async function loadDesk() {
     );
   }
 }
+function loadCounts() {
+  void requestJSON<Pick<InboxData, "counts">>("/api/inbox?limit=1")
+    .then(({ counts }) => {
+      const pending = document.getElementById("desk-pending");
+      const unverified = document.getElementById("desk-unverified");
+      if (pending) pending.textContent = "待整理 · " + counts.pending;
+      if (unverified) unverified.textContent = "待验证 · " + counts.unverified;
+    })
+    .catch(() => {
+      /* Standalone links remain useful offline. */
+    });
+}
 
 document.addEventListener("reading:change", () => void renderProgress());
+document.addEventListener("daily:changed", loadCounts);
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) void loadDesk();
 });

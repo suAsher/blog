@@ -210,7 +210,16 @@ async function openDocument() {
     }
     root.hidden = false; if (loading) loading.hidden = true;
     initReader(); initEditorialReader(data, body); syncBookmarkButtons();
+    // The browser looked for the section before the text existed; go there now
+    // unless the reader has already started moving.
+    const untouched = passageNavigation.canMove() && window.scrollY < 2;
     initPassageTarget(body, data.passageRevision, passageNavigation);
+    if (untouched && location.hash && !/^#(?:passage|annotation)-/.test(location.hash)) {
+      let id = location.hash.slice(1);
+      try { id = decodeURIComponent(id); } catch { /* Use the fragment as written. */ }
+      const section = document.getElementById(id);
+      if (section && body.contains(section)) requestAnimationFrame(() => section.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    }
     const editing = currentUser().then((user) => !user || canEdit(user));
     void editing.then((allowed) => { if (allowed) void initLearningNavigation(data.id); });
     // Highlighting is optional and must not delay the title, prose or controls.

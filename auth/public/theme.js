@@ -55,6 +55,13 @@
       if (choice && menu.contains(choice)) menu.querySelector('summary')?.focus();
     }
   });
+  // Tabbing onwards leaves the menu, so it must not cover the field that comes next.
+  document.addEventListener('focusout', event => {
+    const next = event.relatedTarget;
+    if (!(next instanceof Node)) return;
+    for (const menu of document.querySelectorAll('[data-theme-menu][open]'))
+      if (menu.contains(event.target) && !menu.contains(next)) menu.open = false;
+  });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
     for (const menu of document.querySelectorAll('[data-theme-menu][open]')) {

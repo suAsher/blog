@@ -1,6 +1,7 @@
 import { ApiError } from "../../lib/documents";
 import {
   inboxQuery,
+  inboxStages,
   loadInbox,
   readInboxFilter,
   readInboxOffset,
@@ -28,6 +29,15 @@ let selected: string[] = [];
 let busy = false;
 let conflicted = false;
 let loaded = false;
+/** Titles of everything seen, so a selection outside the current list can be named. */
+const titles = new Map<string, string>();
+const visibleSelection = () =>
+  selected.filter((id) => data?.documents.some((doc) => doc.id === id));
+const hiddenSelection = () => {
+  const visible = visibleSelection();
+  return selected.filter((id) => !visible.includes(id));
+};
+const titleOf = (id: string) => titles.get(id) || "标题未知的资料";
 
 function status(message: string) {
   get("inbox-status").textContent = message;
@@ -73,10 +83,48 @@ function syncControls() {
     unavailable || offset + 50 >= (data?.total || 0);
   get<HTMLButtonElement>("inbox-conflict-reload").disabled = busy;
   get<HTMLButtonElement>("inbox-retry").disabled = busy;
-  get("inbox-selected-count").textContent = selected.length
-    ? `已选择 ${selected.length} 篇（含其他页）`
-    : "尚未选择资料";
+  syncHiddenSelection(unavailable);
   get("inbox-results").setAttribute("aria-busy", String(busy));
+}
+
+/** What a batch would change has to be visible before it is pressed. */
+function syncHiddenSelection(unavailable: boolean) {
+  const hidden = hiddenSelection(), visible = selected.length - hidden.length;
+  get("inbox-selected-count").textContent = !selected.length
+    ? "尚未选择资料"
+    : hidden.length
+      ? `已选择 ${selected.length} 篇：当前列表里 ${visible} 篇，不在列表里 ${hidden.length} 篇`
+      : `已选择 ${selected.length} 篇`;
+  const details = get<HTMLDetailsElement>("inbox-hidden");
+  details.hidden = !hidden.length;
+  if (!hidden.length) details.open = false;
+  get("inbox-hidden-summary").textContent = `核对不在列表里的 ${hidden.length} 篇`;
+  get("inbox-hidden-list").replaceChildren(
+    ...hidden.map((id) => {
+      const row = document.createElement("li");
+      const name = document.createElement("span");
+      name.textContent = titleOf(id);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "quiet-link";
+      remove.textContent = "取消选择";
+      remove.disabled = busy;
+      remove.setAttribute("aria-label", `取消选择：${titleOf(id)}`);
+      remove.addEventListener("click", () => {
+        selected = selectInboxIds(selected, [id], false);
+        syncControls();
+        get(hiddenSelection().length ? "inbox-hidden-summary" : "inbox-stage").focus();
+      });
+      row.append(name, remove);
+      return row;
+    }),
+  );
+  const all = get<HTMLButtonElement>("inbox-apply"), only = get<HTMLButtonElement>("inbox-apply-visible");
+  all.textContent = hidden.length ? `更新全部 ${selected.length} 篇…` : "更新所选进度";
+  all.classList.toggle("button-primary", !hidden.length);
+  only.hidden = !hidden.length || !visible;
+  only.textContent = `只更新列表里的 ${visible} 篇`;
+  only.disabled = unavailable || conflicted;
 }
 
 function updateURL() {
@@ -89,6 +137,7 @@ function updateURL() {
 
 function render() {
   if (!data) return;
+  for (const doc of data.documents) titles.set(doc.id, doc.title);
   renderInboxFilters(data, filter);
   renderInboxViews(
     data.views,
@@ -157,20 +206,29 @@ function writeFailure(error: unknown) {
   );
 }
 
-async function saveStage() {
-  if (busy || conflicted || !data || !loaded || !selected.length) return;
+async function saveStage(onlyVisible = false) {
+  if (busy || conflicted || !data || !loaded) return;
+  const hidden = hiddenSelection();
+  const targets = onlyVisible ? visibleSelection() : [...selected];
+  if (!targets.length) return;
+  const stage = get<HTMLSelectElement>("inbox-stage").value as InboxStage;
+  if (!onlyVisible && hidden.length) {
+    const named = hidden.slice(0, 8).map((id) => `· ${titleOf(id)}`).join("\n");
+    const more = hidden.length > 8 ? `\n· 另外 ${hidden.length - 8} 篇` : "";
+    if (!confirm(`将 ${targets.length} 篇改为「${inboxStages[stage]}」，其中 ${hidden.length} 篇不在当前列表里：\n${named}${more}\n\n确定一起更新吗？`)) return;
+  }
   busy = true;
   syncControls();
   status("正在保存整理进度…");
   try {
     await updateInboxStage(
       data.version,
-      [...selected],
-      get<HTMLSelectElement>("inbox-stage").value as InboxStage,
+      targets,
+      stage,
     );
-    selected = [];
+    selected = selected.filter((id) => !targets.includes(id));
     busy = false;
-    await refresh("整理进度已保存。正文和发布状态保持原样。");
+    await refresh(`整理进度已保存：${targets.length} 篇改为「${inboxStages[stage]}」。正文和发布状态保持原样。`);
   } catch (error) {
     writeFailure(error);
   } finally {
@@ -262,6 +320,9 @@ get("inbox-view-form").addEventListener("submit", (event) => {
 });
 get("inbox-apply").addEventListener("click", () => {
   void saveStage();
+});
+get("inbox-apply-visible").addEventListener("click", () => {
+  void saveStage(true);
 });
 get("inbox-select-page").addEventListener("change", (event) => {
   const checked = (event.target as HTMLInputElement).checked;

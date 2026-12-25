@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftSearchHref, readableSource, resultExcerpt } from "../../src/lib/search-preview";
+import { draftSearchHref, readableSource, resultExcerpt, withoutQuotes } from "../../src/lib/search-preview";
 import { highlightSegments } from "../../src/lib/commands";
 
 describe("search result context", () => {
@@ -17,6 +17,12 @@ describe("search result context", () => {
     expect(resultExcerpt(doc, "推理")).toBe("#推理服务");
     expect(resultExcerpt(doc, "")).toBe(doc.description);
     expect(resultExcerpt(doc, "标题命中")).toBe(doc.description);
+  });
+  it("offers a copied name without its quotes, and leaves code characters alone", () => {
+    for (const quoted of ['"http.Client"', "“http.Client”", "`http.Client`", "'http.Client'", "「http.Client」"])
+      expect(withoutQuotes(quoted)).toBe("http.Client");
+    expect(withoutQuotes('重试 "http.Client" 超时')).toBe("重试 http.Client 超时");
+    for (const plain of ["http.Client", "don't stop", "a[0]->b", "", '""']) expect(withoutQuotes(plain)).toBeUndefined();
   });
   it("shows the words of question cards and citations instead of their code", () => {
     const id = "a".repeat(32);

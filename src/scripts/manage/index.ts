@@ -240,6 +240,8 @@ async function selectDocument(id: string) {
       `/api/documents/${encodeURIComponent(id)}`,
     );
     editor.open(doc);
+    // The last message was about the document that has just been left.
+    notice("");
     renderList();
     history.replaceState(null, "", `/manage/?id=${encodeURIComponent(doc.id)}`);
     if (window.innerWidth <= 620)
@@ -364,26 +366,26 @@ async function mutate(
       );
       editor.clear();
       history.replaceState(null, "", "/manage/");
-      notice("文档已永久删除。");
+      notice(`《${title}》已永久删除。`);
     } else {
       const result = await requestJSON<DocumentDetail>(
         `/api/documents/${doc.id}/${action}`,
         jsonRequest("POST", { version: doc.version }),
       );
       editor.open(result);
-      if (action === "milestone") notice("已保留当前工作稿，可在「历史版本」中找回里程碑。");
+      if (action === "milestone") notice(`《${title}》已保留当前工作稿，可在「历史版本」中找回里程碑。`);
       if (action === "publish")
         notice(result.visibility === "public"
-          ? "文档已公开发布，访客可在博客与 RSS 查看。"
-          : "文档已发布，所有已登录的空间成员均可阅读。");
-      if (action === "unpublish") notice("已撤回发布，文档保留为草稿。");
+          ? `《${title}》已公开发布，访客可在博客与 RSS 查看。`
+          : `《${title}》已发布，所有已登录的空间成员均可阅读。`);
+      if (action === "unpublish") notice(`《${title}》已撤回发布，保留为草稿。`);
       if (action === "trash") {
         status = "trash";
-        notice("文档已移入垃圾箱，仍然可以恢复。");
+        notice(`《${title}》已移入垃圾箱，仍然可以恢复。`);
       }
       if (action === "restore") {
         status = "draft";
-        notice("文档已恢复为草稿，目前没有发布。");
+        notice(`《${title}》已恢复为草稿，目前没有发布。`);
       }
       syncTabs();
     }

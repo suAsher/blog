@@ -18,6 +18,14 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+// Moving on with the keyboard leaves the menu, so it must not cover what comes next.
+document.addEventListener("focusout", (event) => {
+  const next = event.relatedTarget;
+  if (!(next instanceof Node)) return;
+  for (const menu of menus())
+    if (event.target instanceof Node && menu.contains(event.target) && !menu.contains(next)) menu.open = false;
+});
+
 // Opening one menu closes the others.
 document.addEventListener("toggle", (event) => {
   const opened = event.target;

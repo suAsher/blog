@@ -1,5 +1,4 @@
 import { currentUser } from "../lib/session";
-import { dailyDocumentHref } from "../lib/daily";
 import {
   matchesQuickNoteShortcut,
   quickNoteShortcut,
@@ -9,13 +8,14 @@ import {
   saveQuickNote,
   type QuickNoteOrigin,
 } from "../lib/quick-note";
-import { element } from "./shared";
+import { noteStatus } from "./note-status";
 
 const dialog = document.querySelector<HTMLDialogElement>("#capture-dialog");
 const form = document.querySelector<HTMLFormElement>("#capture-form");
 const source = document.querySelector<HTMLTextAreaElement>("#capture-source");
 const status = document.querySelector<HTMLElement>("#capture-status");
 const shortcut = document.querySelector<HTMLSelectElement>("#capture-shortcut");
+const feedback = status ? noteStatus(status) : undefined;
 let preference = quickNoteShortcut(null);
 try {
   preference = quickNoteShortcut(localStorage.getItem(QUICK_NOTE_KEY));
@@ -70,7 +70,10 @@ document.addEventListener("quick-capture:open", open);
 document
   .querySelector("[data-close-capture]")
   ?.addEventListener("click", () => dialog?.close());
-source?.addEventListener("input", persistDraft);
+source?.addEventListener("input", () => {
+  persistDraft();
+  feedback?.writing();
+});
 shortcut?.addEventListener("change", () => {
   preference = quickNoteShortcut(shortcut.value);
   try {
@@ -92,10 +95,8 @@ form?.addEventListener("submit", async (event) => {
     const doc = await saveQuickNote(submitted, cite?.checked ? origin : undefined);
     source.value = retainedDraftAfterSave(source.value, submitted);
     persistDraft();
-    status.replaceChildren(document.createTextNode("已保存为草稿。可在搜索的「草稿与随手记」里找回。"));
-    const link = element("a", "quiet-link mint", "继续编辑 →");
-    link.href = dailyDocumentHref(doc);
-    status.append(link);
+    feedback?.saved(doc, "可在搜索的「草稿与随手记」里找回。");
+    if (source.value) feedback?.writing();
     document.dispatchEvent(new CustomEvent("daily:changed"));
   } catch (error) {
     status.textContent =

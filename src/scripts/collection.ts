@@ -1,4 +1,4 @@
-import { draftSearchHref, resultExcerpt } from '../lib/search-preview';
+import { draftSearchHref, resultExcerpt, withoutQuotes } from '../lib/search-preview';
 import { displayMatches } from './search-highlight';
 import { currentUser } from '../lib/session';
 import { element, examplesRequested, makeCard, queryPublished, syncBookmarkButtons, usingExamples } from './shared';
@@ -18,6 +18,12 @@ void currentUser().then(user => {
   if (readOnly && empty && !empty.hidden) setEmpty(true, failed);
 });
 const reset = document.getElementById('reset-filters');
+const unquote = document.getElementById('search-unquoted');
+unquote?.addEventListener('click', () => {
+  const bare = withoutQuotes(query?.value || '');
+  if (!query || !bare) return;
+  query.value = bare; void filter(); query.focus();
+});
 const more = document.querySelector<HTMLButtonElement>('#article-load-more');
 const clearSeries = document.querySelector<HTMLButtonElement>('#clear-series');
 const VISIBLE_TAGS = 10;
@@ -82,6 +88,8 @@ function setEmpty(visible: boolean, error = false) {
   if (title) title.textContent = error ? '暂时无法读取文章' : filtered ? '已发布文章中没有匹配项' : readOnly ? '还没有已发布文章' : '第一篇文档，等你写下';
   if (hint) hint.textContent = error ? '请检查连接后再试。已保存的文档不会因此丢失。' : filtered ? '换一个关键词，或放下筛选条件，再探索一次。' : readOnly ? '空间发布新文章后会在这里显示。' : '在写作空间发布文章，或导入已有的 Markdown 文档。';
   if (reset) { reset.hidden = !filtered && !error; reset.textContent = error ? '重新读取文章' : '清除搜索与筛选'; }
+  const bare = error || !visible ? undefined : withoutQuotes(query?.value || '');
+  if (unquote) { unquote.hidden = !bare; unquote.textContent = bare ? `去掉引号，搜 ${bare}` : ''; }
   const actions = empty.querySelector<HTMLElement>('.empty-writing-actions'); if (actions) actions.hidden = error || filtered;
 }
 async function filter(write = true, append = false) {
@@ -91,7 +99,7 @@ async function filter(write = true, append = false) {
   if (sort) sort.textContent = term ? '按相关度排序 ↓' : '按发布日期排序 ↓';
   const passages = document.querySelector<HTMLAnchorElement>('#find-passages');
   if (passages) {
-    const params = new URLSearchParams({ ...(term ? { q: term } : {}), ...(tag ? { tag } : {}) });
+    const params = new URLSearchParams({ ...(term ? { q: term } : {}), ...(tag ? { tag } : {}), ...(selectedCategory ? { category: selectedCategory } : {}) });
     passages.href = `/search/${params.size ? `?${params}` : ''}`;
   }
   if (workingLink) {

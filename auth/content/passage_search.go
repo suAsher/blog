@@ -172,7 +172,8 @@ func (s *Store) collectPassagesLocked(directory *os.Root, entries []os.DirEntry,
 		if err != nil {
 			return nil, nil, false, err
 		}
-		if record.status != "published" || record.published == nil || !passageHasTag(record.published.summary, options.Tag) {
+		if record.status != "published" || record.published == nil || !passageHasTag(record.published.summary, options.Tag) ||
+			options.Category != "" && normalized(record.published.summary.Category) != normalized(options.Category) {
 			continue
 		}
 		if _, found := passageScore(passageBlock{indexed: normalized(record.published.summary.Title)}, tokens); found {

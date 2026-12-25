@@ -10,8 +10,8 @@ import (
 )
 
 type PassageOptions struct {
-	Query, Tag, PathID string
-	Limit, Offset      int
+	Query, Tag, Category, PathID string
+	Limit, Offset                int
 }
 
 type PassagePath struct {
@@ -62,6 +62,9 @@ func validPassageOptions(options PassageOptions) error {
 	if !utf8.ValidString(options.Tag) || utf8.RuneCountInString(options.Tag) > 64 || strings.IndexFunc(options.Tag, unicode.IsControl) >= 0 {
 		return bad(400, "标签格式无效或超过 64 字。")
 	}
+	if !utf8.ValidString(options.Category) || utf8.RuneCountInString(options.Category) > 100 || strings.IndexFunc(options.Category, unicode.IsControl) >= 0 {
+		return bad(400, "分类格式无效或超过 100 字。")
+	}
 	if options.PathID != "" && !documentID.MatchString(options.PathID) {
 		return bad(400, "路线标识无效。")
 	}
@@ -79,13 +82,13 @@ func passageRequest(r *http.Request) (PassageOptions, error) {
 	if err != nil {
 		return PassageOptions{}, bad(400, "搜索参数格式无效。")
 	}
-	allowed := map[string]bool{"q": true, "tag": true, "pathId": true, "limit": true, "offset": true}
+	allowed := map[string]bool{"q": true, "tag": true, "category": true, "pathId": true, "limit": true, "offset": true}
 	for key, values := range query {
 		if !allowed[key] || len(values) != 1 {
 			return PassageOptions{}, bad(400, "搜索参数未知或重复。")
 		}
 	}
-	options := PassageOptions{Query: query.Get("q"), Tag: query.Get("tag"), PathID: query.Get("pathId"), Limit: 12}
+	options := PassageOptions{Query: query.Get("q"), Tag: query.Get("tag"), Category: query.Get("category"), PathID: query.Get("pathId"), Limit: 12}
 	if query.Has("limit") {
 		options.Limit, err = strconv.Atoi(query.Get("limit"))
 		if err != nil || options.Limit < 1 {

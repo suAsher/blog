@@ -130,6 +130,16 @@ form.addEventListener("experiment:reuse", (event) => {
   form.closest("section")?.scrollIntoView();
   data.focus({ preventScroll: true });
 });
+// "复用" in the archive starts from an old record; this starts from nothing.
+form.addEventListener("experiment:new", () => {
+  if (pending || (modified && !window.confirm("上方还有未保存的实验输入，清空并开始新实验？"))) return;
+  title.value = data.value = context.value = "";
+  saved = "";
+  onChange();
+  status.textContent = "已清空，可以录入新的实验。之前保存的草稿不受影响。";
+  form.closest("section")?.scrollIntoView();
+  title.focus({ preventScroll: true });
+});
 example.addEventListener("click", () => {
   if (data.value || title.value || context.value) return;
   title.value = "示例 · 推理队列复测";

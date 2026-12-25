@@ -199,6 +199,10 @@ export class DocumentEditor {
     window.addEventListener("beforeunload", (event) => {
       if (this.dirty || this.uploading) event.preventDefault();
     });
+    window.addEventListener("focus", () => void this.checkNewer());
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) void this.checkNewer();
+    });
     document.addEventListener("keydown", (event) => {
       if (
         (event.ctrlKey || event.metaKey) &&
@@ -551,6 +555,46 @@ export class DocumentEditor {
         "本标签页的临时备份无法读取，服务器上的文档仍然可用。",
         true,
       );
+    }
+  }
+  private checking = false;
+  private checkedAt = 0;
+  /** Another tab or device may have saved this document while this one sat idle. */
+  private async checkNewer() {
+    const doc = this.current;
+    if (!doc || this.checking || this.conflict || this.locked || this.saving || this.uploading) return;
+    if (Date.now() - this.checkedAt < 2000) return;
+    this.checking = true;
+    try {
+      const latest = await requestJSON<DocumentDetail>(`/api/documents/${doc.id}`);
+      this.checkedAt = Date.now();
+      if (this.current !== doc || this.locked || this.saving || this.uploading || latest.version === doc.version) return;
+      if (this.dirty) {
+        this.conflict = true;
+        clearTimeout(this.saveTimer);
+        this.problem("这篇文档已在其他窗口更新。你的修改仍保留在这里，请先下载原文，再重新加载服务器版本。");
+        this.saveStatus("版本冲突 · 原文已保留", true);
+        return;
+      }
+      const { selectionStart: start, selectionEnd: end, scrollTop, value } = fields.source;
+      const focused = document.activeElement === fields.source;
+      this.open(latest);
+      const caret = mapSelection(value, fields.source.value, { start, end });
+      fields.source.setSelectionRange(caret.start, caret.end);
+      fields.source.scrollTop = scrollTop;
+      if (focused) fields.source.focus({ preventScroll: true });
+      this.callbacks.saved(latest);
+      this.callbacks.notice(`《${latest.title}》在其他窗口有更新，已换成最新版本。`);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404 && this.current === doc) {
+        this.conflict = true;
+        clearTimeout(this.saveTimer);
+        this.problem("这篇文档已在其他窗口永久删除。需要保留的话，请先下载当前原文。");
+        this.saveStatus("服务器上已没有这篇文档", true);
+      }
+      /* Offline or busy: the next save still detects a conflict. */
+    } finally {
+      this.checking = false;
     }
   }
   private async reload() {

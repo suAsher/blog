@@ -11,6 +11,7 @@ import {
   saveQuickNote,
   TODAY_NOTE_DRAFT_KEY,
 } from "../lib/quick-note";
+import { noteStatus } from "./note-status";
 import { performReadingReview } from "./reading-sync";
 import { articleUrl, element, getState, loadLibraryIndex, toast } from "./shared";
 
@@ -19,6 +20,7 @@ const note = document.querySelector<HTMLTextAreaElement>("#today-note");
 const status = document.querySelector<HTMLElement>("#today-capture-status");
 const panel = document.querySelector<HTMLElement>("#today-dashboard");
 const below = document.querySelector<HTMLElement>("#today-below");
+const feedback = status ? noteStatus(status) : undefined;
 let dashboardVersion = 0;
 let reviewVersion = 0;
 
@@ -263,11 +265,10 @@ form?.addEventListener("submit", async (event) => {
     const doc = await saveQuickNote(submitted);
     note.value = retainedDraftAfterSave(note.value, submitted);
     persistDraft();
-    status.replaceChildren(document.createTextNode("已保存为草稿。"));
-    const link = element("a", "quiet-link mint", "继续编辑 →");
-    link.href = dailyDocumentHref(doc);
-    status.append(link);
-    await loadDashboard();
+    feedback?.saved(doc);
+    if (note.value) feedback?.writing();
+    // The counters above the form listen to the same event.
+    document.dispatchEvent(new CustomEvent("daily:changed"));
   } catch (error) {
     status.textContent =
       error instanceof Error
@@ -277,7 +278,10 @@ form?.addEventListener("submit", async (event) => {
     if (button) button.disabled = false;
   }
 });
-note?.addEventListener("input", persistDraft);
+note?.addEventListener("input", () => {
+  persistDraft();
+  feedback?.writing();
+});
 note?.addEventListener("keydown", (event) => {
   if (
     event.key === "Enter" &&

@@ -3,6 +3,7 @@ import { experimentDraft } from "../../src/lib/experiment";
 import {
   checkExperiment,
   readRecord,
+  recordName,
   compareRecords,
   analysisCSV,
   analysisDraft,
@@ -20,6 +21,19 @@ const a = readRecord(doc);
 const b = readRecord(
   documentOf("吞吐量,GB/s,0,60,40\n延迟,ms,0,3,5\n吞吐量,Gb/s,0,20,22", "B"),
 );
+describe("records of the same name", () => {
+  const at = (id: string, value: number, updatedAt: string) => ({ ...readRecord({ ...doc, ...experimentDraft("重试前后延迟", `延迟,ms,200,${value}`, date, ""), updatedAt }), id });
+  const first = at("a".repeat(32), 380, "2026-12-25T16:41:07Z"), second = at("b".repeat(32), 308, "2026-12-25T16:43:20Z");
+  it("are told apart by value and time in lists and in the analysis", () => {
+    expect(recordName(first, [first])).toBe("重试前后延迟");
+    expect(recordName(first, [first, second])).toMatch(/^重试前后延迟 · 延迟末次 380 ms · 12\/26 00:41:07$/);
+    expect(recordName(second, [first, second])).toContain("308 ms");
+    const source = analysisDraft([first, second], first.id, "last", date).source;
+    expect(source).toContain("380 ms");
+    expect(source).toContain("308 ms");
+  });
+});
+
 describe("table and charts of one record", () => {
   const source = experimentDraft("A", "合格吞吐,req/s,1.6,2\n首字延迟,ms,300,240", date, "并发 4").source;
   it("finds nothing in a fresh record or in ordinary text", () => {

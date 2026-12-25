@@ -80,7 +80,7 @@ export async function requestJSON<T>(
   }
   if (response.status === 401) {
     const cleared = explicitLogoutInProgress() ? true : await clearPrivateSession('expired');
-    const next = location.pathname + location.search;
+    const next = location.pathname + location.search + (location.hash || '');
     if (!explicitLogoutInProgress()) {
       location.assign(`/login/?next=${encodeURIComponent(next)}${cleared ? '' : '&cleanup=incomplete'}`);
     }

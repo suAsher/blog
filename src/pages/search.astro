@@ -56,6 +56,12 @@ import '../styles/passage-search.css';
             <option value="">全部标签</option>
           </select>
         </label>
+        <label for="passage-category">
+          分类
+          <select id="passage-category" name="category">
+            <option value="">全部分类</option>
+          </select>
+        </label>
         <label for="passage-path">
           学习路线
           <select id="passage-path" name="pathId">
@@ -101,8 +107,9 @@ import '../styles/passage-search.css';
         <span class="passage-empty-symbol" aria-hidden="true">¶</span>
         <h3 id="passage-empty-title">让一个关键词，带你回到上下文</h3>
         <p id="passage-empty-description">
-          搜索正文段落、代码、列表与表格；标签和路线帮你缩小范围。
+          搜索正文段落、代码、列表与表格；标签、分类和路线帮你缩小范围。
         </p>
+        <button id="passage-unquoted" class="button button-primary" type="button" hidden></button>
       </div>
       <div id="passage-error" class="passage-error" hidden>
         <p id="passage-error-message" role="alert"></p>
