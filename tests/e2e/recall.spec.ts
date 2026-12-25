@@ -31,7 +31,14 @@ test("an annotation becomes a draft question card with a citation and existing r
   expect(card.status).toBe("draft");
   expect(card.kind).toBe("note");
   expect(card.source).toContain(`#annotation-${annotation.id}`);
-  await expect(page.getByRole("link", { name: "打开问题卡草稿", exact: true })).toHaveAttribute("href", `/manage/?id=${card.id}`);
+  const link = page.getByRole("link", { name: "打开问题卡草稿", exact: true });
+  await expect(link).toHaveAttribute("href", `/manage/?id=${card.id}`);
+  await expect(link).toBeFocused();
+  // Coming back later still shows the card, with a separate way to make another.
+  await page.goto(`/articles/${article.id}/#annotation-${annotation.id}`);
+  await expect(link).toHaveAttribute("href", `/manage/?id=${card.id}`);
+  await expect(page.locator(".annotation-cards")).toContainText("已有 1 张问题卡");
+  await expect(page.getByRole("button", { name: "再做一张问题卡", exact: true })).toBeVisible();
   card = await content.action(card, "publish");
   await page.goto(`/articles/${card.id}/`);
   const widget = page.locator(".recall-widget");
@@ -48,6 +55,45 @@ test("an annotation becomes a draft question card with a citation and existing r
     await setTheme(page, theme);
     expect((await new AxeBuilder({ page }).include(".recall-widget").analyze()).violations).toEqual([]);
   }
+});
+
+test("a card is edited in a form, and a quote typed into its JSON can be repaired", async ({ page, content }) => {
+  const definition = (answer: string) => `前文\n\n\`\`\`recall\n{"question":"缺哪个库？","answer":"${answer}"}\n\`\`\`\n\n后文\n`;
+  const draft = await content.create(sampleContent("表单改卡", definition("先看日志。")));
+  await page.goto(`/manage/?id=${draft.id}`);
+  const checks = page.locator("#editor-checks");
+  const source = page.locator("#document-source");
+  await expect(checks).toContainText("问题卡：缺哪个库？");
+  await checks.getByRole("button", { name: "修改", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "修改问题卡" });
+  await dialog.getByLabel("参考解释", { exact: true }).fill('ImportError: "libcuda.so.1"\n路径 C:\\cuda');
+  await dialog.getByLabel("来源（选填）", { exact: true }).fill("https://example.com/");
+  await dialog.getByRole("button", { name: "保存修改", exact: true }).click();
+  await expect(dialog.getByRole("status")).toContainText("来源必须是本站");
+  await dialog.getByLabel("来源（选填）", { exact: true }).fill("");
+  await dialog.getByRole("button", { name: "保存修改", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(checks.getByRole("button", { name: "修改", exact: true })).toBeFocused();
+  await expect(source).toHaveValue(/^前文[\s\S]*后文\n$/);
+  await expect(page.locator("#save-status")).toHaveText("所有修改已保存");
+  await page.getByRole("button", { name: "预览", exact: true }).click();
+  await page.locator("#document-preview .recall-answer > summary").click();
+  await expect(page.locator("#document-preview .recall-answer-text")).toHaveText('ImportError: "libcuda.so.1"\n路径 C:\\cuda');
+
+  await page.getByRole("button", { name: "编辑", exact: true }).click();
+  await source.fill(definition('缺 "libcuda.so.1"'));
+  await expect(checks).toContainText("第 3 行）暂时不能展示：问题卡需要有效 JSON");
+  for (const theme of ["dark", "light"] as const) {
+    await setTheme(page, theme);
+    expect((await new AxeBuilder({ page }).include("#editor-checks").analyze()).violations).toEqual([]);
+  }
+  await checks.getByRole("button", { name: "用表单修复" }).click();
+  await expect(dialog.getByLabel("参考解释", { exact: true })).toHaveValue('缺 "libcuda.so.1"');
+  await dialog.getByRole("button", { name: "保存修改", exact: true }).click();
+  await expect(checks).toContainText("问题卡：缺哪个库？");
+  await expect(source).toHaveValue(definition('缺 \\"libcuda.so.1\\"'));
+  await source.fill("没有卡片");
+  await expect(checks).toBeHidden();
 });
 
 test("answers and chart tables stay open in the editor preview", async ({ page, content }) => {

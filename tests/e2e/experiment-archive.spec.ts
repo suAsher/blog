@@ -121,6 +121,28 @@ test("archive compares versioned records, exports data and saves an independent 
   }
 });
 
+test("correcting the table offers to update its chart", async ({ page, context, baseURL }) => {
+  const content = new ContentHarness(context.request, baseURL!);
+  try {
+    const draft = await content.create(experimentDraft(uniqueName("更正"), "合格吞吐,req/s,1.6,2", "2026-12-25", "并发 4"));
+    await page.goto(`/manage/?id=${draft.id}`);
+    const source = page.locator("#document-source");
+    const checks = page.locator("#editor-checks");
+    await expect(source).toHaveValue(/1\.6 \| 2 \|/);
+    await expect(checks).toBeHidden();
+    await source.fill((await source.inputValue()).replace("| 1.6 | 2 | +25.00% |", "| 1.6 | 2.4 | +50.00% |"));
+    await expect(checks).toContainText("测量表与图表不一致。合格吞吐 · req/s（复测 1）：表中是 2.4，图中是 2");
+    await checks.getByRole("button", { name: "按测量表更新" }).click();
+    await expect(checks).toBeHidden();
+    await expect(source).toHaveValue(/"values":\[1\.6,2\.4\]/);
+    await expect(page.locator("#save-status")).toHaveText("所有修改已保存");
+    await page.getByRole("button", { name: "预览", exact: true }).click();
+    await expect(page.locator("#document-preview .chart-point").last()).toHaveAttribute("aria-label", /2\.4$/);
+  } finally {
+    await content.cleanup();
+  }
+});
+
 test("declining logout keeps unsaved measurements", async ({ page }) => {
   test.skip(process.env.BLOG_TEST_LOCAL_AUTH !== "1", "Use local auth only");
   await page.goto("/lab/#compare");

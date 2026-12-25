@@ -62,7 +62,16 @@ test("chapter evidence can be created, reopened and unlinked without changing pr
       .selectOption("comparison");
     await expect(
       dialog.getByRole("link", { name: "打开实验室对比数据 ↗" }),
-    ).toHaveAttribute("href", "/lab/#compare");
+    ).toHaveAttribute("href", `/lab/?path=${id}&chapter=${route.chapters[0].id}#compare`);
+    const lab = await context.newPage();
+    await lab.goto(`/lab/?path=${id}&chapter=${route.chapters[0].id}#compare`);
+    const back = lab.getByRole("link", { name: `← 返回第 1 章 · ${route.chapters[0].title}` });
+    await back.click();
+    await expect(lab).toHaveURL(`/learn/?id=${id}#chapter-${route.chapters[0].id}`);
+    await expect(lab.getByRole("heading", { name: route.title, level: 2 })).toBeVisible();
+    await lab.goto("/lab/");
+    await expect(lab.getByRole("link", { name: "查看章节实践 ↗" })).toHaveAttribute("href", "/learn/");
+    await lab.close();
     const createdResponse = page.waitForResponse(
       (response) =>
         response.url().endsWith("/api/documents") &&

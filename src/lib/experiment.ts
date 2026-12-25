@@ -100,7 +100,8 @@ export function readMeasurements(input: string): Metric[] {
     if (names.has(key))
       throw new Error(row + "指标与单位重复，请注明不同的测试条件。");
     names.add(key);
-    const values = cells.map((cell) => {
+    const values = cells.map((cell, run) => {
+      if (!cell) throw new Error(row + "「" + name + "」缺少数值：" + runName(run) + "。");
       const n = Number(cell);
       if (
         !/^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(cell) ||
@@ -111,7 +112,7 @@ export function readMeasurements(input: string): Metric[] {
       )
         throw new Error(
           row +
-            "的测量值应为 0 或 10⁻¹² 到 10¹² 之间的数字，单位请写在第二列。",
+            "「" + name + "」（" + runName(run) + "）应为 0 或 10⁻¹² 到 10¹² 之间的数字，单位请写在第二列。",
         );
       return n;
     });

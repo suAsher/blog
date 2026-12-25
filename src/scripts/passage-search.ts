@@ -167,8 +167,25 @@ function renderPassage(passage: Passage, number: number) {
   row.append(footer);
   return row;
 }
+/** A title is not a passage, so a remembered title is offered on its own. */
+function renderTitles(titles: NonNullable<PassageResults["titles"]>) {
+  const list = get("passage-titles");
+  list.hidden = !titles.length;
+  list.replaceChildren(
+    ...titles.map(({ documentId, title }) => {
+      const link = node("a");
+      link.href = `/articles/${encodeURIComponent(documentId)}/`;
+      const name = node("strong");
+      for (const segment of highlightSegments(title, state.q))
+        name.append(segment.match ? node("mark", "", segment.text) : segment.text);
+      link.append(node("small", "", "标题匹配 · 打开原文"), name);
+      return link;
+    }),
+  );
+}
 function clearResults() {
   results.replaceChildren();
+  renderTitles([]);
   results.setAttribute("aria-busy", "false");
   get("passage-error").hidden = true;
   get("passage-budget").hidden = true;
@@ -212,13 +229,16 @@ async function search(focusResults = false, invalid?: string) {
       .map((item, index) => renderPassage(item, data.offset + index + 1))
       .filter((item): item is HTMLElement => Boolean(item));
     results.replaceChildren(...rows);
+    const titles = data.offset === 0 ? (data.titles ?? []) : [];
+    renderTitles(titles);
     status.textContent =
       data.total > 0
         ? `${data.truncated ? "已检索范围内" : "找到"} ${data.total} 个片段 · 当前 ${data.offset + (rows.length ? 1 : 0)}–${data.offset + rows.length}`
         : data.truncated
           ? "已检索范围内没有匹配"
           : "没有匹配的段落";
-    if (!rows.length) showEmpty(true);
+    if (titles.length) status.textContent = `${titles.length} 篇标题匹配 · ${status.textContent}`;
+    if (!rows.length && !titles.length) showEmpty(true);
     const budget = get("passage-budget");
     budget.hidden = !data.truncated;
     budget.textContent =

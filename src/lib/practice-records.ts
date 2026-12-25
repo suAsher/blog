@@ -67,6 +67,9 @@ export const practiceTemplates = {
     ],
   },
 } as const;
+/** Carries the chapter along, so the lab can lead back to the same task. */
+export const labHref = (pathId: string, chapterId: string) =>
+  `/lab/?${new URLSearchParams({ path: pathId, chapter: chapterId })}#compare`;
 export type PracticeTemplate = keyof typeof practiceTemplates;
 
 export function practiceRecordDraft(
@@ -93,7 +96,9 @@ export function practiceRecordDraft(
     `所属路线：[${markdownText(path.title)} / ${markdownText(chapter.title)}](/learn/?id=${encodeURIComponent(path.id)}#chapter-${encodeURIComponent(chapter.id)})`,
     `## 实践目标\n\n${exercise}`,
     "## 环境与输入\n\n待填写：系统、版本、依赖、输入及适用范围。不要记录密码或密钥。",
-    ...practiceTemplates[template].sections,
+    ...practiceTemplates[template].sections.map((text) =>
+      text.replace("(/lab/#compare)", `(${labHref(path.id, chapter.id)})`),
+    ),
     "## 操作步骤\n\n1. 待填写：先做什么，为什么。\n2. 待填写：如何复现关键现象。",
     "## 代码与命令\n\n待填写：最小可复现代码或命令，并注明语言与版本。\n\n```text\n在这里粘贴代码或命令\n```",
     "## 预期与实际结果\n\n| 观察项 | 预期 | 实际 | 验证状态 |\n| --- | --- | --- | --- |\n| 待填写 | 待填写 | 待测量 | 尚未验证 |",

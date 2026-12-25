@@ -40,7 +40,8 @@
 .recall-compose h2 { margin: 0 0 .75rem; }
 .recall-compose p { color: var(--muted); font-size: .85rem; line-height: 1.7; }
 .recall-compose label { display: grid; gap: .5rem; margin-block: 1rem; }
-.recall-compose textarea {
+.recall-compose label[hidden] { display: none; }
+.recall-compose :is(textarea, input) {
   width: 100%; box-sizing: border-box; resize: vertical;
   padding: .8rem; border: 1px solid var(--line); border-radius: 10px;
   color: var(--text); background: var(--surface); font: inherit;

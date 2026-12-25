@@ -13,6 +13,7 @@ const (
 	maxPassageReadBytes  = 64 << 20
 	maxPassageScanBlocks = 32768
 	maxPassagePaths      = 8
+	maxPassageTitles     = 5
 )
 
 type passageScanBudget struct {
@@ -145,15 +146,17 @@ func (s *Store) SearchPassages(options PassageOptions) (PassageData, error) {
 		return PassageData{}, bad(500, "文档列表暂时无法读取。")
 	}
 	sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
-	matches, truncated, err := s.collectPassagesLocked(directory, entries, options, tokens, paths)
+	matches, titles, truncated, err := s.collectPassagesLocked(directory, entries, options, tokens, paths)
 	if err != nil {
 		return PassageData{}, err
 	}
-	return passagePage(matches, paths, tokens, options, truncated), nil
+	result := passagePage(matches, paths, tokens, options, truncated)
+	result.Titles = passageTitles(titles, tokens)
+	return result, nil
 }
 
-func (s *Store) collectPassagesLocked(directory *os.Root, entries []os.DirEntry, options PassageOptions, tokens []string, paths map[string][]PassagePath) ([]passageMatch, bool, error) {
-	matches := []passageMatch{}
+func (s *Store) collectPassagesLocked(directory *os.Root, entries []os.DirEntry, options PassageOptions, tokens []string, paths map[string][]PassagePath) ([]passageMatch, []Summary, bool, error) {
+	matches, titles := []passageMatch{}, []Summary{}
 	truncated := false
 	budget := passageScanBudget{}
 	for _, entry := range entries {
@@ -163,27 +166,30 @@ func (s *Store) collectPassagesLocked(directory *os.Root, entries []os.DirEntry,
 		}
 		info, err := directory.Lstat(entry.Name())
 		if err != nil {
-			return nil, false, bad(500, "文档暂时无法读取，请重试。")
+			return nil, nil, false, bad(500, "文档暂时无法读取，请重试。")
 		}
 		record, err := s.searchRecordInRootLocked(directory, id, true, false)
 		if err != nil {
-			return nil, false, err
+			return nil, nil, false, err
 		}
 		if record.status != "published" || record.published == nil || !passageHasTag(record.published.summary, options.Tag) {
 			continue
 		}
+		if _, found := passageScore(passageBlock{indexed: normalized(record.published.summary.Title)}, tokens); found {
+			titles = append(titles, record.published.summary)
+		}
 		// Drafts, trash and other tags are not candidates. Charging them would hide
 		// published passages in a space that mostly holds working notes.
 		if !budget.record(info.Size()) {
-			return matches, true, nil
+			return matches, titles, true, nil
 		}
 		view := record.published
 		if !budget.source(len(view.source)) {
-			return matches, true, nil
+			return matches, titles, true, nil
 		}
 		index := s.passages.get(view.source)
 		if !budget.index(len(index.blocks)) {
-			return matches, true, nil
+			return matches, titles, true, nil
 		}
 		truncated = truncated || index.truncated
 		for order, block := range index.blocks {
@@ -192,12 +198,27 @@ func (s *Store) collectPassagesLocked(directory *os.Root, entries []os.DirEntry,
 				continue
 			}
 			if len(matches) == maxPassageResults {
-				return matches, true, nil
+				return matches, titles, true, nil
 			}
 			matches = append(matches, passageMatch{view.summary, block, index.revision, score, order})
 		}
 	}
-	return matches, truncated, nil
+	return matches, titles, truncated, nil
+}
+
+func passageTitles(documents []Summary, tokens []string) []PassageTitle {
+	exact := func(document Summary) bool { return normalized(document.Title) == strings.Join(tokens, " ") }
+	sort.SliceStable(documents, func(i, j int) bool {
+		if exact(documents[i]) != exact(documents[j]) {
+			return exact(documents[i])
+		}
+		return documents[i].PublishedAt > documents[j].PublishedAt
+	})
+	result := []PassageTitle{}
+	for _, document := range documents[:min(len(documents), maxPassageTitles)] {
+		result = append(result, PassageTitle{document.ID, document.Title})
+	}
+	return result
 }
 
 func passagePage(matches []passageMatch, paths map[string][]PassagePath, tokens []string, options PassageOptions, truncated bool) PassageData {

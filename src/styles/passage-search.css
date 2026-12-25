@@ -338,6 +338,37 @@
   border-radius: 3px;
   scroll-margin-top: 130px;
 }
+.passage-titles {
+  display: grid;
+  gap: 10px;
+  margin-block: 18px 22px;
+}
+.passage-titles[hidden] {
+  display: none;
+}
+.passage-titles a {
+  display: grid;
+  gap: 4px;
+  padding: 14px 18px;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+  border-radius: var(--radius-md);
+  background: var(--accent-bg);
+}
+.passage-titles a:hover {
+  border-color: var(--accent);
+}
+.passage-titles small {
+  color: var(--accent);
+  font-size: 12px;
+}
+.passage-titles strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.passage-titles mark {
+  color: inherit;
+  background: none;
+}
 .passage-target-status {
   display: flex;
   flex-wrap: wrap;

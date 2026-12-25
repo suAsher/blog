@@ -20,6 +20,8 @@ export interface Passage {
 }
 export interface PassageResults {
   passages: Passage[];
+  /** Articles whose own title holds every keyword. */
+  titles?: { documentId: string; title: string }[];
   total: number;
   limit: number;
   offset: number;

@@ -314,6 +314,36 @@
   font-size: 12px;
   color: var(--faint);
 }
+.editor-checks {
+  max-height: 168px;
+  overflow: auto;
+  padding: 6px 30px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-raised);
+  color: var(--muted);
+  font-size: 12px;
+}
+.editor-checks p {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 5px 0;
+  line-height: 1.7;
+}
+.editor-checks span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.editor-checks button {
+  flex: none;
+  min-height: 24px;
+  color: var(--accent);
+  font-size: inherit;
+}
+.editor-checks .is-problem span {
+  color: var(--warm);
+}
 .editor-body {
   display: grid;
   min-height: 475px;

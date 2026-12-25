@@ -112,6 +112,24 @@ test.describe("visual system regressions", () => {
     );
   });
 
+  test("the floating note button never covers the footer", async ({ page }) => {
+    await page.goto("/articles/build-a-learning-system/");
+    const button = page.locator(".quick-capture-fab");
+    for (const [width, height] of [[1024, 768], [1440, 900], [2560, 1305]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => scrollTo(0, 0));
+      const top = (await button.boundingBox())!;
+      expect(Math.round(top.y + top.height)).toBe(height - 22);
+      await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+      await expect.poll(async () => {
+        const box = (await button.boundingBox())!;
+        const footer = (await page.locator(".site-footer").boundingBox())!;
+        return box.y > 0 && box.y + box.height <= footer.y;
+      }).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    }
+  });
+
   test("intermediate tablet widths keep one accessible table of contents", async ({
     page,
   }) => {

@@ -107,6 +107,7 @@ import { writingTemplateOptions } from '../lib/writing-templates';
             <button id="upload-inline-image" title="插入图片（也可直接粘贴或拖入）"><Icon name="download" size={14} /> 图片</button>
             <button id="configure-explorer" type="button" aria-haspopup="dialog" title="插入教学实验">◇ 实验</button>
           </div></div>
+          <div class="editor-checks" id="editor-checks" role="status" hidden></div>
           <div class="editor-body" id="editor-body" data-mode="write"><ReferencePane /><div class="source-pane"><label class="sr-only" for="document-source">Markdown 正文</label><textarea id="document-source" spellcheck="false" placeholder="从这里开始，让一个想法慢慢清晰。&#10;输入 [[ 连接已有文档，空行输入 / 插入内容块。&#10;&#10;## 一个值得深入的问题&#10;&#10;写下观察、判断，以及下一步想验证的事…"></textarea><div id="wiki-link-suggestions" class="connection-suggestions wiki-link-suggestions" role="listbox" aria-label="知识链接建议" hidden></div></div><div class="preview-pane" id="preview-pane" hidden><div class="preview-caption"><span id="preview-status">与正式文章使用相同渲染</span></div><article class="prose writing-preview" id="document-preview"></article></div></div>
           <div class="editor-bottom"><span id="document-word-count">0 字符</span><span id="document-updated">草稿会自动保存到服务器</span></div>
         </div>

@@ -37,6 +37,73 @@ export function parseRecall(source: string): RecallCard {
   };
 }
 
+export interface RecallBlock {
+  /** Range of the definition itself, without its fence. */
+  start: number;
+  end: number;
+  body: string;
+  /** Line of the opening fence, counted from 1. */
+  line: number;
+}
+/** Find question cards in Markdown, ignoring examples quoted inside other fences. */
+export function recallBlocks(source: string): RecallBlock[] {
+  const blocks: RecallBlock[] = [];
+  let open: { fence: string; recall: boolean; start: number; line: number } | undefined;
+  let offset = 0;
+  source.split("\n").forEach((text, index) => {
+    const next = offset + text.length + 1;
+    const fence = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)[^`]*$/.exec(text);
+    if (!open && fence)
+      open = { fence: fence[1], recall: fence[2] === "recall", start: next, line: index + 1 };
+    else if (open && fence && !fence[2] && fence[1][0] === open.fence[0] && fence[1].length >= open.fence.length) {
+      if (open.recall) {
+        const end = Math.max(open.start, offset - 1);
+        blocks.push({ start: open.start, end, body: source.slice(open.start, end), line: open.line });
+      }
+      open = undefined;
+    }
+    offset = next;
+  });
+  return blocks;
+}
+
+const literal = (text: string): string | undefined => {
+  // Keep escapes that JSON knows; escape what people type into a definition by hand.
+  const escaped = text
+    .replace(/\\(?:["\\/bfnrt]|u[\da-fA-F]{4})|[\\"\n\r\t]/g, (part) =>
+      part.length > 1 ? part : JSON.stringify(part).slice(1, -1));
+  try {
+    return JSON.parse(`"${escaped}"`) as string;
+  } catch {
+    return undefined;
+  }
+};
+/** The fields of a card for editing, also when a typed quote or line break broke its JSON. */
+export function readRecallFields(source: string): RecallCard | undefined {
+  try {
+    const value = JSON.parse(source) as Record<string, unknown>;
+    if (value && typeof value === "object" && !Array.isArray(value))
+      return {
+        question: String(value.question ?? ""),
+        answer: String(value.answer ?? ""),
+        ...(typeof value.source === "string" ? { source: value.source } : {}),
+      };
+    return undefined;
+  } catch {
+    const parts = /^\s*\{\s*"question"\s*:\s*"([\s\S]*?)"\s*,\s*"answer"\s*:\s*"([\s\S]*?)"\s*(?:,\s*"source"\s*:\s*"([^"]*)"\s*)?,?\s*\}\s*$/.exec(source);
+    if (!parts) return undefined;
+    const question = literal(parts[1]), answer = literal(parts[2]);
+    if (question === undefined || answer === undefined) return undefined;
+    return { question, answer, ...(parts[3] ? { source: parts[3] } : {}) };
+  }
+}
+export function recallDefinition(fields: RecallCard): string {
+  const source = fields.source?.trim();
+  return JSON.stringify(parseRecall(JSON.stringify({
+    question: fields.question.trim(), answer: fields.answer.trim(), ...(source ? { source } : {}),
+  })));
+}
+
 export function recallNoteContent(
   annotation: { id: string; documentId: string },
   question: string,

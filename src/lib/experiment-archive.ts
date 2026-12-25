@@ -57,6 +57,93 @@ function cells(line: string) {
   return parts.map((p) => unescapeText(p.trim()));
 }
 
+export interface ExperimentCheck {
+  differences: string[];
+  /** The source with percentages and charts taken from the measurement table. */
+  synced: string;
+}
+/** The table is what people correct, so percentages and charts follow it.
+    Returns nothing for text that is not a lab record. */
+export function checkExperiment(source: string): ExperimentCheck | undefined {
+  const tokens = Lexer.lex(source);
+  // Offsets are only safe while the tokens spell out the source exactly.
+  if (tokens.map((t) => t.raw).join("") !== source) return;
+  const titles = tokens.filter(
+    (t) => t.type === "heading" && t.depth === 2 && t.text === "复测对比",
+  );
+  if (titles.length !== 1) return;
+  const start = tokens.indexOf(titles[0]) + 1;
+  const length = tokens.slice(start).findIndex((t) => t.type === "heading" && t.depth <= 2);
+  const run = tokens.slice(start, length < 0 ? undefined : start + length);
+  const tables = run.filter((t) => t.type === "table");
+  if (tables.length !== 1) return;
+  const lines = tables[0].raw.split("\n");
+  const rows = lines.map((line, index) => ({ line, index })).filter(({ line, index }) => index > 1 && line.trim());
+  let header: string[], values: string[][];
+  try {
+    header = cells(lines[0]);
+    values = rows.map(({ line }) => cells(line));
+  } catch {
+    return;
+  }
+  if (header[0] !== "指标" || header[1] !== "单位" || header.at(-1) !== "末次相对基线") return;
+  const differences: string[] = [];
+  let metrics: Metric[];
+  try {
+    if (values.some((row) => row.length !== header.length)) throw new Error("每行的列数需要与表头相同。");
+    metrics = readMeasurements(values.map((row) => row.slice(0, -1).join("\t")).join("\n"));
+  } catch (error) {
+    return { differences: ["测量表：" + (error as Error).message], synced: source };
+  }
+  const label = (metric: Metric) => metric.name + " · " + metric.unit;
+  metrics.forEach((metric, i) => {
+    const change = delta(metric.values[0], metric.values.at(-1)!);
+    if (values[i].at(-1) === change) return;
+    differences.push(`${label(metric)}：变化率写着 ${values[i].at(-1) || "空"}，按测量值应为 ${change}`);
+    lines[rows[i].index] = rows[i].line.replace(/\|(?:\\.|[^|\\])*\|\s*$/u, () => `| ${change} |`);
+  });
+  const charts = run.flatMap((token) => {
+    if (token.type !== "code" || token.lang !== "chart") return [];
+    try {
+      const chart = parseChart(token.text);
+      return chart.series.length === 1 ? [{ token, chart }] : [];
+    } catch {
+      return [];
+    }
+  });
+  const unmatched = metrics.filter((metric) => !charts.some(({ chart }) => chart.title === label(metric)));
+  const strays = charts.filter(({ chart }) => !metrics.some((metric) => chart.title === label(metric)));
+  const replaced = new Map<Token, string>([[tables[0], lines.join("\n")]]);
+  for (const { token, chart } of charts) {
+    const stray = strays.findIndex((item) => item.token === token);
+    // Renamed rows keep their order; with any other count the pairing would be a guess.
+    const metric = stray < 0
+      ? metrics.find((item) => chart.title === label(item))!
+      : strays.length === unmatched.length ? unmatched[stray] : undefined;
+    if (!metric) {
+      differences.push(`图表「${chart.title}」在测量表中没有对应的指标，请手动处理`);
+      continue;
+    }
+    const drawn = chart.series[0].values;
+    if (stray >= 0) differences.push(`图表「${chart.title}」的名称应为「${label(metric)}」`);
+    if (drawn.length !== metric.values.length)
+      differences.push(`${label(metric)}：表中 ${metric.values.length} 个值，图中 ${drawn.length} 个`);
+    else {
+      const at = metric.values.findIndex((value, i) => value !== drawn[i]);
+      if (at >= 0) differences.push(`${label(metric)}（${runName(at)}）：表中是 ${metric.values[at]}，图中是 ${drawn[at]}`);
+      else if (stray < 0) continue;
+    }
+    const next = JSON.stringify({
+      ...chart,
+      title: label(metric),
+      labels: metric.values.map((_, i) => runName(i)),
+      series: [{ ...chart.series[0], name: metric.name, values: metric.values }],
+    }).replaceAll("`", "\\u0060");
+    replaced.set(token, token.raw.replace((token as { text: string }).text, () => next));
+  }
+  return { differences, synced: tokens.map((t) => replaced.get(t) ?? t.raw).join("") };
+}
+
 export function readRecord(
   doc: Pick<
     DocumentDetail,

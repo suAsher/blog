@@ -95,6 +95,30 @@ function clearHighlights() {
   highlightNames.forEach((name) => css?.highlights?.delete(name));
 }
 
+/** A question card that cites one of this article's annotations. */
+interface AnnotationCard {
+  annotationId: string;
+  documentId: string;
+  title: string;
+  status: DocumentDetail["status"];
+}
+function cardLinks(cards: AnnotationCard[]) {
+  const row = node("p", `已有 ${cards.length} 张问题卡：`, "annotation-cards");
+  for (const card of cards) {
+    const draft = card.status !== "published";
+    const label = draft ? "打开问题卡草稿" : "打开问题卡";
+    const link = node(
+      "a",
+      cards.length > 1 ? `${label}「${card.title.replace(/^问题卡 · /, "")}」` : label,
+      "annotation-note-link",
+    );
+    link.title = card.title;
+    link.href = draft ? `/manage/?id=${card.documentId}` : `/articles/${card.documentId}/`;
+    row.append(link);
+  }
+  return row;
+}
+
 /** Called only after a live, published document has been rendered. */
 export function initAnnotations(
   documentId: string,
@@ -135,6 +159,7 @@ export function initAnnotations(
   }, { signal });
   document.querySelector(".reader-toolbar > div")?.append(quickNote);
   let annotations: Annotation[] = [],
+    cards: AnnotationCard[] = [],
     selected: QuoteSelector | null = null;
   let editing: Annotation | undefined,
     activeQuote: QuoteSelector | null = null,
@@ -371,15 +396,16 @@ export function initAnnotations(
         excerpt.addEventListener("click", () => {
           void convert(annotation, excerpt, row);
         });
-        const recall = node("button", "制作问题卡");
+        const existing = cards.filter((card) => card.annotationId === annotation.id);
+        const recall = node("button", existing.length ? "再做一张问题卡" : "制作问题卡");
         recall.type = "button";
         recall.addEventListener("click", () => {
           openRecallComposer(annotation, recall, signal, (note) => {
-            const link = node("a", "打开问题卡草稿", "annotation-note-link");
-            link.href = `/manage/?id=${encodeURIComponent(note.id)}`;
-            row.append(link);
-            recall.hidden = true;
-            link.focus();
+            cards = [...cards, { annotationId: annotation.id, documentId: note.id, title: note.title, status: note.status }];
+            render();
+            document.querySelector<HTMLElement>(
+              `#annotation-${annotation.id} .annotation-cards a[href$="${note.id}"]`,
+            )?.focus();
             message("问题卡已保存为草稿。发布后可在阅读页加入回顾计划。");
           });
         });
@@ -390,6 +416,7 @@ export function initAnnotations(
         });
         actions.append(locate, edit, excerpt, recall, deletion);
         row.append(actions);
+        if (existing.length) row.append(cardLinks(existing));
         return row;
       }),
     );
@@ -402,7 +429,7 @@ export function initAnnotations(
     reload.disabled = true;
     message("正在读取段落批注…");
     try {
-      const data = await requestJSON<{ annotations: Annotation[] }>(
+      const data = await requestJSON<{ annotations: Annotation[]; cards?: AnnotationCard[] }>(
         `/api/annotations?documentId=${documentId}`,
         { signal },
       );
@@ -414,6 +441,7 @@ export function initAnnotations(
         return;
       loaded = true;
       annotations = data.annotations;
+      cards = data.cards ?? [];
       render();
       reload.hidden = true;
       if (editing) {
@@ -435,7 +463,7 @@ export function initAnnotations(
         message(
           annotations.length
             ? `${annotations.length} 条批注 · 选中正文可继续记录。`
-            : "选中正文，留下一条批注。批注保存到私有服务。",
+            : "选中正文，留下一条批注。编辑和管理员可见，读者看不到。",
         );
       const hashId = /^#annotation-([a-f0-9]{32})$/.exec(location.hash)?.[1];
       if (hashId && !panel.open)
@@ -531,7 +559,7 @@ export function initAnnotations(
           ) || article;
         }
         closePanel();
-        message("批注已保存到私有服务。");
+        message("批注已保存，编辑和管理员可见。");
         toast("批注已保存，可在文末查看。");
         if (!loaded) void load();
       } catch (error) {

@@ -47,7 +47,7 @@ describe("practice records", () => {
       "comparison",
     );
     expect(comparison.source).toContain("基线与复测");
-    expect(comparison.source).toContain("(/lab/#compare)");
+    expect(comparison.source).toMatch(/\(\/lab\/\?path=[a-f0-9]{32}&chapter=[\w-]+#compare\)/);
     expect(comparison.source).toContain("待测");
     expect(comparison.tags).toEqual(["性能对照"]);
     const incident = practiceRecordDraft(

@@ -36,14 +36,21 @@ type PassageResult struct {
 	PathCount   int           `json:"pathCount"`
 }
 
+type PassageTitle struct {
+	DocumentID string `json:"documentId"`
+	Title      string `json:"title"`
+}
+
 type PassageData struct {
-	Passages  []PassageResult `json:"passages"`
-	Total     int             `json:"total"`
-	Limit     int             `json:"limit"`
-	Offset    int             `json:"offset"`
-	HasMore   bool            `json:"hasMore"`
-	Truncated bool            `json:"truncated"`
-	Message   string          `json:"message"`
+	Passages []PassageResult `json:"passages"`
+	// Articles whose own title holds every keyword; a title is not a passage.
+	Titles    []PassageTitle `json:"titles"`
+	Total     int            `json:"total"`
+	Limit     int            `json:"limit"`
+	Offset    int            `json:"offset"`
+	HasMore   bool           `json:"hasMore"`
+	Truncated bool           `json:"truncated"`
+	Message   string         `json:"message"`
 }
 
 func validPassageOptions(options PassageOptions) error {

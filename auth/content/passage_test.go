@@ -146,3 +146,31 @@ func TestPassageRendererKeepsInteractiveBlocksAndEscaping(t *testing.T) {
 		})
 	}
 }
+
+func TestPassageSearchOffersArticlesByTheirTitle(t *testing.T) {
+	s := testStore(t)
+	h := NewHandler(s)
+	publish := func(title, source string) string {
+		created := metadataResult(t, apiCall(h, "POST", "/api/documents", map[string]any{"title": title, "source": source, "date": "2026-12-25", "tags": []string{"GPU"}}))
+		apiCall(h, "POST", "/api/documents/"+created["id"].(string)+"/publish", map[string]any{"version": created["version"]})
+		return created["id"].(string)
+	}
+	title := "容器里能看到 GPU，为什么 PyTorch 仍然不能计算"
+	longer := publish(title+"（续）", "正文")
+	target := publish(title, "正文")
+	quoting := publish("另一篇", "相关阅读："+title)
+	metadataResult(t, apiCall(h, "POST", "/api/documents", map[string]any{"title": title, "source": "草稿", "date": "2026-12-25"}))
+	data, err := s.SearchPassages(PassageOptions{Query: title})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(data.Titles) != 2 || data.Titles[0].DocumentID != target || data.Titles[1].DocumentID != longer {
+		t.Fatal("title matches missing or misordered", data.Titles)
+	}
+	if data.Total != 1 || data.Passages[0].DocumentID != quoting {
+		t.Fatal("title matches leaked into passages", data.Passages)
+	}
+	if data, _ = s.SearchPassages(PassageOptions{Query: title, Tag: "其他"}); len(data.Titles) != 0 {
+		t.Fatal("tag filter ignored for titles")
+	}
+}

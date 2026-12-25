@@ -348,7 +348,7 @@ async function mutate(
       }
       if (action === "restore") {
         status = "draft";
-        notice("文档已恢复为草稿，检查后可以重新发布。");
+        notice("文档已恢复为草稿，目前没有发布。");
       }
       syncTabs();
     }
@@ -373,7 +373,9 @@ async function openDocumentHistory() {
     if (restored) {
       editor.open(restored);
       notice(
-        "历史版本已恢复到工作副本，线上已发布内容保持原样。检查后可以再次发布。",
+        restored.status === "published"
+          ? "历史版本已恢复到工作副本，线上已发布内容保持原样。检查后可以再次发布。"
+          : "历史版本已恢复到草稿，目前没有发布。",
       );
       await loadList();
     }

@@ -5,6 +5,7 @@ import {
   type DocumentDetail,
 } from "../../lib/documents";
 import {
+  labHref,
   practiceRecordDraft,
   practiceRecordUpdate,
   practiceTemplates,
@@ -67,7 +68,7 @@ export function openPracticeRecords(
   );
   hint.setAttribute("aria-live", "polite");
   const compare = element("a", "quiet-link", "打开实验室对比数据 ↗");
-  compare.href = "/lab/#compare";
+  compare.href = labHref(context.path.id, context.chapter.id);
   compare.target = "_blank";
   compare.rel = "noopener";
   template.addEventListener("change", () => {

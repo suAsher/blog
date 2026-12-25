@@ -21,7 +21,14 @@ func (h *handler) annotations(w http.ResponseWriter, r *http.Request, path strin
 				respondError(w, err)
 				return
 			}
-			respond(w, 200, map[string]any{"annotations": values})
+			data := map[string]any{"annotations": values}
+			if len(values) > 0 {
+				// The notes stay readable even when the cards cannot be listed.
+				if cards, err := h.store.annotationCards(ids[0]); err == nil {
+					data["cards"] = cards
+				}
+			}
+			respond(w, 200, data)
 		case "POST":
 			var input annotationRequest
 			if err := decodeResearch(w, r, &input, 64<<10); err != nil {

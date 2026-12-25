@@ -3,7 +3,7 @@
     <div>
       <h2 id="compare-title">复测对比</h2>
     </div>
-    <div class="compare-actions"><a href="#archive" class="quiet-link mint">实验档案与跨实验对比 ↓</a><a href="/learn/" class="quiet-link mint">查看章节实践 ↗</a></div>
+    <div class="compare-actions"><a href="#archive" class="quiet-link mint">实验档案与跨实验对比 ↓</a><a id="lab-return" href="/learn/" class="quiet-link mint">查看章节实践 ↗</a></div>
   </div>
   <form id="measurements">
     <div class="compare-input">
@@ -30,7 +30,7 @@
     </div>
   </form>
 </section>
-<script>import "../scripts/experiment";</script>
+<script>import "../scripts/experiment"; import "../scripts/lab-return";</script>
 <style>
   .compare { border-top: 1px solid var(--line); padding-block: 28px 40px; scroll-margin-top: 112px; }
   .compare-intro, .compare-actions { display:flex; align-items:center; justify-content:space-between; gap: 12px; flex-wrap:wrap; }

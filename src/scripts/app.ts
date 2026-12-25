@@ -378,7 +378,7 @@ async function resourceSearch(scope: "annotations" | "attachments", term: string
   const label = attachments ? "图片附件" : "批注";
   const hint = attachments
     ? "查找正文和封面引用的站内图片，含草稿与工作稿。可搜原名（如有）、说明、格式、来源或标题，不识别图中文字。"
-    : "查找已发布文章的共享批注。可搜批注内容、保存的原文摘录或文章标题。";
+    : "查找已发布文章的批注，编辑和管理员可见。可搜批注内容、保存的原文摘录或文章标题。";
   results.append(element("p", "resource-hint", hint));
   searchStatus.textContent = "仅编辑和管理员可查阅";
   if (!term) return;

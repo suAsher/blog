@@ -508,3 +508,41 @@ func TestResearchCorruptRecordsAndUnsafeDirectories(t *testing.T) {
 		t.Fatal("corrupt timestamp persisted")
 	}
 }
+
+func TestAnnotationsListTheQuestionCardsThatCiteThem(t *testing.T) {
+	s := testStore(t)
+	h := NewHandler(s)
+	create := func(title, source string) map[string]any {
+		return metadataResult(t, apiCall(h, "POST", "/api/documents", map[string]any{"title": title, "source": source, "date": "2026-12-25"}))
+	}
+	article := create("原文", "一段可以批注的正文。")
+	id := article["id"].(string)
+	apiCall(h, "POST", "/api/documents/"+id+"/publish", map[string]any{"version": article["version"]})
+	list := func() map[string]any {
+		return metadataResult(t, apiCall(h, "GET", "/api/annotations?documentId="+id, nil))
+	}
+	if _, exists := list()["cards"]; exists {
+		t.Fatal("cards scanned without annotations")
+	}
+	note := metadataResult(t, apiCall(h, "POST", "/api/annotations", map[string]any{"documentId": id, "quote": map[string]any{"exact": "可以批注", "prefix": "", "suffix": ""}, "body": "想法", "color": "mint"}))
+	citation := "/articles/" + id + "/#annotation-" + note["id"].(string)
+	card := func(title string) map[string]any {
+		return create(title, "```recall\n{\"question\":\"问\",\"answer\":\"答\",\"source\":\""+citation+"\"}\n```\n")
+	}
+	first, second := card("问题卡 · 甲"), card("问题卡 · 乙")
+	create("只是引用", "见[批注]("+citation+")")
+	cards := list()["cards"].([]any)
+	if len(cards) != 2 {
+		t.Fatal("wrong cards", cards)
+	}
+	for _, value := range cards {
+		got := value.(map[string]any)
+		if got["annotationId"] != note["id"] || got["status"] != "draft" || got["documentId"] != first["id"] && got["documentId"] != second["id"] {
+			t.Fatal("card lost its link", got)
+		}
+	}
+	apiCall(h, "POST", "/api/documents/"+first["id"].(string)+"/trash", map[string]any{"version": first["version"]})
+	if cards = list()["cards"].([]any); len(cards) != 1 || cards[0].(map[string]any)["documentId"] != second["id"] {
+		t.Fatal("trashed card still listed", cards)
+	}
+}

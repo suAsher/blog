@@ -101,6 +101,20 @@ test.describe("passage search interface", () => {
       ),
     ).toBeLessThanOrEqual(1);
   });
+  test("offers the article itself when its title matches", async ({ page }) => {
+    let titles = [{ documentId: id, title: "为什么 PyTorch 不能计算" }];
+    await page.route("**/api/search/passages?**", (route) => route.fulfill({ json: response([], { titles }) }));
+    await page.goto("/search/?q=pytorch");
+    const link = page.getByRole("navigation", { name: "标题匹配的文章" }).getByRole("link");
+    await expect(link).toHaveAttribute("href", `/articles/${id}/`);
+    await expect(link.locator("mark")).toHaveText("PyTorch");
+    await expect(page.locator("#passage-status")).toHaveText("1 篇标题匹配 · 没有匹配的段落");
+    await expect(page.locator("#passage-empty")).toBeHidden();
+    titles = [];
+    await page.locator("#passage-query").fill("别的词");
+    await expect(link).toHaveCount(0);
+    await expect(page.locator("#passage-empty")).toBeVisible();
+  });
   test("failure retry, empty results and honest budget status", async ({
     page,
   }) => {

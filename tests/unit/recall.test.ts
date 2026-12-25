@@ -1,8 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { parseRecall, recallNoteContent } from "../../src/lib/recall";
+import { parseRecall, readRecallFields, recallBlocks, recallDefinition, recallNoteContent } from "../../src/lib/recall";
 
 const source = `/articles/${"a".repeat(32)}/#annotation-${"b".repeat(32)}`;
 const card = { question: "为什么请求会排队？", answer: "服务槽忙时等待。", source };
+
+describe("editing cards without writing JSON", () => {
+  it("finds every card with its range and skips examples inside other fences", () => {
+    const body = JSON.stringify(card);
+    const text = `开头\n\n\`\`\`recall\n${body}\n\`\`\`\n\n\`\`\`\`md\n\`\`\`recall\n{}\n\`\`\`\n\`\`\`\`\n\n~~~recall\n{"a":\n1}\n~~~\n\n\`\`\`recall\n未结束`;
+    const blocks = recallBlocks(text);
+    expect(blocks.map((block) => [block.body, block.line])).toEqual([[body, 3], ['{"a":\n1}', 13]]);
+    for (const block of blocks) expect(text.slice(block.start, block.end)).toBe(block.body);
+    expect(recallBlocks("```recall\n```")[0].body).toBe("");
+  });
+  it("recovers a card whose answer got plain quotes, line breaks or a Windows path", () => {
+    const broken = `{"question":"缺哪个库？","answer":"缺 "libcuda.so.1"，见 C:\\Users\\x。\n第二行","source":"${source}"}`;
+    expect(() => parseRecall(broken)).toThrow("JSON");
+    const fields = readRecallFields(broken)!;
+    expect(fields).toEqual({ question: "缺哪个库？", answer: '缺 "libcuda.so.1"，见 C:\\Users\\x。\n第二行'.replace("\\\\", "\\").replace("\\\\", "\\"), source });
+    expect(parseRecall(recallDefinition(fields))).toEqual(fields);
+    expect(readRecallFields("完全不是卡片")).toBeUndefined();
+    expect(readRecallFields("[]")).toBeUndefined();
+  });
+  it("writes valid definitions, drops an emptied source and still enforces the limits", () => {
+    expect(recallDefinition({ question: " 问 ", answer: "多行\n报错：\"x\"", source: " " })).toBe('{"question":"问","answer":"多行\\n报错：\\"x\\""}');
+    expect(() => recallDefinition({ question: "", answer: "a" })).toThrow();
+    expect(() => recallDefinition({ question: "q", answer: "a", source: "https://example.com" })).toThrow("来源");
+  });
+});
 
 describe("bounded recall cards", () => {
   it("accepts plain text and an optional internal citation", () => {

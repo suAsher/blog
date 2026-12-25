@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { experimentDraft } from "../../src/lib/experiment";
 import {
+  checkExperiment,
   readRecord,
   compareRecords,
   analysisCSV,
@@ -19,6 +20,40 @@ const a = readRecord(doc);
 const b = readRecord(
   documentOf("吞吐量,GB/s,0,60,40\n延迟,ms,0,3,5\n吞吐量,Gb/s,0,20,22", "B"),
 );
+describe("table and charts of one record", () => {
+  const source = experimentDraft("A", "合格吞吐,req/s,1.6,2\n首字延迟,ms,300,240", date, "并发 4").source;
+  it("finds nothing in a fresh record or in ordinary text", () => {
+    expect(checkExperiment(source)).toEqual({ differences: [], synced: source });
+    expect(checkExperiment("## 复测对比\n\n随便写写")).toBeUndefined();
+    expect(checkExperiment("| 指标 | 单位 |\n| --- | --- |\n| a | b |")).toBeUndefined();
+  });
+  it("names the stale chart and percentage, and follows the corrected table", () => {
+    const edited = source.replace("| 1.6 | 2 | +25.00% |", "| 1.6 | 2.4 | +25.00% |").replace("## 结论与下一步", "## 结论与下一步\n\n手写结论。");
+    const result = checkExperiment(edited)!;
+    expect(result.differences).toEqual([
+      "合格吞吐 · req/s：变化率写着 +25.00%，按测量值应为 +50.00%",
+      "合格吞吐 · req/s（复测 1）：表中是 2.4，图中是 2",
+    ]);
+    expect(checkExperiment(result.synced)).toEqual({ differences: [], synced: result.synced });
+    expect(result.synced).toContain("手写结论。");
+    expect(result.synced).toContain("| 1.6 | 2.4 | +50.00% |");
+    expect(readRecord({ ...doc, source: result.synced }).metrics[0].values).toEqual([1.6, 2.4]);
+  });
+  it("follows a renamed metric and added runs, but not an unrelated chart", () => {
+    const renamed = source.replace("| 首字延迟 | ms |", "| 首字 P95 | ms |");
+    expect(checkExperiment(renamed)!.differences).toEqual(["图表「首字延迟 · ms」的名称应为「首字 P95 · ms」"]);
+    expect(checkExperiment(checkExperiment(renamed)!.synced)!.differences).toEqual([]);
+    const own = source.replace("## 原始证据", '```chart\n{"type":"bar","title":"自己的图","labels":["a"],"series":[{"name":"x","values":[1]}]}\n```\n\n## 原始证据');
+    const result = checkExperiment(own)!;
+    expect(result.differences).toEqual(["图表「自己的图」在测量表中没有对应的指标，请手动处理"]);
+    expect(result.synced).toBe(own);
+  });
+  it("reports an unreadable table without touching it", () => {
+    const broken = source.replace("| 1.6 | 2 |", "| 1.6 |  |");
+    expect(checkExperiment(broken)).toEqual({ differences: ["测量表：第 1 行「合格吞吐」缺少数值：复测 1。"], synced: broken });
+  });
+});
+
 describe("experiment archive", () => {
   it("retains handwritten environment notes without copying the empty prompt", () => {
     const plain = experimentDraft("A", "吞吐量,GB/s,1,2", date, "");

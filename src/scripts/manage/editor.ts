@@ -22,6 +22,7 @@ import { RelatedDocumentSelector } from "./related-selector";
 import { setupAiRelated } from "./ai-related";
 import { ExplorerBlockDialog } from "./block-config";
 import { setupOutline } from "./outline";
+import { setupChecks } from "./checks";
 import "../../styles/content-blocks.css";
 
 const input = <T extends HTMLElement>(id: string) =>
@@ -65,6 +66,15 @@ export class DocumentEditor {
   private relatedSelector: RelatedDocumentSelector;
   private explorerDialog: ExplorerBlockDialog;
   private outline: ReturnType<typeof setupOutline>;
+  private checks = setupChecks({
+    source: fields.source,
+    target: input("editor-checks"),
+    editable: () => Boolean(this.current && this.current.status !== "trash" && !this.locked && !this.uploading),
+    apply: (start, end, text) => {
+      fields.source.setRangeText(text, start, end, "end");
+      this.changed();
+    },
+  });
   constructor(private callbacks: Callbacks) {
     this.outline = setupOutline(
       fields.source,
@@ -272,6 +282,7 @@ export class DocumentEditor {
     this.updateChrome();
     this.restoreBackup();
     this.wordCount();
+    this.checks.sync(true);
     if (this.mode === "split" || this.mode === "preview") void this.preview();
   }
   clear() {
@@ -308,6 +319,7 @@ export class DocumentEditor {
         button.disabled = Boolean(readonly);
       });
     this.syncImageButtons();
+    this.checks.sync(true);
   }
   private syncImageButtons() {
     this.outline.sync();
@@ -369,6 +381,7 @@ export class DocumentEditor {
     ++this.sequence;
     this.backup();
     this.wordCount();
+    this.checks.sync();
     this.saveStatus("有未保存的修改", true);
     clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => {
@@ -568,7 +581,8 @@ export class DocumentEditor {
         : content.maturity === "evergreen"
           ? "常青"
           : "",
-      content.visibility === "public" ? "所有人可见" : "空间成员可见",
+      (this.current?.status === "draft" ? "草稿仅编辑和管理员可见，发布后" : "") +
+        (content.visibility === "public" ? "所有人可见" : "空间成员可见"),
       content.series,
       ...content.tags.slice(0, 2).map((tag) => `#${tag}`),
     ].filter(Boolean);

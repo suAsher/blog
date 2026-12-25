@@ -78,6 +78,9 @@ html:has(#annotation-panel[open]) {
 ::highlight(annotation-amber) { background-color: #dfb45e40; color: inherit; }
 ::highlight(annotation-current) { background-color: #dfb45e90; color: inherit; }
 @media (max-width: 600px) { .annotations { margin: 2.5rem 0; } .annotation-card, .annotation-editor { padding: 1rem; } .annotation-actions button { min-height: 44px; } .annotations-heading h2 { font-size: 1.2rem; } }
+.annotation-cards { margin-top: .9rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .9rem; color: var(--muted); font-size: .8rem; }
+.annotation-cards a { margin: 0; overflow-wrap: anywhere; }
+.annotation-audience { color: var(--muted); font-size: .8rem; }
 .reader-toolbar .reader-quick-note { display: none; }
 @media (max-width: 900px) {
   .article-page:has(.reader-quick-note) .quick-capture-fab { display: none; }

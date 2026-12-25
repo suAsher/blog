@@ -65,6 +65,11 @@ describe("experiment comparison", () => {
   ])("reads ordinary runs without asking: %s", (input) => {
     expect(ambiguity(input)).toBeUndefined();
   });
+  it("names the empty cell instead of asking to check the range", () => {
+    expect(() => readMeasurements("首字延迟\tms\t200\t\t160")).toThrow("第 1 行「首字延迟」缺少数值：复测 1");
+    expect(() => readMeasurements("首字延迟,ms,,160")).toThrow("缺少数值：基线");
+    expect(() => readMeasurements("首字延迟,ms,200,1e13")).toThrow("（复测 1）应为 0 或");
+  });
   it("points at the row to confirm and leaves the others alone", () => {
     const input = "延迟,ms,250,200\n\n吞吐量,tok/s,1,200,1,440";
     const problem = ambiguity(input)!;
