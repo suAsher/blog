@@ -5,6 +5,24 @@ export function foldSearchText(text: string) {
   return text.replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).toLowerCase();
 }
 
+/** Question cards and citations are stored as code; show the words people wrote. */
+export function readableSource(source: string): string {
+  let text = source
+    .replace(/\[\[[^\[\]|]*\|([^\[\]]*)\]\]/g, "$1")
+    // A cut-off excerpt can start or end inside a citation.
+    .replace(/(?:\[\[)?[a-f0-9]{8,32}#[\w-]+(?:\|([^\[\]]*)\]\])?/g, "$1");
+  if (!/"(?:question|answer)"\s*:/.test(text)) return text;
+  text = text
+    .replace(/`*recall\s*(?=\{)/g, "")
+    .replace(/\{?\s*"question"\s*:\s*"/g, "问题：")
+    .replace(/"\s*,\s*"answer"\s*:\s*"/g, " 解释：")
+    .replace(/"\s*,\s*"source"\s*:\s*"[^"\s]*(?:"\s*\}?)?/g, "")
+    .replace(/"\s*\}/g, "")
+    .replace(/\\n/g, " ")
+    .replace(/\\(["\\/])/g, "$1");
+  return text;
+}
+
 /** Prefer a body hit to the static abstract. A match can span several fields. */
 export function resultExcerpt(
   article: Pick<SearchArticle, "body" | "description" | "tags" | "category">,
@@ -13,7 +31,7 @@ export function resultExcerpt(
   const tokens = foldSearchText(query).trim().split(/\s+/).filter(Boolean);
   if (!tokens.length) return article.description;
   const sources = [
-    article.body || "",
+    readableSource(article.body || ""),
     article.description,
     [...(article.tags || []).map(tag => "#" + tag), article.category].filter(Boolean).join(" · "),
   ];

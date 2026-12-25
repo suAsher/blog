@@ -346,7 +346,42 @@ function renderQuestions() {
         ]),
   );
 }
+/** Questions stay within reach while two articles or the map are open. */
+function renderPeek(focus = -1) {
+  const peek = get<HTMLDetailsElement>("ws-question-peek");
+  peek.hidden = view === "path" || !draft.questions.length;
+  get("ws-peek-count").textContent = `${draft.questions.filter((q) => q.done).length} / ${draft.questions.length}`;
+  get("ws-peek-list").replaceChildren(
+    ...draft.questions.map((question, index) => {
+      const row = element("li");
+      const label = element("label");
+      const check = element("input");
+      check.type = "checkbox";
+      check.checked = question.done;
+      check.addEventListener("change", () => {
+        draft = {
+          ...draft,
+          questions: draft.questions.map((q) => (q.id === question.id ? { ...q, done: check.checked } : q)),
+        };
+        changed();
+        renderQuestions();
+        renderPeek(index);
+      });
+      label.append(check, element("span", "", question.text));
+      row.append(label);
+      return row;
+    }),
+  );
+  if (focus >= 0) get("ws-peek-list").querySelectorAll("input")[focus]?.focus();
+}
+function setWide(wide: boolean) {
+  document.querySelector(".ws-page")!.classList.toggle("is-wide", wide);
+  const toggle = get<HTMLButtonElement>("ws-compare-wide");
+  toggle.setAttribute("aria-pressed", String(wide));
+  toggle.textContent = wide ? "收起两栏" : "展开两栏";
+}
 function renderContent() {
+  renderPeek();
   renderPath();
   renderPicker();
   renderQuestions();
@@ -366,10 +401,11 @@ function renderContent() {
         ],
       };
       changed();
-    });
+    }, (title) => notice(`这张卡片和「${title}」叠在一起了，再移动一点就能都看见。`));
 }
 function setView(next: string) {
   view = next;
+  if (view !== "compare") setWide(false);
   document
     .querySelectorAll<HTMLButtonElement>("[data-ws-view]")
     .forEach((tab) => {
@@ -578,6 +614,14 @@ get("ws-question-form").addEventListener("submit", (event) => {
   input.value = "";
   changed();
   renderQuestions();
+});
+get("ws-compare-wide").addEventListener("click", () => setWide(!document.querySelector(".ws-page.is-wide")));
+get("ws-canvas-tidy").addEventListener("click", () => {
+  if (!draft.documentIds.length) return;
+  draft = { ...draft, positions: [] };
+  changed();
+  renderContent();
+  notice("已按阅读顺序排好，点击「保存主题」保留。");
 });
 get("ws-reload").addEventListener("click", () => void recover(false));
 get("ws-reapply").addEventListener("click", () => void recover(true));

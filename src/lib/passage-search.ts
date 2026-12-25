@@ -102,11 +102,17 @@ export function passageParams(state: PassageQuery): URLSearchParams {
   return params;
 }
 
-/** Copy a stable Wiki citation without a private search term, title or route. */
-export function passageCitation(passage: Pick<Passage, "documentId" | "anchor">): string | null {
+/** Copy a stable Wiki citation without the private search term or route. */
+export function passageCitation(
+  passage: Pick<Passage, "documentId" | "anchor"> & Partial<Pick<Passage, "title" | "headings">>,
+): string | null {
   const { documentId, anchor } = passage;
   if (!identifier.test(documentId) || !passageAnchor.test(anchor) || documentId.length + anchor.length + 1 > 200) return null;
-  return `[[${documentId}#${anchor}|查看引用段落]]`;
+  // Several citations in one note have to be told apart by their text.
+  const name = [passage.title, passage.headings?.at(-1)?.text].filter(Boolean).join(" · ")
+    .replace(/[\[\]|\s]+/g, " ").trim();
+  const characters = Array.from(name);
+  return `[[${documentId}#${anchor}|${characters.slice(0, 60).join("") + (characters.length > 60 ? "…" : "") || "查看引用段落"}]]`;
 }
 
 export function passageHref(

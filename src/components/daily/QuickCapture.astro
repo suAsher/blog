@@ -20,8 +20,9 @@ import Icon from '../Icon.astro';
   <form id="capture-form">
     <label for="capture-source" class="sr-only">随手记内容</label>
     <textarea id="capture-source" rows="7" placeholder="第一行是标题。接着写下你想到的事…" aria-describedby="capture-help"></textarea>
+    <label id="capture-origin" class="capture-origin" hidden><input type="checkbox" id="capture-cite" checked /> <span>附上出处：<b id="capture-origin-title"></b></span></label>
     <div class="capture-bottom">
-      <span id="capture-help">⌘/Ctrl + Enter 保存为草稿</span>
+      <span id="capture-help">⌘/Ctrl + Enter 保存，之后在草稿里继续写</span>
       <button class="button button-primary" type="submit">保存随手记 <Icon name="arrow" size={15} /></button>
     </div>
   </form>

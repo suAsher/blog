@@ -89,6 +89,11 @@ async function filter(write = true, append = false) {
   updateActiveTags();
   const term = query?.value.trim() || '';
   if (sort) sort.textContent = term ? '按相关度排序 ↓' : '按发布日期排序 ↓';
+  const passages = document.querySelector<HTMLAnchorElement>('#find-passages');
+  if (passages) {
+    const params = new URLSearchParams({ ...(term ? { q: term } : {}), ...(tag ? { tag } : {}) });
+    passages.href = `/search/${params.size ? `?${params}` : ''}`;
+  }
   if (workingLink) {
     workingLink.href = term ? draftSearchHref(term) : '/manage/';
     workingLink.firstChild!.textContent = term ? '在草稿与随手记中查找 ' : '写作空间 ';

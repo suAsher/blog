@@ -7,6 +7,7 @@ import {
   QUICK_NOTE_KEY,
   retainedDraftAfterSave,
   saveQuickNote,
+  type QuickNoteOrigin,
 } from "../lib/quick-note";
 import { element } from "./shared";
 
@@ -37,13 +38,29 @@ function persistDraft() {
     if (status) status.textContent = "浏览器无法临时备份内容，请保持本页打开。";
   }
 }
+const originRow = document.querySelector<HTMLElement>("#capture-origin");
+const cite = document.querySelector<HTMLInputElement>("#capture-cite");
+let origin: QuickNoteOrigin | undefined;
+/** Beside a published document, offer to keep where the thought came from. */
+function readOrigin() {
+  const id = document.querySelector<HTMLElement>("[data-reading-article]")?.dataset.readingArticle || "";
+  const title = document.getElementById("live-title")?.textContent?.trim() || "";
+  const heading = document.querySelector(".toc-sidebar nav a.active")?.textContent?.trim();
+  origin = /^[a-f0-9]{32}$/.test(id) && title ? { id, title, ...(heading ? { heading } : {}) } : undefined;
+  if (originRow) originRow.hidden = !origin;
+  const name = document.getElementById("capture-origin-title");
+  if (name) name.textContent = origin ? `《${title}》${heading ? ` · ${heading}` : ""}` : "";
+}
 async function open() {
   if ((await currentUser())?.role === "reader") return;
   const search = document.querySelector<HTMLDialogElement>(
     "#search-dialog[open]",
   );
   search?.close();
-  if (!dialog?.open) dialog?.showModal();
+  if (!dialog?.open) {
+    readOrigin();
+    dialog?.showModal();
+  }
   source?.focus();
 }
 document
@@ -72,7 +89,7 @@ form?.addEventListener("submit", async (event) => {
   status.textContent = "正在保存…";
   const submitted = source.value;
   try {
-    const doc = await saveQuickNote(submitted);
+    const doc = await saveQuickNote(submitted, cite?.checked ? origin : undefined);
     source.value = retainedDraftAfterSave(source.value, submitted);
     persistDraft();
     status.replaceChildren(document.createTextNode("已保存为草稿。可在搜索的「草稿与随手记」里找回。"));

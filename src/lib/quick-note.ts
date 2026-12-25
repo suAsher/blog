@@ -35,9 +35,17 @@ export function matchesQuickNoteShortcut(
     ? event.key.toLowerCase() === "n" && event.altKey && !event.shiftKey
     : event.key.toLowerCase() === "u" && event.shiftKey && !event.altKey;
 }
+/** The article a note was written beside. */
+export interface QuickNoteOrigin {
+  id: string;
+  title: string;
+  heading?: string;
+}
+const label = (text: string) => text.replace(/[\[\]|\s]+/g, " ").trim();
 export function quickNoteContent(
   source: string,
   date: string,
+  origin?: QuickNoteOrigin,
 ): DocumentContent {
   const first = source.split(/\r?\n/).find((line) => line.trim());
   if (!first) throw new Error("先写下一点想法，再保存为随手记。");
@@ -45,9 +53,13 @@ export function quickNoteContent(
     Array.from(first.trim().replace(/^#{1,6}\s+/, ""))
       .slice(0, 200)
       .join("") || "随手记";
+  const cited = origin && /^[a-f0-9]{32}$/.test(origin.id) ? origin : undefined;
   return {
     title,
-    source,
+    source: cited
+      ? `${source.trimEnd()}\n\n> 出处：[[${cited.id}|${label(cited.title) || "原文"}]]${cited.heading ? ` · ${label(cited.heading)}` : ""}\n`
+      : source,
+    ...(cited ? { related: [cited.id] } : {}),
     date,
     kind: "note",
     description: "",
@@ -64,9 +76,9 @@ export function shanghaiToday(): string {
     day: "2-digit",
   }).format(new Date());
 }
-export function saveQuickNote(source: string): Promise<DocumentDetail> {
+export function saveQuickNote(source: string, origin?: QuickNoteOrigin): Promise<DocumentDetail> {
   return requestJSON<DocumentDetail>(
     "/api/documents",
-    jsonRequest("POST", quickNoteContent(source, shanghaiToday())),
+    jsonRequest("POST", quickNoteContent(source, shanghaiToday(), origin)),
   );
 }

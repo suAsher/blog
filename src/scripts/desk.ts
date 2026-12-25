@@ -2,7 +2,7 @@ import { requestJSON } from "../lib/documents";
 import type { InboxData } from "../lib/inbox";
 import { learningProgress, type LearningPath } from "../lib/learning-paths";
 import { learningPractice } from "../lib/learning-practice";
-import { continuingDocuments, type Dashboard } from "../lib/daily";
+import { continuingDocuments, progressLabel, type Dashboard } from "../lib/daily";
 import { articleUrl, element, getState, loadLibraryIndex } from "./shared";
 
 let paths: LearningPath[] = [];
@@ -77,7 +77,7 @@ async function renderProgress() {
         "continue-reading",
         "继续阅读",
         doc.title,
-        "已读至 " + Math.round(progress) + "%",
+        progressLabel(progress),
         articleUrl(doc.id, true),
         progress,
       );

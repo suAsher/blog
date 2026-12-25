@@ -372,3 +372,25 @@
     width: 100%;
   }
 }
+
+.capture-origin {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.capture-origin[hidden] {
+  display: none;
+}
+.capture-origin input {
+  flex: none;
+  margin-top: 4px;
+  accent-color: var(--accent);
+}
+.capture-origin b {
+  font-weight: 500;
+  color: var(--text);
+}

@@ -94,6 +94,7 @@ test("a card is edited in a form, and a quote typed into its JSON can be repaire
   await expect(source).toHaveValue(definition('缺 \\"libcuda.so.1\\"'));
   await source.fill("没有卡片");
   await expect(checks).toBeHidden();
+  await expect(page.locator("#save-status")).toHaveText("所有修改已保存");
 });
 
 test("answers and chart tables stay open in the editor preview", async ({ page, content }) => {

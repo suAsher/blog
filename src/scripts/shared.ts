@@ -4,6 +4,7 @@ import type { SearchArticle } from '../lib/search';
 import { searchArticles, getTags, getCategories } from '../lib/search';
 import { growthRings, ringsForMinutes, toneOf } from '../lib/rings';
 import { ApiError, requestJSON, type DocumentList } from '../lib/documents';
+import { progressLabel } from '../lib/daily';
 import { shouldUseExamples } from '../lib/examples';
 
 let current = readState();
@@ -170,14 +171,14 @@ export function makeCard(article: SearchArticle, resume = false, library = true)
   const heading = element('h3');
   const link = element('a', '', article.title); link.href = articleUrl(article.id, resume); heading.append(link);
   const bottom = element('div', 'card-bottom');
-  const time = element('time', '', article.date.replaceAll('-', '.')); time.dateTime = article.date;
+  const time = element('time', '', (library ? '发布于 ' : '') + article.date.replaceAll('-', '.')); time.dateTime = article.date;
   const bookmark = element('button', 'icon-button bookmark-button', '◇');
   bookmark.dataset.bookmark = article.id; bookmark.setAttribute('aria-label', `收藏：${article.title}`);
   bottom.append(time, bookmark);
   content.append(meta, heading, element('p', '', article.description));
   const entry = current[article.id];
   if (entry) {
-    content.append(element('div', 'library-badge', entry.read ? '✓ 已读' : `已读至 ${Math.round(entry.progress)}%`));
+    content.append(element('div', 'library-badge', entry.read ? '✓ 已读' : progressLabel(entry.progress)));
     const meter = element('div', 'resume-meter'); const fill = element('span'); fill.style.width = `${entry.progress}%`; meter.append(fill); content.append(meter);
   }
   content.append(bottom); card.append(content); return card;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  currentLesson,
   learningProgress,
   moveLesson,
   validateLearningPath,
@@ -20,6 +21,19 @@ describe("learning routes", () => {
         a: { read: true },
       } as never),
     ).toEqual({ total: 2, completed: 1, percent: 50, next: "b" });
+  });
+  it("returns to the unfinished article opened last, not to the first one", () => {
+    const state = {
+      a: { read: true, progress: 100, updatedAt: 9 },
+      b: { read: false, progress: 34, updatedAt: 1 },
+      c: { read: false, progress: 7, updatedAt: 5 },
+      hidden: { read: false, progress: 50, updatedAt: 8 },
+    } as never;
+    expect(currentLesson(chapters, new Set(["a", "b", "c"]), state)).toEqual({ id: "c", chapter: 0 });
+    expect(currentLesson(chapters, new Set(["a", "b"]), state)?.id).toBe("b");
+    expect(currentLesson(chapters, new Set(["a"]), state)).toBeUndefined();
+    const finished = { b: { read: false, progress: 34, updatedAt: 1 }, c: { read: false, progress: 100, updatedAt: 5 } } as never;
+    expect(currentLesson(chapters, new Set(["b", "c"]), finished)?.id).toBe("b");
   });
   it("handles empty and completed routes without fake progress", () => {
     expect(learningProgress([], new Set(), {})).toEqual({

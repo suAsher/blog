@@ -15,6 +15,7 @@ if (body) { initReadingTools(body); enhanceContent(body); }
 const bar = document.getElementById('reading-progress-bar');
 const percent = document.getElementById('reading-percent');
 const mark = document.getElementById('mark-read');
+const endRead = document.getElementById('end-read');
 const focus = document.getElementById('focus-toggle');
 const exit = document.getElementById('exit-focus');
 let lastSaved = getState()[id]?.progress || 0;
@@ -64,7 +65,9 @@ function syncRead() {
   const read = Boolean(getState()[id]?.read);
   mark?.setAttribute('aria-pressed', String(read));
   const label = mark?.querySelector('span'); if (label) label.textContent = read ? '已读 · 撤销' : '标为已读';
+  if (endRead) endRead.textContent = read ? '✓ 已读完 · 撤销' : '确认读完';
 }
+endRead?.addEventListener('click', () => mark?.click());
 mark?.addEventListener('click', () => {
   const read = !getState()[id]?.read;
   const saved = patchEntry(id, { read });

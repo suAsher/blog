@@ -19,6 +19,8 @@
     } catch { return '/'; }
   }
   const next = safeDestination(params.get('next'));
+  // The mark reloads this page; keep where the reader was going.
+  if (next !== '/') document.querySelector('.login-header .brand')?.setAttribute('href', '/login/?' + new URLSearchParams({ next }));
   reveal?.addEventListener('click', () => {
     const visible = password.type === 'password';
     password.type = visible ? 'text' : 'password';

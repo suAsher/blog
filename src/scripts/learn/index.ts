@@ -3,8 +3,9 @@ import {
   type DocumentList,
   type DocumentSummary,
 } from "../../lib/documents";
-import { learningProgress, type LearningPath } from "../../lib/learning-paths";
+import { currentLesson, learningProgress, type LearningPath } from "../../lib/learning-paths";
 import { readState } from "../../lib/storage";
+import { progressLabel } from "../../lib/daily";
 import { button, element, get } from "../workspaces/dom";
 import { editLearningPath } from "./editor";
 import { learningPractice } from "../../lib/learning-practice";
@@ -57,7 +58,9 @@ export async function loadLearningPaths(selectId?: string) {
     // Initial fragments arrive before the asynchronous chapter list exists.
     if (!selectId && /^#(?:chapter|practice)-[a-zA-Z0-9_-]{1,80}$/.test(location.hash)) {
       const target = get("learn-detail").querySelector<HTMLElement>(location.hash);
-      target?.scrollIntoView({ block: "start" });
+      // The task sits right above its records; land where both can be seen.
+      const task = target?.previousElementSibling;
+      (task?.matches(".learn-practice-panel") ? task : target)?.scrollIntoView({ block: "start" });
       target?.querySelector<HTMLElement>(".learn-record-create, summary")?.focus({ preventScroll: true });
     }
   } catch (error) {
@@ -77,7 +80,7 @@ async function loadDocuments(status: string): Promise<DocumentSummary[]> {
   }
   throw new Error("文章超过本页可处理数量，请先整理文档。");
 }
-function selectPath(id: string) {
+function selectPath(id: string, chapterId = "") {
   currentId = id;
   const url = new URL(location.href);
   url.searchParams.set("id", id);
@@ -85,12 +88,24 @@ function selectPath(id: string) {
   history.replaceState(null, "", url);
   renderPaths();
   renderDetail();
+  if (chapterId) document.getElementById(`chapter-${chapterId}`)?.scrollIntoView({ block: "start" });
+}
+/** People remember an article better than the route that holds it. */
+function lessonMatch(path: LearningPath, terms: string[]) {
+  for (const [index, chapter] of path.chapters.entries())
+    for (const id of chapter.documentIds) {
+      const title = documents.find((doc) => doc.id === id)?.title || "";
+      if (title && terms.every((term) => title.toLowerCase().includes(term)))
+        return { chapterId: chapter.id, label: `第 ${index + 1} 章 · ${title}` };
+    }
 }
 function renderPaths() {
   const query = get<HTMLInputElement>("learn-search")
     .value.trim()
     .toLowerCase();
-  const visible = paths.filter((path) =>
+  const terms = query.split(/\s+/).filter(Boolean);
+  const lessons = new Map(paths.map((path) => [path.id, terms.length ? lessonMatch(path, terms) : undefined]));
+  const visible = paths.filter((path) => lessons.get(path.id) ||
     `${path.title} ${path.description} ${(path.objectives || []).join(" ")} ${path.chapters.map((chapter) => chapter.title).join(" ")}`
       .toLowerCase()
       .includes(query),
@@ -102,7 +117,8 @@ function renderPaths() {
         published(),
         readState(),
       );
-      const card = button("", () => selectPath(path.id), path.title);
+      const lesson = lessons.get(path.id);
+      const card = button("", () => selectPath(path.id, lesson?.chapterId), path.title);
       card.className = "learn-path-card";
       // The whole visible card is its accessible name, including its metadata.
       card.removeAttribute("aria-label");
@@ -136,13 +152,17 @@ function renderPaths() {
       card.append(meter);
       const practice = learningPractice(path.chapters);
       if (practice.total) card.append(element("span", "learn-path-practice", `${practice.completed} / ${practice.total} 项实践已完成`));
+      if (lesson) card.append(element("span", "learn-path-hit", lesson.label));
       return card;
     }),
   );
   if (query && !visible.length)
     get("learn-paths").append(
-      element("p", "learn-empty-filter", "没有匹配的方向，试试其他关键词。"),
+      element("p", "learn-empty-filter", "没有匹配的方向。这里搜索方向、目标、章节和所收文章的标题；正文请用搜索。"),
     );
+  // A route outside the results would read as if it were one of them.
+  const detail = get("learn-detail");
+  if (currentPath()) detail.hidden = Boolean(query) && !visible.some((path) => path.id === currentId);
   get("learn-empty").hidden = paths.length > 0;
 }
 function articleLink(id: string, label: string, className = "") {
@@ -153,7 +173,8 @@ function articleLink(id: string, label: string, className = "") {
 function renderDetail() {
   const path = currentPath();
   const root = get("learn-detail");
-  root.hidden = !path;
+  if (!path) root.hidden = true;
+  else if (!get<HTMLInputElement>("learn-search").value.trim()) root.hidden = false;
   root.replaceChildren();
   if (!path) {
     if (currentId && paths.length)
@@ -176,12 +197,22 @@ function renderDetail() {
     element("span", "learn-completion", `${progress.percent}%`),
     element("span", "", `${progress.completed} / ${progress.total} 篇已读`),
   );
-  if (progress.next)
+  const reading = currentLesson(path.chapters, published(), state);
+  if (reading) {
+    const title = documents.find((doc) => doc.id === reading.id)?.title || "";
+    const link = articleLink(reading.id, "继续上次阅读 →", "button button-primary");
+    link.href = `/articles/${reading.id}/?path=${currentId}&resume=1`;
+    actions.append(
+      element("span", "learn-reading-now", `第 ${reading.chapter + 1} 章 · ${title} · ${progressLabel(state[reading.id].progress)}`),
+      link,
+    );
+  }
+  if (progress.next && progress.next !== reading?.id)
     actions.append(
       articleLink(
         progress.next,
         progress.completed ? "继续学习 →" : "开始第一篇 →",
-        "button button-primary",
+        reading ? "quiet-link" : "button button-primary",
       ),
     );
   else if (progress.total)
@@ -236,7 +267,7 @@ function renderDetail() {
       goal.append(element("span", "eyebrow", "本章目标"), element("p", "", chapter.goal));
       section.append(goal);
     }
-    if (chapter.description)
+    if (chapter.description && chapter.description.trim() !== chapter.goal?.trim())
       section.append(
         element("p", "learn-chapter-description", chapter.description),
       );

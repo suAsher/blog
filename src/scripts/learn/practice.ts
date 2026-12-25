@@ -13,7 +13,12 @@ export function practicePanel(
 ) {
   const key = `${path.id}:${chapter.id}`;
   const panel = element("div", "learn-practice-panel");
-  panel.append(element("span", "eyebrow", "实践任务"));
+  const number = String(path.chapters.findIndex((item) => item.id === chapter.id) + 1).padStart(2, "0");
+  const heading = element("div", "learn-practice-heading");
+  const back = element("a", "quiet-link", "回看本章 ↑");
+  back.href = `#chapter-${chapter.id}`;
+  heading.append(element("span", "eyebrow", `实践任务 · ${number} / ${chapter.title}`), back);
+  panel.append(heading);
   panel.append(element("p", "learn-practice-description", chapter.exercise));
   const status = element("p", "learn-practice-status");
   status.textContent = feedback.get(key)?.message || "";

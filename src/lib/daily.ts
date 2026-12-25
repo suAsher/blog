@@ -39,13 +39,19 @@ export function activityCalendar(
     };
   });
 }
+/** Scrolled to the end is not the same as confirmed read; half-read articles go first. */
+export const atEnd = (progress: number) => progress >= 99.5;
+export const progressLabel = (progress: number) =>
+  atEnd(progress) ? "已到文末，待确认读完" : `已读至 ${Math.round(progress)}%`;
 export function continuingDocuments<T extends SearchArticle>(
   documents: readonly T[],
   state: ReadingState,
 ): T[] {
   return documents
     .filter((doc) => state[doc.id]?.progress > 0 && !state[doc.id]?.read)
-    .sort((a, b) => state[b.id].updatedAt - state[a.id].updatedAt)
+    .sort((a, b) =>
+      Number(atEnd(state[a.id].progress)) - Number(atEnd(state[b.id].progress)) ||
+      state[b.id].updatedAt - state[a.id].updatedAt)
     .slice(0, 3);
 }
 export function isLatestDashboardRequest(

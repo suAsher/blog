@@ -1,3 +1,4 @@
+import { atEnd } from '../lib/daily';
 import { parseState } from '../lib/storage';
 import { getState, loadLibraryIndex, makeCard, replaceState, syncBookmarkButtons, toast, element } from './shared';
 
@@ -12,12 +13,14 @@ async function renderLibrary() {
     const selected = articles.filter(a => {
       const entry = state[a.id];
       return entry && (tab === 'continue' ? entry.progress > 0 && !entry.read : tab === 'read' ? entry.read : entry.bookmarked);
-    }).sort((a, b) => state[b.id].updatedAt - state[a.id].updatedAt);
+    }).sort((a, b) =>
+      (tab === 'continue' ? Number(atEnd(state[a.id].progress)) - Number(atEnd(state[b.id].progress)) : 0) ||
+      state[b.id].updatedAt - state[a.id].updatedAt);
     area?.replaceChildren(...selected.map(a => makeCard(a, tab === 'continue')));
     if (empty) empty.hidden = selected.length > 0;
     const title = empty?.querySelector('h2'); const hint = empty?.querySelector('p');
     if (title) title.textContent = tab === 'continue' ? '下一次阅读，从这里继续' : tab === 'read' ? '每一次读完，都算一次成长' : '书架空着，好奇心没有';
-    if (hint) hint.textContent = tab === 'continue' ? '打开文章开始阅读，进度会自动记录。' : tab === 'read' ? '在文章页点击“标为已读”，就能在这里回顾。' : '点击文章上的收藏图标，把值得重读的内容留在这里。';
+    if (hint) hint.textContent = tab === 'continue' ? '打开文章开始阅读，进度会自动记录。' : tab === 'read' ? '滚到文末不会自动算读完。在文末点「确认读完」，就能在这里回顾。' : '点击文章上的收藏图标，把值得重读的内容留在这里。';
     syncBookmarkButtons();
   } catch {
     area?.replaceChildren(element('p', 'search-hint', '文章索引加载失败，请刷新重试。你的本地阅读记录仍然保留。'));

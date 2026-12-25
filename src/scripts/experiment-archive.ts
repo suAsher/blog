@@ -226,11 +226,8 @@ function render() {
   comparable = false;
   if (!entries.length) return;
   let shared = 0;
-  for (const { name, unit, points } of compareRecords(
-    entries,
-    reference.value,
-    method.value as Method,
-  )) {
+  const comparisons = compareRecords(entries, reference.value, method.value as Method);
+  for (const { name, unit, points } of comparisons) {
     const figure = element("figure");
     figure.append(element("figcaption", "", name + " · " + unit));
     const maximum = Math.max(...points.map((p) => p?.value ?? 0)) || 1;
@@ -262,6 +259,9 @@ function render() {
       );
       figure.append(row);
     });
+    const others = comparisons.filter((row) => row.name === name && row.unit !== unit).map((row) => row.unit);
+    if (others.length && points.some((point) => !point))
+      figure.append(element("p", "archive-units", `缺项的记录里有同名指标，单位是 ${others.join("、")}。单位不同，没有换算，也没有放在一起比较。`));
     result.append(figure);
   }
   pick("hint").textContent =

@@ -110,6 +110,10 @@ import '../styles/workspaces.css';
               连接画布
             </button>
           </div>
+          <details id="ws-question-peek" class="ws-question-peek" hidden>
+            <summary>带着的问题 <span id="ws-peek-count"></span></summary>
+            <ul id="ws-peek-list"></ul>
+          </details>
           <section id="ws-view-path" role="tabpanel" aria-labelledby="ws-tab-path">
             <div class="ws-section-heading">
               <div>
@@ -149,6 +153,7 @@ import '../styles/workspaces.css';
               <div>
                 <h2>把两种视角，放在一起。</h2>
               </div>
+              <button id="ws-compare-wide" type="button" class="button" aria-pressed="false">展开两栏</button>
             </div>
             <p class="ws-guide">对照只读取已发布正文。草稿和未发布修改不会出现在这里。</p>
             <div class="ws-compare-selectors">
@@ -162,6 +167,7 @@ import '../styles/workspaces.css';
               <div>
                 <h2>让阅读路径，长成一幅图。</h2>
               </div>
+              <button id="ws-canvas-tidy" type="button" class="button">整理布局</button>
             </div>
             <p class="ws-guide">
               连线表示你安排的阅读顺序。拖动卡片整理位置，或聚焦卡片后使用方向键（Shift

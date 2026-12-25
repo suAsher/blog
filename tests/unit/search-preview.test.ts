@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftSearchHref, resultExcerpt } from "../../src/lib/search-preview";
+import { draftSearchHref, readableSource, resultExcerpt } from "../../src/lib/search-preview";
 import { highlightSegments } from "../../src/lib/commands";
 
 describe("search result context", () => {
@@ -17,6 +17,14 @@ describe("search result context", () => {
     expect(resultExcerpt(doc, "推理")).toBe("#推理服务");
     expect(resultExcerpt(doc, "")).toBe(doc.description);
     expect(resultExcerpt(doc, "标题命中")).toBe(doc.description);
+  });
+  it("shows the words of question cards and citations instead of their code", () => {
+    const id = "a".repeat(32);
+    const card = '```recall {"question":"缺哪个库？","answer":"缺 \\"libcuda.so.1\\"。\\n再看日志","source":"/articles/' + id + '/#annotation-' + id + '"} ```';
+    expect(resultExcerpt({ body: card, description: "", tags: [], category: "" }, "libcuda")).toBe('问题：缺哪个库？ 解释：缺 "libcuda.so.1"。 再看日志 ```');
+    expect(readableSource(`见 [[${id}#passage-1-2|先看日志]]。`)).toBe("见 先看日志。");
+    expect(readableSource(`…${id.slice(8)}#passage-${"c".repeat(20)}-1|先看日志]] 之后`)).toBe("…先看日志 之后");
+    expect(readableSource('普通 {"a":"b"} 代码 [x](y)')).toBe('普通 {"a":"b"} 代码 [x](y)');
   });
   it("preserves programming punctuation and highlights fullwidth query matches", () => {
     const excerpt = resultExcerpt(doc, "Ｋｖ＃1");

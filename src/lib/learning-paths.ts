@@ -1,3 +1,4 @@
+import { atEnd } from "./daily";
 import type { ReadingState } from "./storage";
 
 export interface LearningChapter {
@@ -39,6 +40,15 @@ export function learningProgress(
     percent: ids.length ? Math.round((completed / ids.length) * 100) : 0,
     next: ids.find((id) => !state[id]?.read),
   };
+}
+/** The article to go on with: opened last, half-read ones before those scrolled to the end. */
+export function currentLesson(chapters: LearningChapter[], published: Set<string>, state: ReadingState) {
+  return chapters
+    .flatMap((chapter, index) => chapter.documentIds.map((id) => ({ id, chapter: index })))
+    .filter(({ id }) => published.has(id) && state[id]?.progress > 0 && !state[id].read)
+    .sort((a, b) =>
+      Number(atEnd(state[a.id].progress)) - Number(atEnd(state[b.id].progress)) ||
+      state[b.id].updatedAt - state[a.id].updatedAt)[0];
 }
 export function moveLesson(
   ids: string[],

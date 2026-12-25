@@ -11,6 +11,7 @@ export function renderCanvas(
   state: WorkspaceInput,
   documents: DocumentSummary[],
   moved: (position: WorkspacePosition) => void,
+  overlapped: (title: string) => void = () => undefined,
 ) {
   const canvas = get("ws-canvas");
   canvas.replaceChildren();
@@ -52,6 +53,28 @@ export function renderCanvas(
       ),
     );
   });
+  const covering = (position: WorkspacePosition) =>
+    state.documentIds.find((id) => {
+      const other = coordinates.get(id);
+      return other && id !== position.id &&
+        Math.abs(other.x - position.x) < 40 && Math.abs(other.y - position.y) < 40;
+    });
+  // A card hidden exactly behind another looks lost. Fan them out when drawing;
+  // the saved position changes only when the reader moves a card.
+  state.documentIds.forEach((id, index) => {
+    const placed = new Set(state.documentIds.slice(0, index));
+    let position = coordinates.get(id)!;
+    for (let tries = 0; tries < 24; tries++) {
+      const other = covering(position);
+      if (!other || !placed.has(other)) break;
+      position = clamp(id, position.x + 44, position.y + 44);
+      coordinates.set(id, position);
+    }
+  });
+  function reportOverlap(id: string) {
+    const other = covering(coordinates.get(id)!);
+    if (other) overlapped(documents.find((doc) => doc.id === other)?.title || "另一张卡片");
+  }
   function drawEdges() {
     svg.replaceChildren(
       ...state.documentIds.slice(1).map((id, index) => {
@@ -114,6 +137,7 @@ export function renderCanvas(
           step = event.shiftKey ? 40 : 10,
           current = coordinates.get(id)!;
         positionNode(clamp(id, current.x + dx * step, current.y + dy * step));
+        reportOverlap(id);
       });
       let drag:
         | { pointer: number; x: number; y: number; start: WorkspacePosition }
@@ -140,6 +164,7 @@ export function renderCanvas(
         );
       });
       const release = () => {
+        if (drag) reportOverlap(id);
         drag = undefined;
         node.classList.remove("is-dragging");
       };

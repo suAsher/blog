@@ -95,7 +95,15 @@ export class KnowledgeGraphCanvas {
   }
 
   zoomBy(factor: number): void {
-    this.zoomAt(factor, this.canvas.clientWidth / 2, this.canvas.clientHeight / 2);
+    const width = this.canvas.clientWidth, height = this.canvas.clientHeight;
+    const found = this.highlighted && this.positions.get(this.highlighted);
+    if (!found) return this.zoomAt(factor, width / 2, height / 2);
+    // Zoom around the node that was searched for, bringing it back when it is out of sight.
+    const x = found.x * this.view.scale + this.view.x, y = found.y * this.view.scale + this.view.y;
+    const margin = 60;
+    const nextX = Math.min(width - margin, Math.max(margin, x)), nextY = Math.min(height - margin, Math.max(margin, y));
+    this.view = { ...this.view, x: this.view.x + nextX - x, y: this.view.y + nextY - y };
+    this.zoomAt(factor, nextX, nextY);
   }
 
   resetView(): void {

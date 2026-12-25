@@ -82,22 +82,45 @@ export function openPracticeRecords(
   const option = element("option", "", "选择一篇文档或草稿…");
   option.value = "";
   select.append(option);
-  for (const doc of context.documents.filter(
+  const choices = context.documents.filter(
     (item) =>
       item.status !== "trash" &&
       !context.chapter.practiceDocumentIds?.includes(item.id),
-  )) {
-    const option = element(
-      "option",
-      "",
-      `${doc.title} · ${doc.status === "published" ? "已发布" : "草稿"}`,
-    );
-    option.value = doc.id;
-    select.append(option);
+  ).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const filterLabel = element("label", "learn-record-filter", "按标题筛选");
+  const filter = element("input");
+  filter.type = "search";
+  filter.placeholder = "标题里的任意几个字";
+  filter.autocomplete = "off";
+  filterLabel.append(filter);
+  const matched = element("small", "learn-record-help");
+  matched.setAttribute("aria-live", "polite");
+  // Records of a practice are usually recent drafts, so those come first.
+  function fillChoices() {
+    const terms = filter.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const found = choices.filter((doc) => terms.every((term) => doc.title.toLowerCase().includes(term)));
+    const chosen = select.value;
+    select.replaceChildren(option);
+    for (const [status, label] of [["draft", "草稿与随手记"], ["published", "已发布"]] as const) {
+      const items = found.filter((doc) => doc.status === status);
+      if (!items.length) continue;
+      const group = document.createElement("optgroup");
+      group.label = `${label} · ${items.length}`;
+      for (const doc of items)
+        group.append(new Option(`${doc.title} · ${label === "已发布" ? label : "草稿"} · ${doc.updatedAt.slice(0, 10)}`, doc.id));
+      select.append(group);
+    }
+    select.value = found.some((doc) => doc.id === chosen) ? chosen : terms.length && found.length === 1 ? found[0].id : "";
+    matched.textContent = terms.length ? `${found.length} 篇匹配` : `共 ${choices.length} 篇可关联`;
   }
+  filter.addEventListener("input", fillChoices);
+  filter.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !select.value) event.preventDefault();
+  });
+  fillChoices();
   titleLabel.hidden = mode !== "create";
   titleInput.disabled = mode !== "create";
-  selectLabel.hidden = mode !== "associate";
+  selectLabel.hidden = filterLabel.hidden = matched.hidden = mode !== "associate";
   select.disabled = mode !== "associate";
   selectLabel.append(select);
   const submit = element(
@@ -109,7 +132,7 @@ export function openPracticeRecords(
   submit.hidden = mode === "recover";
   form.append(titleLabel);
   if (mode === "create") form.append(templateLabel, hint);
-  form.append(selectLabel, submit);
+  form.append(filterLabel, selectLabel, matched, submit);
   const status = element("p", "learn-record-status");
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");

@@ -1,4 +1,5 @@
 import { test, expect, establishSession } from "./fixtures";
+import { ContentHarness, sampleContent } from "./content-helpers";
 
 test.describe("visual system regressions", () => {
   test("the public login uses the same semantic theme tokens as the application", async ({
@@ -76,7 +77,7 @@ test.describe("visual system regressions", () => {
       }
       return [...hits];
     }, [copy, art]);
-    const sizes = [[320, 640], [375, 667], [390, 844], [430, 932], [620, 900], [667, 375], [844, 390], [760, 1000], [905, 700], [1024, 768], [1024, 1366], [1200, 741], [1280, 640], [1440, 900], [1920, 1080], [2560, 1300]];
+    const sizes = [[320, 640], [360, 640], [375, 667], [390, 844], [430, 932], [620, 900], [667, 375], [844, 390], [760, 1000], [905, 700], [1024, 768], [1024, 1366], [1200, 741], [1280, 640], [1440, 900], [1920, 1080], [2560, 1300]];
     await page.goto("about:blank");
     await context.clearCookies();
     await page.goto("/login/");
@@ -86,11 +87,21 @@ test.describe("visual system regressions", () => {
         .toEqual({ width, height, hits: [] });
     }
     await establishSession(context, baseURL);
-    await page.goto("/");
-    for (const [width, height] of sizes) {
-      await page.setViewportSize({ width, height });
-      expect.soft({ width, height, hits: await collisions(".hero h1, .hero-actions a", ".hero > svg") })
-        .toEqual({ width, height, hits: [] });
+    // The banner is shorter once the space holds a document, so both need checking.
+    const content = new ContentHarness(context.request, baseURL || "");
+    try {
+      for (const used of [false, true]) {
+        if (used) await content.create(sampleContent("横幅"));
+        await page.goto("/");
+        if (used) await expect(page.locator(".hero.desk-active")).toBeVisible();
+        for (const [width, height] of sizes) {
+          await page.setViewportSize({ width, height });
+          expect.soft({ used, width, height, hits: await collisions(".hero h1, .hero-actions a", ".hero > svg") })
+            .toEqual({ used, width, height, hits: [] });
+        }
+      }
+    } finally {
+      await content.cleanup();
     }
   });
 

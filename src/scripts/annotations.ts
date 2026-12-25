@@ -329,6 +329,9 @@ export function initAnnotations(
     if (control.dataset.confirm !== "true") {
       control.dataset.confirm = "true";
       control.textContent = "确认删除批注";
+      const copies = cards.filter((card) => card.annotationId === annotation.id).length;
+      if (copies)
+        message(`已有 ${copies} 张问题卡保留着这条批注的文字，删除批注不会删除它们。`);
       return;
     }
     control.disabled = true;
@@ -466,10 +469,13 @@ export function initAnnotations(
             : "选中正文，留下一条批注。编辑和管理员可见，读者看不到。",
         );
       const hashId = /^#annotation-([a-f0-9]{32})$/.exec(location.hash)?.[1];
-      if (hashId && !panel.open)
-        document
-          .getElementById(`annotation-${hashId}`)
-          ?.scrollIntoView({ block: "center" });
+      const linked = hashId && document.getElementById(`annotation-${hashId}`);
+      if (linked && !panel.open) linked.scrollIntoView({ block: "center" });
+      else if (hashId && !linked) {
+        message("链接指向的批注已经删除。正文没有变化，可以从目录或搜索找到原来的段落。", true);
+        toast("链接指向的批注已经删除。");
+        if (!panel.open) document.getElementById("annotations")?.scrollIntoView({ block: "start" });
+      }
     } catch (error) {
       if (
         !signal.aborted &&

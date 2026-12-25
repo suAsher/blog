@@ -49,6 +49,13 @@ describe("today helpers", () => {
         c: { ...entry, read: true },
       }).map((doc) => doc.id),
     ).toEqual(["b", "a"]);
+    // Scrolled to the end but not confirmed: still listed, after half-read ones.
+    expect(
+      continuingDocuments(docs, {
+        a: { ...entry, progress: 100, updatedAt: 90 },
+        b: entry,
+      }).map((doc) => doc.id),
+    ).toEqual(["b", "a"]);
   });
   it("opens drafts in writing and published documents at canonical URLs", () => {
     expect(dailyDocumentHref({ id: "abc", status: "draft" })).toBe(

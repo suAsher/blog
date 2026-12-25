@@ -86,6 +86,7 @@ export function setupOutline(
         end: source.selectionEnd,
       };
       write(value, caret);
+      notice("已应用新顺序。继续编辑之前可以点「撤销编排」，之后仍可从历史版本找回原来的顺序。");
     } catch (err) {
       status.textContent = message(err);
     }

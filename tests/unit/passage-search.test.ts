@@ -191,7 +191,10 @@ describe("unavailable publication recovery", () => {
 });
 
 it("copies Wiki passage citations without including private search parameters", () => {
-  expect(passageCitation(passage)).toBe(`[[${id}#${anchor}|查看引用段落]]`);
+  const { documentId, anchor: place } = passage;
+  expect(passageCitation({ documentId, anchor: place })).toBe(`[[${id}#${anchor}|查看引用段落]]`);
+  expect(passageCitation({ documentId, anchor: place, title: "缓存 [一] | 二", headings: [{ depth: 2, slug: "a", text: "外层" }, { depth: 3, slug: "b", text: "命中" }] })).toBe(`[[${id}#${anchor}|缓存 一 二 · 命中]]`);
+  expect(passageCitation({ documentId, anchor: place, title: "长".repeat(80) })).toBe(`[[${id}#${anchor}|${"长".repeat(60)}…]]`);
   expect(passageCitation({...passage, anchor: "not-valid"})).toBeNull();
   expect(passageCitation({...passage, documentId: "../"})).toBeNull();
 });

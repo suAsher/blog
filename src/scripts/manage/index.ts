@@ -163,9 +163,43 @@ function renderList() {
     }
     area.append(hint);
   }
+  renderEmptyEditor();
   element("document-total").textContent = `${total} 篇`;
   element("load-more-documents").hidden = documents.length >= total;
 }
+let existing = 0;
+/** The first-visit invitation is only for a space without any document. */
+function renderEmptyEditor() {
+  const missed = Boolean(query) && !documents.length;
+  const recent = documents.find((doc) => doc.status !== "trash");
+  element("editor-empty-title").textContent = missed
+    ? "没有找到匹配的文档。"
+    : existing ? "从左侧选一篇，接着写。" : "给一个想法，留一页纸。";
+  element("editor-empty-hint").textContent = missed
+    ? `「${query}」在当前范围里没有结果。换个关键词，或清除搜索查看全部文档。`
+    : existing
+      ? "点开任意一篇继续编辑，也可以新建或导入。修改会自动保存。"
+      : "站内写作会自动保存草稿。也可以把 Markdown、TXT 和配套图片一起带进来。";
+  element("empty-clear").hidden = !missed;
+  // Published lists are ordered by date, so their first entry is not the last one edited.
+  element("empty-continue").hidden = missed || !existing || !recent || status === "published" || Boolean(query);
+  const create = element("empty-new-document");
+  create.textContent = existing ? "新建文档" : "写第一篇文档";
+  create.className = existing ? "button" : "button button-primary";
+}
+element("empty-continue").addEventListener("click", () => {
+  const recent = documents.find((doc) => doc.status !== "trash");
+  if (recent) void selectDocument(recent.id);
+});
+element("empty-clear").addEventListener("click", () => {
+  status = "all";
+  query = "";
+  const search = element<HTMLInputElement>("manage-search");
+  search.value = "";
+  syncTabs();
+  void loadList();
+  search.focus();
+});
 async function loadList(append = false) {
   const version = ++listVersion;
   const params = new URLSearchParams({
@@ -179,6 +213,7 @@ async function loadList(append = false) {
     if (version !== listVersion) return;
     documents = append ? [...documents, ...result.documents] : result.documents;
     total = result.total;
+    existing = result.stats.draft + result.stats.published + result.stats.trash;
     element("count-all").textContent = String(
       result.stats.draft + result.stats.published,
     );

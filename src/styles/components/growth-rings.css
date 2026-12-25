@@ -356,7 +356,7 @@ body {
   }
   .hero > .growth-rings {
     right: auto;
-    left: max(150px, 100% - 200px);
+    left: calc(100% - 100px);
     opacity: 1;
   }
   .page-backdrop > .growth-rings {

@@ -8,6 +8,14 @@ import {
 } from "../../src/lib/quick-note";
 
 describe("quick capture", () => {
+  it("adds the article a note was written beside only when asked", () => {
+    const id = "a".repeat(32);
+    const note = quickNoteContent("想法", "2026-12-26", { id, title: "缓存 [上] | 边界", heading: "命中率" });
+    expect(note.title).toBe("想法");
+    expect(note.source).toBe(`想法\n\n> 出处：[[${id}|缓存  上   边界]] · 命中率\n`.replace("缓存  上   边界", "缓存 上 边界"));
+    expect(note.related).toEqual([id]);
+    expect(quickNoteContent("想法", "2026-12-26", { id: "../x", title: "t" })).toEqual(quickNoteContent("想法", "2026-12-26"));
+  });
   it("keeps the complete original source and derives a codepoint-safe first-line title", () => {
     const source = "\n  # 灵感🌱  \n第二行";
     expect(quickNoteContent(source, "2026-10-26")).toEqual({

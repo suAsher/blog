@@ -52,3 +52,10 @@
   .learn-chapter-goal { margin-inline: 16px; }
   .learn-practice-panel { padding: 22px 16px; }
 }
+
+.learn-practice-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 18px; }
+.learn-practice-heading .quiet-link { font-size: 12px; }
+.learn-path-hit { margin-top: 10px; color: var(--path-accent); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.learn-reading-now { max-width: 260px; text-align: right; line-height: 1.6; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .learn-reading-now { max-width: none; text-align: left; } }
+.learn-record-form .learn-record-filter { margin-bottom: 0; }
