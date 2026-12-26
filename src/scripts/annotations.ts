@@ -226,10 +226,20 @@ export function initAnnotations(
     capture.style.left = `${Math.max(gap, Math.min(x, document.documentElement.clientWidth - width - gap))}px`;
     capture.style.top = `${Math.max(gap, Math.min(y, window.innerHeight - height - gap))}px`;
   }
+  /** Where the annotated words, or the card being edited, sit on screen. */
+  let anchor = { top: 0, bottom: 0 };
   function sizePanel() {
     const viewport = window.visualViewport;
     if (!panel.open) return;
     panel.style.setProperty("--annotation-gutter", `${article.getBoundingClientRect().left}px`);
+    panel.style.removeProperty("--annotation-top");
+    const height = panel.offsetHeight;
+    const lowest = window.innerHeight - height - 16;
+    // Level with the words when there is room beside them; otherwise clear of them.
+    let top = anchor.top - 24;
+    if (panel.getBoundingClientRect().right > article.getBoundingClientRect().left)
+      top = anchor.bottom + 12 <= lowest ? anchor.bottom + 12 : anchor.top - height - 12;
+    panel.style.setProperty("--annotation-top", `${Math.round(Math.max(16, Math.min(top, lowest)))}px`);
     if (!viewport) return;
     panel.style.setProperty("--annotation-height", `${viewport.height}px`);
     const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
@@ -240,6 +250,8 @@ export function initAnnotations(
     readingY = window.scrollY;
     returnFocus = annotation && document.activeElement instanceof HTMLElement
       ? document.activeElement : article;
+    const { top, bottom } = (selectedRange ?? (returnFocus.closest("li") || returnFocus)).getBoundingClientRect();
+    anchor = { top, bottom };
     if (selectedRange) highlight("annotation-current", [selectedRange]);
     clearSelection();
     editingMissing = false;

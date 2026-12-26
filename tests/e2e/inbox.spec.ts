@@ -26,6 +26,8 @@ test("inbox organizes imported documents without changing source, versions, or p
     await page.goto(`/inbox/?q=${encodeURIComponent(title)}`);
     const row = page.locator(`.inbox-item[data-id="${imported.id}"]`);
     await expect(row).toContainText("待整理");
+    const note = page.locator("#inbox-view-note");
+    await expect(note).toContainText("已发布的文档默认不算在内");
     await row.getByRole("checkbox").check();
     await page.locator("#inbox-apply").click();
     await expect(page.locator("#inbox-status")).toContainText("整理进度已保存");
@@ -38,6 +40,7 @@ test("inbox organizes imported documents without changing source, versions, or p
     await expect(page.locator("#inbox-status")).toContainText("整理进度已保存");
     await page.locator('[data-view="verified"]').click();
     await expect(row).toContainText("已验证");
+    await expect(note).toContainText("你自己的标记");
     const current = await content.get(imported.id);
     expect(current.source).toBe(imported.source);
     expect(current.version).toBe(imported.version);

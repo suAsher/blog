@@ -106,6 +106,54 @@ test.describe("persisted paragraph annotations", () => {
     }
   });
 
+  test("the editor opens beside the words on a wide screen", async ({ page, content }, info) => {
+    test.skip(info.project.name !== "desktop", "Phones and tablets use a bottom sheet.");
+    const source = Array.from({ length: 40 }, (_, i) => `第 ${i + 1} 段，${"对照上下文再写下想法。".repeat(6)}`).join("\n\n");
+    const doc = await content.action(await content.create(sampleContent("批注位置", source)), "publish");
+    const panel = page.locator("#annotation-panel");
+    for (const [width, excerpt] of [[1440, "第 12 段"], [1920, "第 12 段"], [2560, "第 20 段"]] as const) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto(`/articles/${doc.id}/`);
+      await expect(page.locator("#annotation-status")).toContainText("选中正文");
+      for (const block of ["start", "center", "end"] as const) {
+        const words = await page.locator("#article-body p", { hasText: excerpt }).evaluate((element, block) => {
+          element.scrollIntoView({ block, behavior: "instant" });
+          const box = element.getBoundingClientRect();
+          return { top: box.top, left: box.left };
+        }, block);
+        await selectExcerpt(page, excerpt);
+        await page.locator("#annotation-capture").click();
+        const box = (await panel.boundingBox())!;
+        const gap = words.left - box.x - box.width;
+        expect(gap, `${width} ${block}`).toBeGreaterThanOrEqual(0);
+        expect(gap, `${width} ${block}`).toBeLessThan(80);
+        expect(box.y).toBeGreaterThanOrEqual(15);
+        expect(box.y + box.height).toBeLessThanOrEqual(985);
+        expect(words.top).toBeGreaterThan(box.y - 24);
+        expect(words.top).toBeLessThan(box.y + box.height);
+        await page.locator("#annotation-cancel").click();
+      }
+    }
+    // Without room beside the column, the words themselves stay uncovered.
+    await page.setViewportSize({ width: 1000, height: 900 });
+    for (const block of ["start", "center", "end"] as const) {
+      const paragraph = page.locator("#article-body p", { hasText: "第 12 段" });
+      await paragraph.evaluate((element, block) => element.scrollIntoView({ block, behavior: "instant" }), block);
+      await selectExcerpt(page, "第 12 段");
+      await page.locator("#annotation-capture").click();
+      const box = (await panel.boundingBox())!;
+      const line = await paragraph.evaluate((element) => {
+        const range = document.createRange();
+        range.setStart(element.firstChild!, 0);
+        range.setEnd(element.firstChild!, 5);
+        const { top, bottom } = range.getBoundingClientRect();
+        return { top, bottom };
+      });
+      expect(box.y >= line.bottom || box.y + box.height <= line.top, block).toBe(true);
+      await page.locator("#annotation-cancel").click();
+    }
+  });
+
   test("selects, reloads, edits and turns an excerpt into a new draft note", async ({
     page,
     context,

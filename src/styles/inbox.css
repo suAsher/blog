@@ -54,6 +54,15 @@
   font: 22px var(--mono);
 }
 
+.inbox-view-note {
+  margin: -8px 0 20px;
+  padding-inline: 8px;
+  min-height: 1.7em;
+  color: var(--muted);
+  font-size: .85rem;
+  line-height: 1.7;
+}
+
 .inbox-workbench {
   padding: 28px;
   border: 1px solid var(--line);

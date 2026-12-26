@@ -11,7 +11,8 @@ import (
 	"syscall"
 )
 
-const searchCacheBudget int64 = 16 << 20
+// Lists read every record; past this limit each one is parsed again per request.
+const searchCacheBudget int64 = 24 << 20
 const maxRecordBytes = MaxSourceBytes*5 + (192 << 10) + maxHistoryBytes
 
 type searchView struct {

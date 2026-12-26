@@ -124,6 +124,8 @@ test("answers and chart tables stay open in the editor preview", async ({ page, 
   await preview.locator(".recall-answer > summary").focus();
   await page.keyboard.press("Enter");
   await expect(preview.locator(".recall-answer-text")).toBeHidden();
+  // Cleaning up while the editor still saves would meet a version conflict.
+  await expect(page.locator("#save-status")).toHaveText("所有修改已保存");
 });
 
 test("cards reject invalid definitions and respect the ten-card budget", async ({ page, content }) => {

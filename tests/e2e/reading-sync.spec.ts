@@ -106,6 +106,48 @@ test.describe('cross-device reading state and spaced review', () => {
     await expect(complete).toBeHidden();
   });
 
+  for (const [moment, wait] of [['arrives', 60], ['is being stored', 300]] as const) {
+    test(`a choice made while a sync response ${moment} stays, without a false conflict`, async ({ page, context, content }) => {
+      // Storing takes a moment on slow devices; make that moment long enough to click in.
+      await page.addInitScript(() => {
+        type Request = (this: LockManager, name: string, task: () => unknown) => Promise<unknown>;
+        const request = LockManager.prototype.request as unknown as Request;
+        const slow: Request = function (name, task) {
+          return request.call(this, name, async () => {
+            if (name.endsWith('-data')) await new Promise(resolve => setTimeout(resolve, 250));
+            return task();
+          });
+        };
+        LockManager.prototype.request = slow as unknown as LockManager['request'];
+      });
+      let article = await content.create(sampleContent('同步途中完成回顾', '## 正文\n\n内容。'));
+      article = await content.action(article, 'publish');
+      const answered = () => page.waitForResponse(response => response.url().endsWith('/api/reading-state') && response.request().method() === 'POST');
+      const status = page.locator('#reading-sync-status');
+      const note = page.locator('#review-note');
+      const undo = page.getByRole('button', { name: '撤销今天的回顾' });
+      await page.goto(`/articles/${article.id}/`);
+      await expect(status).toHaveAttribute('data-sync-phase', 'synced');
+      let stored = answered();
+      await page.getByRole('button', { name: '加入回顾', exact: true }).click();
+      const planned = await note.textContent();
+      await stored;
+      await page.waitForTimeout(wait);
+      stored = answered();
+      await page.getByRole('button', { name: '完成本次回顾', exact: true }).click();
+      await expect(undo).toBeFocused();
+      await stored;
+      await page.waitForTimeout(wait);
+      await expect(undo).toBeVisible();
+      await undo.click();
+      await expect(note).toHaveText(planned!);
+      const saved = async () => (await unwrap<ReadingSnapshot>(await context.request.get('/api/reading-state'))).entries[article.id]?.review;
+      await expect.poll(saved, { timeout: 15_000 }).toMatchObject({ enabled: true, step: 0, lastReviewedAt: null });
+      await expect(status).toHaveAttribute('data-sync-phase', 'synced', { timeout: 15_000 });
+      await expect(note).toHaveText(planned!);
+    });
+  }
+
   test('looking up a passage keeps the saved place until the reader chooses to move it', async ({ page, content }) => {
     const text = Array.from({ length: 12 }, (_, index) => `## 第 ${index + 1} 节\n\n${'逐段阅读的示例正文。'.repeat(60)}${index === 3 ? '唯一定位词' : ''}`).join('\n\n');
     let article = await content.create(sampleContent('临时查阅', text));

@@ -186,6 +186,13 @@ function removeJournalIntent(opId: string) {
   catch { /* The durable queue already contains this intent. */ }
 }
 
+/** Adds what the reader chose while the store was busy: journaled already, not queued yet. */
+function withJournals(committed: ReadingSyncStore): ReadingSyncStore {
+  return journalKeys().flatMap(readJournal)
+    .sort((a, b) => a.createdAt - b.createdAt || a.opId.localeCompare(b.opId))
+    .reduce((next, intent) => queueReadingPatch(next, intent.key, intent.patch, intent.opId, intent.createdAt, intent.base), committed);
+}
+
 async function drainJournals() {
   const keys = journalKeys();
   const captured = new Map(keys.map(key => [key, readJournal(key)]));
@@ -266,7 +273,7 @@ function renderStatus() {
 async function applyCanonical(_local: ReadingState, nextStore: ReadingSyncStore) {
   store = nextStore;
   const committed = await commitStore();
-  replaceState(readingStateFromSyncStore(committed), { notifySync: false });
+  replaceState(readingStateFromSyncStore(withJournals(committed)), { notifySync: false });
   renderStatus();
 }
 
@@ -387,7 +394,9 @@ async function flushOutbox() {
         if (requestGeneration !== generation) return;
         ids.forEach(id => retryCounts.delete(id));
         await commitStore();
-        const result = applyReadingSyncResponse(getState(), store, response);
+        // Include choices still waiting to be queued. They were based on the revision this answer
+        // replaces, and unless they move along with it the server reports a conflict with ourselves.
+        const result = applyReadingSyncResponse(getState(), withJournals(store), response);
         await applyCanonical(result.local, result.store);
         lastProgressFlushAt = Date.now();
         phase = result.store.conflicts.length ? 'conflict' : result.store.outbox.length ? 'local' : 'synced';

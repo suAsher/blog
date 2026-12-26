@@ -142,7 +142,17 @@ export function renderInboxFilters(data: InboxData, filter: InboxFilter) {
       tab.setAttribute("aria-pressed", String(view === filter.view));
       tab.querySelector("span")!.textContent = String(data.counts[view]);
     });
+  get("inbox-view-note").textContent = viewNotes[filter.view as keyof InboxData["counts"]] ?? "";
 }
+
+/** The counts overlap and follow different rules, so say what the open one holds. */
+const viewNotes: Record<keyof InboxData["counts"], string> = {
+  pending: "还没整理的草稿，加上你手动标为待整理的文档。已发布的文档默认不算在内。",
+  unassigned: "没有放进任何学习路线的文档，包含已发布的。它和整理进度分开统计，所以可能比「待整理」多很多。",
+  unverified: "你整理过、标为「待验证」的文档。",
+  verified: "你标为「已验证」的文档。这是你自己的标记，系统不会检查结论。",
+  all: "全部草稿和已发布的文档，不含垃圾箱。",
+};
 
 export function renderInboxViews(
   views: InboxView[],
