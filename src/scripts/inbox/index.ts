@@ -37,6 +37,9 @@ const hiddenSelection = () => {
   const visible = visibleSelection();
   return selected.filter((id) => !visible.includes(id));
 };
+/** Selected documents the server has refused because they no longer exist there. */
+const unavailable = new Map<string, "trash" | "deleted">();
+const unavailableSelection = () => selected.filter((id) => unavailable.has(id));
 const titleOf = (id: string) => titles.get(id) || "标题未知的资料";
 
 function status(message: string) {
@@ -88,7 +91,8 @@ function syncControls() {
 }
 
 /** What a batch would change has to be visible before it is pressed. */
-function syncHiddenSelection(unavailable: boolean) {
+function syncHiddenSelection(locked: boolean) {
+  syncUnavailable();
   const hidden = hiddenSelection(), visible = selected.length - hidden.length;
   get("inbox-selected-count").textContent = !selected.length
     ? "尚未选择资料"
@@ -103,7 +107,8 @@ function syncHiddenSelection(unavailable: boolean) {
     ...hidden.map((id) => {
       const row = document.createElement("li");
       const name = document.createElement("span");
-      name.textContent = titleOf(id);
+      const state = unavailable.get(id);
+      name.textContent = titleOf(id) + (state === "trash" ? "（在垃圾箱里，恢复后才能整理）" : state ? "（已永久删除）" : "");
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "quiet-link";
@@ -124,7 +129,19 @@ function syncHiddenSelection(unavailable: boolean) {
   all.classList.toggle("button-primary", !hidden.length);
   only.hidden = !hidden.length || !visible;
   only.textContent = `只更新列表里的 ${visible} 篇`;
-  only.disabled = unavailable || conflicted;
+  only.disabled = locked || conflicted;
+  if (unavailableSelection().length) all.disabled = true;
+}
+/** Say next to the buttons which items block the batch, and offer the way out. */
+function syncUnavailable() {
+  const blocked = unavailableSelection();
+  get("inbox-unavailable").hidden = !blocked.length;
+  if (!blocked.length) return;
+  const trashed = blocked.filter((id) => unavailable.get(id) === "trash").length;
+  const names = blocked.slice(0, 5).map((id) => `《${titleOf(id)}》`).join("、") + (blocked.length > 5 ? ` 等 ${blocked.length} 篇` : "");
+  get("inbox-unavailable-text").textContent =
+    `没有更新任何一篇：${names}${trashed === blocked.length ? "在垃圾箱里，要整理请先恢复" : trashed ? "已在垃圾箱里或永久删除" : "已永久删除"}。`;
+  get("inbox-drop-unavailable").textContent = `取消选择这 ${blocked.length} 篇，保留其余`;
 }
 
 function updateURL() {
@@ -137,7 +154,10 @@ function updateURL() {
 
 function render() {
   if (!data) return;
-  for (const doc of data.documents) titles.set(doc.id, doc.title);
+  for (const doc of data.documents) {
+    titles.set(doc.id, doc.title);
+    unavailable.delete(doc.id); // Listed again, so it has been restored.
+  }
   renderInboxFilters(data, filter);
   renderInboxViews(
     data.views,
@@ -197,6 +217,17 @@ async function refresh(message = "") {
 }
 
 function writeFailure(error: unknown) {
+  const refused = error instanceof ApiError && error.code === "DOCUMENTS_UNAVAILABLE"
+    ? (error.data as { unavailable?: { id: string; state: string }[] } | undefined)?.unavailable
+    : undefined;
+  if (refused?.length) {
+    for (const { id, state } of refused) unavailable.set(id, state === "trash" ? "trash" : "deleted");
+    syncControls();
+    status("整理进度没有保存，原因写在上方的批量整理里。");
+    get("inbox-drop-unavailable").focus();
+    get("inbox-batch").scrollIntoView({ block: "nearest", behavior: "instant" });
+    return;
+  }
   conflicted = error instanceof ApiError && error.status === 409;
   get("inbox-conflict-reload").hidden = !conflicted;
   status(
@@ -320,6 +351,12 @@ get("inbox-view-form").addEventListener("submit", (event) => {
 });
 get("inbox-apply").addEventListener("click", () => {
   void saveStage();
+});
+get("inbox-drop-unavailable").addEventListener("click", () => {
+  selected = selected.filter((id) => !unavailable.has(id));
+  render();
+  status(selected.length ? `已取消失效的资料，还选着 ${selected.length} 篇。` : "已取消失效的资料。");
+  get(selected.length ? "inbox-apply" : "inbox-search").focus();
 });
 get("inbox-apply-visible").addEventListener("click", () => {
   void saveStage(true);

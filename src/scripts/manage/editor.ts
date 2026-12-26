@@ -29,6 +29,8 @@ const input = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 type Callbacks = {
   saved: (doc: DocumentDetail) => void;
+  /** The document no longer exists on the server. */
+  gone: (id: string) => void;
   quota: (quota: Quota) => void;
   notice: (message: string, error?: boolean) => void;
 };
@@ -56,6 +58,7 @@ export class DocumentEditor {
   private saving: Promise<boolean> | undefined;
   private uploading: Promise<boolean> | undefined;
   private conflict = false;
+  private gone = false;
   private locked = false;
   private previewVersion = 0;
   private mode = "write";
@@ -139,6 +142,8 @@ export class DocumentEditor {
     input<HTMLButtonElement>("download-local").addEventListener("click", () =>
       this.downloadLocal(),
     );
+    input("save-copy").addEventListener("click", () => void this.saveCopy());
+    input("close-copy").addEventListener("click", () => this.closeCopy());
     document
       .querySelectorAll<HTMLButtonElement>("button[data-mode]")
       .forEach((button) =>
@@ -263,7 +268,8 @@ export class DocumentEditor {
     ++this.previewVersion;
     this.current = doc;
     this.sequence = this.savedSequence = 0;
-    this.conflict = false;
+    this.conflict = this.gone = false;
+    this.syncGone();
     fields.title.value = doc.title;
     fields.description.value = doc.description || "";
     fields.source.value = doc.source || "";
@@ -298,7 +304,8 @@ export class DocumentEditor {
     this.current = null;
     void this.relatedSelector.setValues([]);
     this.sequence = this.savedSequence = 0;
-    this.conflict = false;
+    this.conflict = this.gone = false;
+    this.syncGone();
     input("editor-panel").hidden = true;
     input("editor-empty").hidden = false;
     this.closeInsertionMenu();
@@ -438,6 +445,10 @@ export class DocumentEditor {
           input("editor-problem").hidden = true;
         } else this.backup();
       } catch (error) {
+        if (error instanceof ApiError && error.status === 404) {
+          this.markGone();
+          return false;
+        }
         if (error instanceof ApiError && error.status === 409)
           this.conflict = true;
         this.problem(
@@ -463,8 +474,50 @@ export class DocumentEditor {
     this.outline.sync();
     input("editor-problem").hidden = false;
     input("editor-problem-text").textContent = message;
-    input("reload-document").hidden = !this.conflict;
+    input("reload-document").hidden = !this.conflict || this.gone;
     input("retry-save").hidden = this.conflict;
+    this.syncGone();
+  }
+  private syncGone() {
+    input("save-copy").hidden = input("close-copy").hidden = !this.gone;
+    input("editor-panel").classList.toggle("is-gone", this.gone);
+    if (!this.gone) return;
+    input("document-status").textContent = "本页副本";
+    this.wordCount();
+  }
+  /** Deleted for good elsewhere: what is on this page is the only copy left. */
+  private markGone() {
+    if (!this.current) return;
+    this.gone = this.conflict = true;
+    clearTimeout(this.saveTimer);
+    this.callbacks.notice("");
+    this.problem("这篇文档已在其他窗口永久删除，下面只是本页留下的副本。可以另存为新草稿，或下载原文。");
+    this.saveStatus("服务器上已没有这篇文档", true);
+    this.callbacks.gone(this.current.id);
+  }
+  private async saveCopy() {
+    if (!this.current || !this.gone || this.saving) return;
+    const button = input<HTMLButtonElement>("save-copy"), old = this.current.id;
+    button.disabled = true;
+    try {
+      const doc = await requestJSON<DocumentDetail>("/api/documents", jsonRequest("POST", this.content));
+      this.removeBackup(old);
+      this.open(doc);
+      this.callbacks.saved(doc);
+      this.callbacks.notice(`《${doc.title}》已另存为新草稿。`);
+      history.replaceState(null, "", `/manage/?id=${encodeURIComponent(doc.id)}`);
+    } catch (error) {
+      this.problem(errorMessage(error));
+    } finally {
+      button.disabled = false;
+    }
+  }
+  private closeCopy() {
+    if (!this.current || !this.gone) return;
+    if (!confirm("这是最后一份副本，关闭后无法找回。确定关闭吗？")) return;
+    this.removeBackup(this.current.id);
+    this.clear();
+    history.replaceState(null, "", "/manage/");
   }
   private backup() {
     if (!this.current) return;
@@ -586,12 +639,7 @@ export class DocumentEditor {
       this.callbacks.saved(latest);
       this.callbacks.notice(`《${latest.title}》在其他窗口有更新，已换成最新版本。`);
     } catch (error) {
-      if (error instanceof ApiError && error.status === 404 && this.current === doc) {
-        this.conflict = true;
-        clearTimeout(this.saveTimer);
-        this.problem("这篇文档已在其他窗口永久删除。需要保留的话，请先下载当前原文。");
-        this.saveStatus("服务器上已没有这篇文档", true);
-      }
+      if (error instanceof ApiError && error.status === 404 && this.current === doc) this.markGone();
       /* Offline or busy: the next save still detects a conflict. */
     } finally {
       this.checking = false;
@@ -610,7 +658,8 @@ export class DocumentEditor {
       this.open(doc);
       this.callbacks.saved(doc);
     } catch (error) {
-      this.problem(errorMessage(error));
+      if (error instanceof ApiError && error.status === 404) this.markGone();
+      else this.problem(errorMessage(error));
     }
   }
   private wordCount() {
@@ -625,8 +674,12 @@ export class DocumentEditor {
         : content.maturity === "evergreen"
           ? "常青"
           : "",
-      (this.current?.status === "draft" ? "草稿仅编辑和管理员可见，发布后" : "") +
-        (content.visibility === "public" ? "所有人可见" : "空间成员可见"),
+      this.gone
+        ? "只保存在本页，还没有另存"
+        : this.current?.status === "trash"
+        ? "在垃圾箱里，仅编辑和管理员可见"
+        : (this.current?.status === "draft" ? "草稿仅编辑和管理员可见，发布后" : "") +
+          (content.visibility === "public" ? "所有人可见" : "空间成员可见"),
       content.series,
       ...content.tags.slice(0, 2).map((tag) => `#${tag}`),
     ].filter(Boolean);

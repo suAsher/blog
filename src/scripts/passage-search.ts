@@ -26,6 +26,16 @@ let generation = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let composing = false;
 let facetsPending = false;
+/** The result that was opened, when the reader comes back from it. */
+const OPENED = "asher-passage-opened-v1";
+let returnTo = -1;
+try {
+  const type = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type;
+  const opened = JSON.parse(sessionStorage.getItem(OPENED) || "null") as { search: string; index: number } | null;
+  if (type === "back_forward" && opened?.search === location.search && Number.isInteger(opened.index)) returnTo = opened.index;
+} catch {
+  /* The first result is a fine place to start. */
+}
 
 function node<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -258,8 +268,14 @@ async function search(focusResults = false, invalid?: string) {
       !data.hasMore || data.offset + data.limit > 2000;
     get("passage-page-label").textContent =
       `第 ${Math.floor(data.offset / data.limit) + 1} 页`;
-    if (focusResults)
-      get("passage-results-heading").focus({ preventScroll: true });
+    if (focusResults) {
+      const heading = get("passage-results-heading");
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: "start", behavior: "instant" });
+    } else if (returnTo >= 0) {
+      results.children[returnTo]?.scrollIntoView({ block: "center", behavior: "instant" });
+    }
+    returnTo = -1;
   } catch (error) {
     if (
       token !== generation ||
@@ -396,6 +412,15 @@ window.addEventListener("popstate", () => {
   state = restored.state;
   restoreInputs();
   void search(false, restored.error);
+});
+results.addEventListener("click", (event) => {
+  const row = event.target instanceof Element && event.target.closest("a") ? event.target.closest(".passage-result") : null;
+  if (!row) return;
+  try {
+    sessionStorage.setItem(OPENED, JSON.stringify({ search: location.search, index: [...results.children].indexOf(row) }));
+  } catch {
+    /* Opening the article matters more. */
+  }
 });
 window.addEventListener("pagehide", cancel);
 restoreInputs();

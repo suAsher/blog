@@ -9,7 +9,7 @@ import {
   emptyWorkspace,
   workspaceDocumentChoices,
   moveDocument,
-  reapplyWorkspace,
+  mergeWorkspace,
   removeDocument,
   resolveWorkspaceDocuments,
   validateWorkspace,
@@ -48,6 +48,23 @@ const notice = (message: string, error = false) => {
   get("ws-status").textContent = message;
   get("ws-status").classList.toggle("is-error", error);
 };
+/** The topic was deleted elsewhere; the page only holds a copy of it. */
+let gone = false;
+function syncGone() {
+  get("ws-gone").hidden = !gone;
+  for (const id of ["ws-save", "ws-delete", "ws-discard"]) get(id).classList.toggle("is-gone", gone);
+}
+function markGone() {
+  if (!current) return;
+  gone = true;
+  get("ws-conflict").hidden = true;
+  get("ws-delete-confirm").hidden = true;
+  workspaces = workspaces.filter((workspace) => workspace.id !== current!.id);
+  syncGone();
+  renderList();
+  notice("这个主题已在另一处删除，下面是本页留下的副本。", true);
+}
+const missing = (error: unknown) => error instanceof ApiError && error.status === 404;
 function changed() {
   dirty = true;
   get("ws-discard").hidden = false;
@@ -107,6 +124,8 @@ function open(workspace?: Workspace) {
   questionInput().value = typed.get(current?.id ?? "") ?? "";
   draft = current ? copy(current) : emptyWorkspace();
   dirty = false;
+  gone = false;
+  syncGone();
   get("ws-editor").hidden = false;
   get("ws-welcome").hidden = true;
   get<HTMLInputElement>("ws-title").value = draft.title;
@@ -452,8 +471,9 @@ async function save() {
   }
   setBusy(true);
   notice("正在保存主题…");
+  const incoming: string[] = [];
   try {
-    const saved = normal(
+    const send = async () => normal(
       await requestJSON<Workspace>(
         current ? `/api/workspaces/${current.id}` : "/api/workspaces",
         jsonRequest(current ? "PUT" : "POST", {
@@ -462,17 +482,34 @@ async function save() {
         }),
       ),
     );
+    let saved: Workspace | undefined;
+    // Changes that do not touch each other are combined; the rest is asked about.
+    for (let attempt = 0; !saved; attempt++) {
+      try {
+        saved = await send();
+      } catch (error) {
+        if (!current || attempt >= 3 || !(error instanceof ApiError) || error.status !== 409) throw error;
+        const latest = normal(await requestJSON<Workspace>(`/api/workspaces/${current.id}`));
+        const result = mergeWorkspace(current, draft, latest, titleOf);
+        const limit = validateWorkspace(result.merged);
+        if (result.overlaps.length || limit) {
+          showConflict(limit ? [...result.overlaps, `两边合在一起后：${limit}`] : result.overlaps, Boolean(limit));
+          return;
+        }
+        incoming.push(...result.incoming);
+        useMerged(result.merged, latest);
+      }
+    }
     workspaces = [saved, ...workspaces.filter((w) => w.id !== saved.id)];
     typed.delete("");
     open(saved);
-    notice(included
+    const merged = incoming.length ? `同时保留了另一处的修改：${incoming.join("；")}。` : "";
+    notice((included
       ? "主题已保存，输入框里的问题也加进了清单。"
-      : "主题已保存，阅读路径与问题已同步。");
+      : "主题已保存，阅读路径与问题已同步。") + merged);
   } catch (error) {
-    if (error instanceof ApiError && error.status === 409) {
-      get("ws-conflict").hidden = false;
-      notice("保存遇到版本冲突。你的本地修改已保留，请选择如何处理。", true);
-    } else
+    if (current && missing(error)) markGone();
+    else
       notice(
         error instanceof Error
           ? error.message
@@ -483,6 +520,21 @@ async function save() {
     setBusy(false);
   }
 }
+const titleOf = (id: string) => documents.find((doc) => doc.id === id)?.title || "一篇文档";
+/** Show the combined version at once: if the save after it fails, the page must not lag behind. */
+function useMerged(merged: WorkspaceInput, latest: Workspace) {
+  draft = merged;
+  current = latest;
+  get<HTMLInputElement>("ws-title").value = draft.title;
+  get<HTMLTextAreaElement>("ws-description").value = draft.description;
+  renderContent();
+}
+function showConflict(lines: string[], blocked = false) {
+  get("ws-conflict-list").replaceChildren(...lines.map((line) => element("li", "", line)));
+  get("ws-conflict").hidden = false;
+  get<HTMLButtonElement>("ws-reapply").disabled = blocked;
+  notice("另一处改过同样的内容，还没有保存。请看下面列出的几处。", true);
+}
 async function recover(reapply: boolean) {
   if (!current || busy) return;
   setBusy(true);
@@ -491,8 +543,7 @@ async function recover(reapply: boolean) {
       await requestJSON<Workspace>(`/api/workspaces/${current.id}`),
     );
     if (reapply) {
-      draft = copy(reapplyWorkspace(draft, latest));
-      current = latest;
+      useMerged(mergeWorkspace(current, draft, latest, titleOf).merged, latest);
       get("ws-conflict").hidden = true;
       setBusy(false);
       await save();
@@ -502,7 +553,8 @@ async function recover(reapply: boolean) {
       notice("已放弃本地编辑，并读取最新版本。");
     }
   } catch (error) {
-    notice(
+    if (missing(error)) markGone();
+    else notice(
       error instanceof Error
         ? error.message
         : "无法读取最新主题，本地编辑仍保留。",
@@ -532,8 +584,9 @@ async function deleteCurrent() {
     notice("主题已删除。文档仍保留在知识空间。");
   } catch (error) {
     get("ws-delete-confirm").hidden = true;
-    if (error instanceof ApiError && error.status === 409) {
-      get("ws-conflict").hidden = false;
+    if (missing(error)) markGone();
+    else if (error instanceof ApiError && error.status === 409) {
+      showConflict(["删除没有执行：另一处在这之后有新的修改，请先读取最新版本再决定。"], true);
       notice("主题已在另一处更新。删除未执行，请先读取最新版本。", true);
     } else
       notice(
@@ -639,6 +692,58 @@ get("ws-canvas-tidy").addEventListener("click", () => {
   renderContent();
   notice("已按阅读顺序排好，点击「保存主题」保留。");
 });
+get("ws-gone-save").addEventListener("click", () => {
+  if (busy) return;
+  current = undefined;
+  gone = false;
+  syncGone();
+  dirty = true;
+  void save();
+});
+get("ws-gone-copy").addEventListener("click", async () => {
+  const text = [draft.title, draft.description, ...draft.questions.map((q) => `- [${q.done ? "x" : " "}] ${q.text}`)]
+    .filter((line) => line.trim()).join("\n");
+  try {
+    await navigator.clipboard.writeText(text);
+    notice("已复制标题、说明和问题。");
+  } catch {
+    notice("浏览器没有允许复制，请直接选中文字。", true);
+  }
+});
+get("ws-gone-close").addEventListener("click", () => {
+  if (dirty && !confirm("副本里还有没保存过的修改，关闭后无法找回。确定关闭吗？")) return;
+  dirty = false;
+  questionInput().value = "";
+  typed.delete(current?.id ?? "");
+  current = undefined;
+  gone = false;
+  syncGone();
+  get("ws-editor").hidden = true;
+  get("ws-welcome").hidden = false;
+  history.replaceState(null, "", "/workspaces/");
+  renderList();
+  notice("副本已关闭。可以从左侧选择其他主题。");
+});
+let checkedAt = 0;
+/** Coming back to an idle tab: follow what happened to this topic meanwhile. */
+async function checkCurrent() {
+  const shown = current;
+  if (!shown || busy || gone || document.hidden || Date.now() - checkedAt < 2000) return;
+  checkedAt = Date.now();
+  try {
+    const latest = normal(await requestJSON<Workspace>(`/api/workspaces/${shown.id}`));
+    if (current !== shown || busy || latest.version === shown.version) return;
+    workspaces = workspaces.map((workspace) => (workspace.id === latest.id ? latest : workspace));
+    // Unsaved edits stay; saving combines them with the newer version.
+    if (dirty) return renderList();
+    open(latest);
+    notice("这个主题在另一处有更新，已换成最新版本。");
+  } catch (error) {
+    if (current === shown && missing(error)) markGone();
+  }
+}
+window.addEventListener("focus", () => void checkCurrent());
+document.addEventListener("visibilitychange", () => void checkCurrent());
 get("ws-reload").addEventListener("click", () => void recover(false));
 get("ws-reapply").addEventListener("click", () => void recover(true));
 get("ws-delete").addEventListener("click", () => {

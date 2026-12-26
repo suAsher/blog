@@ -545,3 +545,24 @@
     order: 1;
   }
 }
+
+.inbox-unavailable {
+  flex: 1 0 100%;
+  grid-column: 1 / -1;
+  order: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--warm-bg);
+  color: var(--warm);
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.inbox-unavailable[hidden] {
+  display: none;
+}

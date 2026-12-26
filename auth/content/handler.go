@@ -22,15 +22,21 @@ func respondError(w http.ResponseWriter, err error) {
 	status := 500
 	message := "操作未完成，请稍后重试。"
 	code := ""
+	var data any
 	var known *apiError
 	if errors.As(err, &known) {
 		status = known.Status
 		message = known.Message
 		code = known.Code
+		data = known.Data
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(map[string]any{"ok": false, "message": message, "code": code})
+	body := map[string]any{"ok": false, "message": message, "code": code}
+	if data != nil {
+		body["data"] = data
+	}
+	_ = json.NewEncoder(w).Encode(body)
 }
 func method(w http.ResponseWriter, allowed string) {
 	w.Header().Set("Allow", allowed)

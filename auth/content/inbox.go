@@ -1,6 +1,8 @@
 package content
 
 import (
+	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -98,6 +100,35 @@ func parseInboxQuery(r *http.Request) (map[string]string, error) {
 	return values, nil
 }
 
+type unavailableDocument struct {
+	ID    string `json:"id"`
+	State string `json:"state"`
+}
+
+// inboxDocumentsLocked names every document that is gone, so the page can point
+// at them instead of asking to send the same batch again.
+func (s *Store) inboxDocumentsLocked(ids []string) error {
+	gone := []unavailableDocument{}
+	for _, id := range ids {
+		err := s.researchDocumentLocked(id, false)
+		var known *apiError
+		if err == nil {
+			continue
+		} else if !errors.As(err, &known) || known.Status != 404 {
+			return err
+		}
+		state := "deleted"
+		if record, err := s.searchRecordLocked(id, false, false); err == nil && record.status == "trash" {
+			state = "trash"
+		}
+		gone = append(gone, unavailableDocument{id, state})
+	}
+	if len(gone) == 0 {
+		return nil
+	}
+	return &apiError{Status: 404, Code: "DOCUMENTS_UNAVAILABLE", Message: fmt.Sprintf("所选资料中有 %d 篇已移入垃圾箱或被删除，没有更新任何一篇。", len(gone)), Data: map[string]any{"unavailable": gone}}
+}
+
 func (s *Store) writeInboxBatch(input inboxBatchRequest) (int64, error) {
 	if !validInboxVersion(input.Version) || !validInboxStage(input.Stage) || len(input.DocumentIDs) < 1 || len(input.DocumentIDs) > 100 {
 		return 0, bad(400, "请选择 1 至 100 篇文档及有效整理状态。")
@@ -118,10 +149,8 @@ func (s *Store) writeInboxBatch(input inboxBatchRequest) (int64, error) {
 	if state.Version != input.Version || state.Version == maxSafeRevision {
 		return 0, inboxConflict()
 	}
-	for _, id := range input.DocumentIDs {
-		if err := s.researchDocumentLocked(id, false); err != nil {
-			return 0, err
-		}
+	if err := s.inboxDocumentsLocked(input.DocumentIDs); err != nil {
+		return 0, err
 	}
 	published, err := s.publishedInboxLocked(input.DocumentIDs)
 	if err != nil {

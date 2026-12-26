@@ -67,13 +67,21 @@ import '../styles/workspaces.css';
             placeholder="你想理解什么？写下一点背景，给未来的自己。"
           ></textarea>
           <div id="ws-conflict" class="ws-alert" hidden role="alert">
-            <strong>这个主题已在另一处更新。</strong>
-            <p>
-              你的本地编辑仍在页面中。重新读取会放弃本地编辑；重新应用会用本地内容替换最新版本。
-            </p>
+            <strong>同一处内容在两边都改过。</strong>
+            <p>其他修改可以自动合并，只有下面这些需要你决定。你的本地编辑仍在页面中。</p>
+            <ul id="ws-conflict-list"></ul>
             <div>
-              <button id="ws-reload" type="button" class="button">放弃本地编辑并读取最新版本</button
-              ><button id="ws-reapply" type="button" class="button">将本地编辑应用到新版本</button>
+              <button id="ws-reapply" type="button" class="button button-primary">合并，这几处用我的</button
+              ><button id="ws-reload" type="button" class="button">放弃本地编辑并读取最新版本</button>
+            </div>
+          </div>
+          <div id="ws-gone" class="ws-alert" hidden role="alert">
+            <strong>这个主题已在另一处删除。</strong>
+            <p>下面只是本页留下的副本，还没有保存在任何地方。需要的话可以另存，或复制问题带走。</p>
+            <div>
+              <button id="ws-gone-save" type="button" class="button button-primary">另存为新主题</button
+              ><button id="ws-gone-copy" type="button" class="button">复制说明和问题</button
+              ><button id="ws-gone-close" type="button" class="button">关闭副本</button>
             </div>
           </div>
           <div id="ws-delete-confirm" class="ws-alert" hidden>

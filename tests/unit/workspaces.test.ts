@@ -7,7 +7,7 @@ import {
   removeDocument,
   validateWorkspace,
   boundedPosition,
-  reapplyWorkspace,
+  mergeWorkspace,
   resolveWorkspaceDocuments,
 } from "../../src/lib/workspaces";
 import type { DocumentSummary } from "../../src/lib/documents";
@@ -125,31 +125,42 @@ describe("topic workspace state", () => {
     });
     expect(boundedPosition(a, NaN, Infinity)).toEqual({ id: a, x: 0, y: 0 });
   });
-  it("reapplies local edits using the fresh remote version only after explicit choice", () => {
-    const local = {
-      ...emptyWorkspace(),
-      title: "My edits",
-      documentIds: [b],
-      questions: [{ id: "q", text: "Keep this", done: true }],
-    };
-    const latest = {
-      ...emptyWorkspace(),
-      id: a,
-      version: 8,
-      title: "Remote",
-      createdAt: "now",
-      updatedAt: "later",
-    };
-    const merged = reapplyWorkspace(local, latest);
-    expect(merged).toMatchObject({
-      id: a,
-      version: 8,
-      title: "My edits",
-      documentIds: [b],
-      questions: local.questions,
+  describe("combining edits made in two places", () => {
+    const q = (id: string, text = id, done = false) => ({ id, text, done });
+    const base = { ...emptyWorkspace(), title: "周会日志", documentIds: [a, b], questions: [q("one"), q("two")], positions: [{ id: a, x: 1, y: 1 }] };
+    it("keeps a question added elsewhere when only the description changed here", () => {
+      const result = mergeWorkspace(base, { ...base, description: "补一句" }, { ...base, questions: [...base.questions, q("three", "如何定位首次请求")] });
+      expect(result.overlaps).toEqual([]);
+      expect(result.merged.description).toBe("补一句");
+      expect(result.merged.questions.map((item) => item.id)).toEqual(["one", "two", "three"]);
+      expect(result.incoming).toEqual(["新增了问题「如何定位首次请求」"]);
     });
-    expect(local).not.toHaveProperty("version");
-    expect(merged.questions).not.toBe(local.questions);
+    it("combines additions, removals, ticks and order from both sides", () => {
+      const local = { ...base, documentIds: [b, a, c], questions: [q("one", "one", true), q("two"), q("mine")] };
+      const latest = { ...base, title: "新标题", documentIds: [a], questions: [q("one", "改写"), q("theirs")], positions: [{ id: a, x: 9, y: 9 }] };
+      const { merged, overlaps, incoming } = mergeWorkspace(base, local, latest, (id) => id.slice(0, 1));
+      expect(overlaps).toEqual([]);
+      expect(merged.title).toBe("新标题");
+      expect(merged.documentIds.sort()).toEqual([a, c].sort());
+      expect(merged.questions.find((item) => item.id === "one")).toEqual(q("one", "改写", true));
+      expect(merged.questions.map((item) => item.id).sort()).toEqual(["mine", "one", "theirs"]);
+      expect(merged.positions).toEqual([{ id: a, x: 9, y: 9 }]);
+      expect(incoming.join()).toContain("移除了");
+      expect(incoming.join()).toContain("删除了问题「two」");
+    });
+    it("lists what would be lost when both sides rewrote the same thing", () => {
+      const result = mergeWorkspace(base, { ...base, title: "甲", questions: [q("one", "我的写法"), q("two")] }, { ...base, title: "乙", questions: [q("two")] });
+      expect(result.overlaps).toEqual(["标题：这里写的是「甲」，另一处写的是「乙」", "问题「我的写法」：这里有修改，另一处已删除"]);
+      expect(result.merged.title).toBe("甲");
+      expect(result.merged.questions.map((item) => item.text)).toEqual(["我的写法", "two"]);
+    });
+    it("never drops a question rewritten elsewhere after it was deleted here, and follows the new order", () => {
+      const result = mergeWorkspace(base, { ...base, questions: [q("two")] }, { ...base, questions: [q("two"), q("one", "补充后的问题")] });
+      expect(result.merged.questions.map((item) => item.text)).toEqual(["two", "补充后的问题"]);
+      expect(result.incoming.join()).toContain("修改了你删除的问题");
+      expect(mergeWorkspace(base, base, base)).toEqual({ merged: base, incoming: [], overlaps: [] });
+      expect(mergeWorkspace(base, base, { ...base, documentIds: [b, a] }).merged.documentIds).toEqual([b, a]);
+    });
   });
   it("keeps missing references visible and differentiates drafts from published content", () => {
     const docs = [

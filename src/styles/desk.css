@@ -163,3 +163,17 @@
     margin: 0;
   }
 }
+
+.desk-track small:has(.desk-count) {
+  display: flex;
+}
+.desk-hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+.desk-count {
+  flex: none;
+  color: var(--text);
+}

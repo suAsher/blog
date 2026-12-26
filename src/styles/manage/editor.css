@@ -492,3 +492,8 @@
 .ai-related-add small {
   color: var(--faint);
 }
+
+/* Only a copy is left: publishing, history and the trash have nothing to act on. */
+.is-gone .editor-actions {
+  visibility: hidden;
+}

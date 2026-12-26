@@ -58,6 +58,7 @@ export class ApiError extends Error {
     message: string,
     public status: number,
     public code?: string,
+    public data?: unknown,
   ) {
     super(message);
     this.name = "ApiError";
@@ -97,6 +98,7 @@ export async function requestJSON<T>(
       payload.message || "操作没有完成，请稍后重试。",
       response.status,
       payload.code,
+      payload.data,
     );
   return payload.data as T;
 }

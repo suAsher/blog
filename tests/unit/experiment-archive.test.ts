@@ -4,6 +4,7 @@ import {
   checkExperiment,
   readRecord,
   recordName,
+  recordSummary,
   compareRecords,
   analysisCSV,
   analysisDraft,
@@ -22,6 +23,12 @@ const b = readRecord(
   documentOf("吞吐量,GB/s,0,60,40\n延迟,ms,0,3,5\n吞吐量,Gb/s,0,20,22", "B"),
 );
 describe("records of the same name", () => {
+  it("are summed up from the table, so a correction shows at once", () => {
+    const original = experimentDraft("首字延迟复盘", "P95,ms,145,115", date, "");
+    expect(original.description).toBe("1 项指标 · 1 轮复测");
+    const corrected = { ...doc, ...original, source: original.source.replace("| 145 | 115 | −20.69% |", "| 145 | 174 | +20.00% |").replace("[145,115]", "[145,174]") };
+    expect(recordSummary(readRecord(corrected))).toBe("P95 145 → 174 ms · 1 项指标 · 1 轮复测");
+  });
   const at = (id: string, value: number, updatedAt: string) => ({ ...readRecord({ ...doc, ...experimentDraft("重试前后延迟", `延迟,ms,200,${value}`, date, ""), updatedAt }), id });
   const first = at("a".repeat(32), 380, "2026-12-25T16:41:07Z"), second = at("b".repeat(32), 308, "2026-12-25T16:43:20Z");
   it("are told apart by value and time in lists and in the analysis", () => {

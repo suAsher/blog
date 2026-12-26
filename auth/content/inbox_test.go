@@ -274,3 +274,32 @@ func TestInboxCountsPublishedDocumentsOnlyWhenChosen(t *testing.T) {
 		t.Fatal("publishing must clear an unsorted draft", got.Counts)
 	}
 }
+
+func TestInboxBatchNamesEveryDocumentThatIsGone(t *testing.T) {
+	s := testStore(t)
+	h := NewHandler(s)
+	create := func(title string) map[string]any {
+		return metadataResult(t, apiCall(h, "POST", "/api/documents", map[string]any{"title": title, "source": "x", "date": "2026-12-26"}))
+	}
+	kept, trashed, deleted := create("保留"), create("垃圾箱"), create("删除")
+	apiCall(h, "POST", "/api/documents/"+trashed["id"].(string)+"/trash", map[string]any{"version": trashed["version"]})
+	gone := metadataResult(t, apiCall(h, "POST", "/api/documents/"+deleted["id"].(string)+"/trash", map[string]any{"version": deleted["version"]}))
+	apiCall(h, "DELETE", "/api/documents/"+deleted["id"].(string), map[string]any{"version": gone["version"]})
+	version := metadataResult(t, apiCall(h, "GET", "/api/inbox?view=all", nil))["version"]
+	w := apiCall(h, "PUT", "/api/inbox/batch", map[string]any{"version": version, "stage": "organized", "documentIds": []any{kept["id"], trashed["id"], deleted["id"]}})
+	var body struct {
+		Code string
+		Data struct{ Unavailable []unavailableDocument }
+	}
+	if json.Unmarshal(w.Body.Bytes(), &body) != nil || w.Code != 404 || body.Code != "DOCUMENTS_UNAVAILABLE" || len(body.Data.Unavailable) != 2 {
+		t.Fatal("missing documents not named", w.Code, w.Body.String())
+	}
+	for _, item := range body.Data.Unavailable {
+		if item.ID == trashed["id"] && item.State != "trash" || item.ID == deleted["id"] && item.State != "deleted" || item.ID == kept["id"] {
+			t.Fatal("wrong state", item)
+		}
+	}
+	if stage := metadataResult(t, apiCall(h, "GET", "/api/inbox?view=unverified", nil))["total"]; stage != float64(0) {
+		t.Fatal("a refused batch changed something", stage)
+	}
+}

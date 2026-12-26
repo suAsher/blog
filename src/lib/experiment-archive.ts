@@ -27,6 +27,12 @@ export const savedTime = (value?: string) =>
         hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
       }).format(new Date(value))
     : "";
+/** One line about a record, read from its table so that it can never lag behind it. */
+export function recordSummary({ metrics }: Pick<ExperimentRecord, "metrics">) {
+  const [first] = metrics;
+  return `${first.name} ${displayValue(first.values[0])} → ${displayValue(first.values.at(-1)!)} ${first.unit} · ` +
+    `${metrics.length} 项指标 · ${first.values.length - 1} 轮复测`;
+}
 /** Name a record by its title, adding the value and time when another one shares it. */
 export function recordName(record: ExperimentRecord, records: ExperimentRecord[]) {
   if (!records.some((other) => other.id !== record.id && other.title === record.title)) return record.title;

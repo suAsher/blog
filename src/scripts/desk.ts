@@ -9,6 +9,13 @@ let paths: LearningPath[] = [];
 let revision = 0;
 
 // Keep titles and progress together, including on the first sync after login.
+/** The count is what people look for, so a long name gives way to it. */
+function detail(hint: string, count: string) {
+  const line = element("small");
+  if (!count) line.textContent = hint;
+  else line.append(element("span", "desk-hint", hint + " · "), element("span", "desk-count", count));
+  return line;
+}
 function track(
   id: string,
   label: string,
@@ -16,6 +23,7 @@ function track(
   hint: string,
   href: string,
   percent?: number,
+  count = "",
 ) {
   const target = document.getElementById(id);
   if (!target) return;
@@ -24,7 +32,7 @@ function track(
   link.append(
     element("span", "desk-label", label),
     element("strong", "", title),
-    element("small", "", hint),
+    detail(hint, count),
   );
   if (percent !== undefined) {
     const progress = element("progress");
@@ -113,16 +121,13 @@ async function renderProgress() {
         "continue-practice",
         "待做练习",
         chapter.title,
-        next.path.title +
-          " · 已完成 " +
-          next.practice.completed +
-          "/" +
-          next.practice.total,
+        next.path.title,
         "/learn/?id=" +
           encodeURIComponent(next.path.id) +
           "#practice-" +
           encodeURIComponent(chapter.id),
         next.practice.percent,
+        "已完成 " + next.practice.completed + "/" + next.practice.total,
       );
     } else {
       track(
@@ -209,6 +214,7 @@ function loadCounts() {
 
 document.addEventListener("reading:change", () => void renderProgress());
 document.addEventListener("daily:changed", loadCounts);
+document.addEventListener("daily:returned", loadCounts);
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) void loadDesk();
 });

@@ -11,6 +11,7 @@ import {
   displayValue,
   readRecord,
   recordName,
+  recordSummary,
   savedTime,
   maximumRecords,
   type Method,
@@ -55,6 +56,10 @@ const key = () =>
     method.value,
   ]);
 
+// A record corrected in another tab must not keep its old line here.
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && !reading && !list.contains(document.activeElement)) void load(offset);
+});
 pick("new").addEventListener("click", () => measurements.dispatchEvent(new CustomEvent("experiment:new")));
 
 function syncBoxes() {
@@ -103,6 +108,15 @@ async function toggle(box: HTMLInputElement) {
     syncBoxes();
   }
 }
+/** The stored description is free text; only the table says what was measured. */
+async function summarize(id: string, target: HTMLElement) {
+  try {
+    const detail = await requestJSON<DocumentDetail>("/api/documents/" + encodeURIComponent(id), { signal });
+    target.textContent = recordSummary(readRecord(detail));
+  } catch (e) {
+    if (!signal.aborted) target.textContent = "读不出测量值：" + (e as Error).message;
+  }
+}
 async function load(start: number) {
   const ticket = ++loaded;
   list.replaceChildren();
@@ -149,7 +163,9 @@ async function load(start: number) {
       description.append(
         element("small", "", [doc.date, state, "v" + doc.version, savedTime(doc.updatedAt) + " 保存"].join(" · ")),
       );
-      if (doc.description) description.append(element("small", "archive-summary", doc.description));
+      const summary = element("small", "archive-summary", "正在读取测量值…");
+      description.append(summary);
+      void summarize(doc.id, summary);
       description.append(element("small", "archive-version"));
       label.append(box, description);
       const edit = editLink(doc.id, "编辑 ↗");

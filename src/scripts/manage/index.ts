@@ -55,6 +55,10 @@ const editor = new DocumentEditor({
     clearTimeout(refreshTimer);
     refreshTimer = setTimeout(() => void loadList(), 700);
   },
+  gone: (id) => {
+    documents = documents.filter((item) => item.id !== id);
+    void loadList();
+  },
   quota,
   notice,
 });

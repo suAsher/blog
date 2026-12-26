@@ -24,6 +24,30 @@
   const withAnchor = url => anchor && url === next && !url.includes('#') ? url + anchor : url;
   // The mark reloads this page; keep where the reader was going.
   if (next !== '/') document.querySelector('.login-header .brand')?.setAttribute('href', '/login/?' + new URLSearchParams({ next }) + anchor);
+  // Several tabs can wait here at once: say what each of them leads back to.
+  // Only the kind of page is named, never a title the visitor may not see.
+  const path = next.split(/[?#]/)[0];
+  const purpose = [
+    [/^\/articles\/[^/]+\/?$/, '继续阅读文章'], [/^\/articles\/?$/, '返回文章列表'], [/^\/learn\//, '返回学习路线'],
+    [/^\/manage\//, '返回写作空间'], [/^\/inbox\//, '返回资料收件箱'], [/^\/workspaces\//, '返回专题'],
+    [/^\/lab\//, '返回实验室'], [/^\/library\//, '返回我的书架'], [/^\/search\//, '返回段落检索'], [/^\/graph\//, '返回知识星图'],
+  ].find(([pattern]) => pattern.test(path))?.[1];
+  if (purpose) {
+    document.getElementById('login-purpose').textContent = `登录后${purpose}。`;
+    document.title = `登录后${purpose} · asher`;
+  }
+  // The name above the cover can wrap when type is enlarged; the cover starts below it.
+  const header = document.querySelector('.login-header');
+  if (header && 'ResizeObserver' in window)
+    new ResizeObserver(() => document.documentElement.style.setProperty('--header', `${Math.ceil(header.getBoundingClientRect().height)}px`)).observe(header);
+  // A keyboard or a smaller window must not push the field being typed in out of sight.
+  const keepVisible = () => {
+    const field = document.activeElement;
+    if (!field?.matches('#login-form input')) return;
+    const { top, bottom } = field.getBoundingClientRect();
+    if (top < 8 || bottom > (window.visualViewport?.height ?? innerHeight) - 8) field.scrollIntoView({ block: 'center', behavior: 'instant' });
+  };
+  (window.visualViewport ?? window).addEventListener('resize', keepVisible);
   reveal?.addEventListener('click', () => {
     const visible = password.type === 'password';
     password.type = visible ? 'text' : 'password';

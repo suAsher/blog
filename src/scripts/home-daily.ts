@@ -106,6 +106,7 @@ async function renderDueReviews(container: HTMLElement) {
       loadLibraryIndex(),
     ]);
     if (version !== reviewVersion) return;
+    shownReviews = JSON.stringify(reviews);
     const byKey = new Map(index.map(document => [document.id, document]));
     const unreadable = reviews.due.map(due => due.key).filter(key => !byKey.has(key));
     // A plan stopped on this page may not have reached the server yet.
@@ -136,6 +137,7 @@ async function renderDueReviews(container: HTMLElement) {
 }
 function renderDashboard(data: Dashboard) {
   if (!panel || !below) return;
+  shownDashboard = dashboardKey(data);
   const head = element("div", "today-card-heading");
   head.append(element("h3", "", "今日概览"), element("span", "", data.today));
   const stats = element("div", "today-stat-grid");
@@ -227,6 +229,29 @@ function renderDashboard(data: Dashboard) {
   void renderDueReviews(dueReviews);
   below.hidden = false;
 }
+let shownDashboard = "";
+let shownReviews = "";
+/** What the panels show; the random pick changes with every request and does not count. */
+const dashboardKey = ({ review: _review, ...data }: Dashboard) => JSON.stringify(data);
+let refreshedAt = 0;
+/** Another tab may have saved something. Redraw only what differs, and never the note. */
+async function refreshWhenBack() {
+  if (document.hidden || !panel || !shownDashboard || Date.now() - refreshedAt < 2000) return;
+  refreshedAt = Date.now();
+  document.dispatchEvent(new CustomEvent("daily:returned"));
+  const version = dashboardVersion;
+  try {
+    const [dashboard, reviews] = await Promise.all([
+      requestJSON<Dashboard>("/api/dashboard"),
+      requestJSON<DueReviews>("/api/reviews?limit=20"),
+    ]);
+    if (version !== dashboardVersion) return;
+    if (dashboardKey(dashboard) !== shownDashboard || JSON.stringify(reviews) !== shownReviews)
+      renderDashboard(dashboard);
+  } catch {
+    /* The figures already shown stay until the connection is back. */
+  }
+}
 async function loadDashboard() {
   if (!panel) return;
   const version = ++dashboardVersion;
@@ -297,6 +322,8 @@ document.addEventListener("daily:changed", () => void loadDashboard());
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) void loadDashboard();
 });
+window.addEventListener("focus", () => void refreshWhenBack());
+document.addEventListener("visibilitychange", () => void refreshWhenBack());
 window.addEventListener("beforeunload", (event) => {
   if (note?.value) event.preventDefault();
 });

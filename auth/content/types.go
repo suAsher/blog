@@ -110,6 +110,7 @@ type record struct {
 type apiError struct {
 	Status        int
 	Code, Message string
+	Data          any
 }
 
 func (e *apiError) Error() string          { return e.Message }

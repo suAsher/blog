@@ -83,6 +83,10 @@ import '../styles/inbox.css';
         <button id="inbox-apply" class="button button-primary" type="button" disabled>更新所选进度</button>
         <button id="inbox-apply-visible" class="button button-primary" type="button" hidden></button>
         <button id="inbox-clear-selection" class="button" type="button" disabled>清除选择</button>
+        <div id="inbox-unavailable" class="inbox-unavailable" role="alert" hidden>
+          <p id="inbox-unavailable-text"></p>
+          <button id="inbox-drop-unavailable" class="button" type="button"></button>
+        </div>
       </section>
       <div class="inbox-list-heading">
         <label class="inbox-checkbox-label"><input id="inbox-select-page" type="checkbox" />选择本页</label>

@@ -120,7 +120,7 @@ test("topic workspace saves a reading path, compares published snapshots, and re
       `${title} local`,
     );
     await page
-      .getByRole("button", { name: "将本地编辑应用到新版本", exact: true })
+      .getByRole("button", { name: "合并，这几处用我的", exact: true })
       .click();
     await expect(page.locator("#ws-status")).toContainText("已保存");
     await page.reload();

@@ -27,6 +27,27 @@ unquote?.addEventListener('click', () => {
 const more = document.querySelector<HTMLButtonElement>('#article-load-more');
 const clearSeries = document.querySelector<HTMLButtonElement>('#clear-series');
 const VISIBLE_TAGS = 10;
+/** How much of this list was open, and which card was on screen, for coming back to it. */
+const PLACE = 'asher-list-place-v1';
+interface ListPlace { search: string; count: number; card: string; top: number }
+function readPlace(): ListPlace | undefined {
+  try {
+    const place = JSON.parse(sessionStorage.getItem(PLACE) || 'null') as ListPlace | null;
+    return place && place.search === location.search && Number.isInteger(place.count) && place.count > 0 && place.count <= 1000 ? place : undefined;
+  } catch { return undefined; }
+}
+function savePlace() {
+  const cards = [...(container?.querySelectorAll<HTMLElement>('[data-article-card]') ?? [])];
+  const card = cards.find(item => item.getBoundingClientRect().bottom > 100);
+  if (!card || window.scrollY < 200 && offset <= 24) { try { sessionStorage.removeItem(PLACE); } catch { /* Nothing kept. */ } return; }
+  const place: ListPlace = { search: location.search, count: offset, card: card.dataset.articleCard || '', top: Math.round(card.getBoundingClientRect().top) };
+  try { sessionStorage.setItem(PLACE, JSON.stringify(place)); } catch { /* The list still works from its start. */ }
+}
+/** Back, forward, reload and the "返回文章" link return to the list; other visits start it anew. */
+function returning() {
+  const type = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
+  return type === 'back_forward' || type === 'reload' || /^\/articles\/[^/]+\/$/.test(document.referrer.startsWith(location.origin) ? new URL(document.referrer).pathname : '');
+}
 let tag = ''; let selectedCategory = ''; let series = ''; let tagsExpanded = false; let version = 0; let offset = 0; let total = 0; let facetsReady = false;
 let failed = false;
 let request: AbortController | undefined; let searchTimer: ReturnType<typeof setTimeout>;
@@ -92,7 +113,7 @@ function setEmpty(visible: boolean, error = false) {
   if (unquote) { unquote.hidden = !bare; unquote.textContent = bare ? `去掉引号，搜 ${bare}` : ''; }
   const actions = empty.querySelector<HTMLElement>('.empty-writing-actions'); if (actions) actions.hidden = error || filtered;
 }
-async function filter(write = true, append = false) {
+async function filter(write = true, append = false, place?: ListPlace) {
   if (write) writeURL();
   updateActiveTags();
   const term = query?.value.trim() || '';
@@ -112,7 +133,7 @@ async function filter(write = true, append = false) {
   if (more) more.disabled = true;
   container?.setAttribute('aria-busy', 'true');
   try {
-    const data = await queryPublished(term, tag, selectedCategory, offset, 24, request.signal, series);
+    const data = await queryPublished(term, tag, selectedCategory, offset, Math.max(24, place?.count ?? 0), request.signal, series);
     if (current !== version) return;
     if (!facetsReady) renderFacets(data);
     if (!append) container?.replaceChildren();
@@ -136,6 +157,11 @@ async function filter(write = true, append = false) {
     const source = document.querySelector<HTMLAnchorElement>('#collection-source-link'); if (source && example) { source.textContent = '返回正式内容'; source.href = '/articles/'; }
     syncBookmarkButtons();
     container?.removeAttribute('aria-busy');
+    if (place) {
+      const card = container?.querySelector<HTMLElement>(`[data-article-card="${CSS.escape(place.card)}"]`);
+      if (card) window.scrollTo({ top: card.getBoundingClientRect().top + window.scrollY - place.top, behavior: 'instant' });
+      else if (count) count.textContent += ' · 列表有更新，原来那篇已不在结果里';
+    }
   } catch (error) {
     if (current !== version || error instanceof DOMException && error.name === 'AbortError') return;
     if (!append) container?.replaceChildren();
@@ -153,5 +179,7 @@ tagsArea?.addEventListener('click', event => { if ((event.target as Element).clo
 reset?.addEventListener('click', () => { if (failed) { void filter(false); return; } if (query) query.value = ''; if (category) category.value = ''; selectedCategory = ''; tag = ''; series = ''; void filter(); query?.focus(); });
 more?.addEventListener('click', () => void filter(false, true));
 window.addEventListener('popstate', () => { readURL(); void filter(false); });
-window.addEventListener('pageshow', event => { if (event.persisted) { readURL(); void filter(false); } });
-readURL(); void filter(false);
+window.addEventListener('pageshow', event => { if (event.persisted) { readURL(); void filter(false, false, readPlace()); } });
+window.addEventListener('pagehide', savePlace);
+if (returning()) history.scrollRestoration = 'manual';
+readURL(); void filter(false, false, returning() ? readPlace() : undefined);

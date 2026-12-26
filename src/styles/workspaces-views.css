@@ -285,3 +285,14 @@
     font-size: 15px;
   }
 }
+
+.is-gone {
+  display: none !important;
+}
+#ws-conflict-list {
+  margin: 10px 0 16px;
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
