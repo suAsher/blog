@@ -153,6 +153,8 @@ func passageBlocks(document ast.Node, source []byte, decorate bool) passageIndex
 	targets := []anchorTarget{}
 	counts := map[string]int{}
 	headings := []Heading{}
+	// Blocks under one heading share its trail; the next heading starts a new one.
+	trail := []Heading{}
 	_ = ast.Walk(document, func(node ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
 			return ast.WalkContinue, nil
@@ -162,6 +164,7 @@ func passageBlocks(document ast.Node, source []byte, decorate bool) passageIndex
 				headings = headings[:len(headings)-1]
 			}
 			headings = append(headings, passageContextHeading(passageHeading(heading, source)))
+			trail = append([]Heading{}, headings...)
 			return ast.WalkSkipChildren, nil
 		}
 		kind, body := passageNodeText(node, source)
@@ -182,7 +185,7 @@ func passageBlocks(document ast.Node, source []byte, decorate bool) passageIndex
 		reserved[id] = true
 		index.blocks = append(index.blocks, passageBlock{
 			anchor: id, kind: kind, text: body, indexed: normalized(body),
-			headings: append([]Heading{}, headings...),
+			headings: trail,
 		})
 		if decorate {
 			targets = append(targets, anchorTarget{node, id})

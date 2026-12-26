@@ -10,8 +10,8 @@ const (
 	maxPassageResults    = 2000
 	maxPassageDocuments  = 1000
 	maxPassageScanBytes  = 32 << 20
-	maxPassageReadBytes  = 64 << 20
-	maxPassageScanBlocks = 32768
+	maxPassageReadBytes  = 256 << 20 // Whole records, so revision history counts too.
+	maxPassageScanBlocks = 65536
 	maxPassagePaths      = 8
 	maxPassageTitles     = 5
 )
@@ -159,6 +159,7 @@ func (s *Store) collectPassagesLocked(directory *os.Root, entries []os.DirEntry,
 	matches, titles := []passageMatch{}, []Summary{}
 	truncated := false
 	budget := passageScanBudget{}
+	scan := s.passages.begin()
 	for _, entry := range entries {
 		id := strings.TrimSuffix(entry.Name(), ".json")
 		if !strings.HasSuffix(entry.Name(), ".json") || !documentID.MatchString(id) || options.PathID != "" && len(paths[id]) == 0 {
@@ -188,7 +189,7 @@ func (s *Store) collectPassagesLocked(directory *os.Root, entries []os.DirEntry,
 		if !budget.source(len(view.source)) {
 			return matches, titles, true, nil
 		}
-		index := s.passages.get(view.source)
+		index := s.passages.get(view.source, scan)
 		if !budget.index(len(index.blocks)) {
 			return matches, titles, true, nil
 		}

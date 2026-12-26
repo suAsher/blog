@@ -49,12 +49,12 @@ func TestPassageLearningPathsIncludePublishedPracticeOnly(t *testing.T) {
 func TestPassageCacheIsContentAddressedAndBounded(t *testing.T) {
 	a, b := "alpha paragraph", "bravo paragraph"
 	cache := newPassageCache(passageIndexBytes(buildPassageIndex(a)) + 8)
-	first := cache.get(a)
-	cache.get(a)
+	first := cache.get(a, cache.begin())
+	cache.get(a, cache.begin())
 	if len(cache.entries) != 1 {
 		t.Fatal("identical snapshot should share one entry")
 	}
-	cache.get(b)
+	cache.get(b, cache.begin())
 	if cache.bytes > cache.limit || len(cache.entries) != 1 || cache.entries[passageRevision(a)] != nil {
 		t.Fatal("LRU memory accounting did not evict the old entry")
 	}
@@ -62,8 +62,62 @@ func TestPassageCacheIsContentAddressedAndBounded(t *testing.T) {
 		t.Fatal("eviction mutated a reader's index")
 	}
 	tiny := newPassageCache(1)
-	if got := tiny.get(a); len(got.blocks) != 1 || len(tiny.entries) != 0 || tiny.bytes != 0 {
+	if got := tiny.get(a, tiny.begin()); len(got.blocks) != 1 || len(tiny.entries) != 0 || tiny.bytes != 0 {
 		t.Fatal("large entries must bypass the cache, not fail searching")
+	}
+}
+
+func TestPassageCacheKeepsServingWhenArticlesOutgrowIt(t *testing.T) {
+	sources := []string{}
+	for i := 0; i < 10; i++ {
+		sources = append(sources, fmt.Sprintf("## Part %d\n\nparagraph %d", i, i))
+	}
+	size := passageIndexBytes(buildPassageIndex(sources[0]))
+	cache := newPassageCache(size*6 + size/2)
+	search := func(sources []string) (hits int) {
+		scan := cache.begin()
+		for _, source := range sources {
+			if cache.entries[passageRevision(source)] != nil {
+				hits++
+			}
+			if got := cache.get(source, scan); got.revision != passageRevision(source) {
+				t.Fatal("wrong index returned")
+			}
+		}
+		if cache.bytes > cache.limit {
+			t.Fatal("cache grew past its limit")
+		}
+		return hits
+	}
+	search(sources)
+	for i := 0; i < 3; i++ {
+		if hits := search(sources); hits != 6 {
+			t.Fatalf("an overfull cache should still serve what fits, got %d hits", hits)
+		}
+	}
+	// Snapshots nobody asks for any more make room for current ones.
+	fresh := []string{"new one", "new two"}
+	search(fresh)
+	if hits := search(fresh); hits != 2 {
+		t.Fatalf("old snapshots blocked new ones: %d hits", hits)
+	}
+}
+
+func TestPassageHeadingTrailsAreSharedButNotMixed(t *testing.T) {
+	index := buildPassageIndex("intro\n\n## A\n\none\n\ntwo\n\n### B\n\nthree\n\n## C\n\nfour")
+	got := []string{}
+	for _, block := range index.blocks {
+		names := []string{}
+		for _, heading := range block.headings {
+			names = append(names, heading.Text)
+		}
+		got = append(got, block.text+":"+strings.Join(names, "/"))
+	}
+	if strings.Join(got, " ") != "intro: one:A two:A three:A/B four:C" {
+		t.Fatalf("heading trails changed: %v", got)
+	}
+	if &index.blocks[1].headings[0] != &index.blocks[2].headings[0] {
+		t.Fatal("blocks under one heading should share its trail")
 	}
 }
 
