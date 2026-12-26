@@ -127,9 +127,11 @@ export function unavailableDocuments(error: unknown): UnavailableDocument[] {
   const listed = (error.data as { unavailable?: { id: string; state: string }[] } | undefined)?.unavailable ?? [];
   return listed.map(({ id, state }) => ({ id, state: state === "trash" ? "trash" : "deleted" }));
 }
-/** "《甲》、《乙》在垃圾箱里", ready for a sentence that says what to do next. */
+/** "《甲》在垃圾箱里，《乙》已永久删除", ready for a sentence that says what to do next. */
 export function describeUnavailable(items: UnavailableDocument[], titleOf: (id: string) => string): string {
-  const names = items.slice(0, 5).map(({ id }) => `《${titleOf(id)}》`).join("、") + (items.length > 5 ? ` 等 ${items.length} 篇` : "");
-  const trashed = items.filter((item) => item.state === "trash").length;
-  return names + (trashed === items.length ? "在垃圾箱里" : trashed ? "已在垃圾箱里或永久删除" : "已永久删除");
+  return ([["trash", "在垃圾箱里"], ["deleted", "已永久删除"]] as const).flatMap(([state, words]) => {
+    const group = items.filter((item) => item.state === state);
+    if (!group.length) return [];
+    return group.slice(0, 5).map(({ id }) => `《${titleOf(id)}》`).join("、") + (group.length > 5 ? ` 等 ${group.length} 篇` : "") + words;
+  }).join("，");
 }

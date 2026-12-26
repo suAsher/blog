@@ -12,7 +12,7 @@ import '../styles/practice-records.css';
     <div class="learn-toolbar" id="learn-toolbar"><label for="learn-search">我的技术方向 <input id="learn-search" type="search" placeholder="搜索方向、章节或文章标题…" /></label><button id="learn-create" class="button button-primary" type="button">＋ 新建方向</button></div>
     <p id="learn-status" role="status" aria-live="polite">正在读取你的知识路线…</p>
     <button id="learn-retry" type="button" class="button" hidden>重新读取</button>
-    <nav id="learn-paths" class="learn-paths" aria-label="技术方向"></nav>
+    <nav id="learn-paths" class="learn-paths" aria-label="技术方向" aria-busy="true"></nav>
     <section id="learn-empty" class="learn-empty" hidden><span aria-hidden="true">✧</span><h2>你的下一步，从这里开始。</h2><p>创建一个方向，把已有文章按章节串起来。分类由你决定，文章依然是知识的中心。</p><button id="learn-empty-create" class="button button-primary" type="button">创建第一条路线</button></section>
     <div id="learn-detail" hidden></div>
   </div>

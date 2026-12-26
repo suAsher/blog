@@ -3,10 +3,10 @@ package content
 import (
 	"bytes"
 	"html"
+	"math"
 	"net/url"
 	"strings"
 	"unicode"
-	"unicode/utf8"
 
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/text"
@@ -18,13 +18,50 @@ type Preview struct {
 	ReadingMinutes int       `json:"readingMinutes"`
 }
 
+// readingMinutes counts what a reader goes through: 350 Chinese characters or
+// 200 other words a minute, and 30 lines of code, which are scanned rather than
+// spelled out. src/lib/content.ts applies the same rule.
 func readingMinutes(source string) int {
-	count := utf8.RuneCountInString(strings.Join(strings.Fields(source), ""))
-	minutes := (count + 349) / 350
-	if minutes < 1 {
-		minutes = 1
+	characters, words, lines := 0, 0, 0
+	fence := ""
+	for line := range strings.Lines(plainLinks(source)) {
+		text := strings.TrimSpace(line)
+		if mark := fenceMark(text); fence == "" && mark != "" {
+			fence = mark
+			continue
+		} else if fence != "" && strings.HasPrefix(mark, fence) && strings.Trim(text, mark[:1]) == "" {
+			fence = ""
+			continue
+		}
+		if fence != "" {
+			if text != "" {
+				lines++
+			}
+			continue
+		}
+		inWord := false
+		for _, r := range text {
+			ideograph := unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul)
+			letter := !ideograph && (unicode.IsLetter(r) || unicode.IsDigit(r))
+			if ideograph {
+				characters++
+			} else if letter && !inWord {
+				words++
+			}
+			inWord = letter
+		}
 	}
-	return minutes
+	return max(1, int(math.Ceil(float64(characters)/350+float64(words)/200+float64(lines)/30)))
+}
+
+// fenceMark returns the run of backticks or tildes that opens or closes a code block.
+func fenceMark(text string) string {
+	for _, mark := range []string{"`", "~"} {
+		if run := len(text) - len(strings.TrimLeft(text, mark)); run >= 3 {
+			return text[:run]
+		}
+	}
+	return ""
 }
 func safeLink(destination string) bool {
 	decoded := html.UnescapeString(destination)

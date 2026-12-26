@@ -506,3 +506,7 @@
     transform: none;
   }
 }
+/* While the routes load, the footer stays below the fold instead of jumping. */
+.learn-page:has(#learn-paths[aria-busy="true"]) {
+  min-height: 100vh;
+}

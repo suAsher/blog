@@ -16,6 +16,31 @@ function watchTheme() {
   themeObserver = new MutationObserver(() => document.querySelectorAll('.chart-widget, .diagram-widget').forEach(widget => widget.dispatchEvent(new Event('content-theme'))));
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 }
+let printing = false;
+let printWatched = false;
+/** Paper cannot wait for a diagram: one that is not drawn yet is printed as its definition. */
+function watchPrint() {
+  if (printWatched) return;
+  printWatched = true;
+  const opened = new Set<HTMLDetailsElement>();
+  window.addEventListener('beforeprint', () => {
+    printing = true;
+    document.querySelectorAll<HTMLElement>('.diagram-widget:not([data-ready])').forEach(figure => {
+      figure.dataset.printSource = '';
+      const source = figure.querySelector<HTMLDetailsElement>('.widget-source');
+      if (source && !source.open) { source.open = true; opened.add(source); }
+    });
+  });
+  window.addEventListener('afterprint', () => {
+    document.querySelectorAll<HTMLElement>('[data-print-source]').forEach(figure => delete figure.dataset.printSource);
+    opened.forEach(source => { source.open = false; }); opened.clear();
+    // Draw the rest now, so that printing again has them.
+    const waiting = [...pendingDiagrams]; pendingDiagrams.clear();
+    waiting.forEach(([figure, render]) => { diagramObserver?.unobserve(figure); if (figure.isConnected) render(); });
+    // The appearance returns first; drawn diagrams still match it.
+    setTimeout(() => { printing = false; });
+  });
+}
 class DiagramLoaderError extends Error {}
 let diagramNumber = 0;
 let diagramQueue: Promise<unknown> = Promise.resolve();
@@ -146,9 +171,9 @@ function diagram(pre: HTMLElement, source: string) {
       const problem = failed(figure, original, new Error(message));
       if (moduleFailure) refreshControl(problem);
     }
-  }).finally(() => { rendering = false; if (figure.dataset.ready && drawnLight !== isLight()) render(); }); };
+  }).finally(() => { rendering = false; if (figure.dataset.ready && !printing && drawnLight !== isLight()) render(); }); };
   // Colours are drawn into the diagram, so a visible one is redrawn with the new appearance.
-  watchTheme(); figure.addEventListener('content-theme', () => { if (figure.dataset.ready) render(); });
+  watchTheme(); watchPrint(); figure.addEventListener('content-theme', () => { if (figure.dataset.ready && !printing) render(); });
   scheduleDiagram(figure, render);
 }
 function dataTable(spec: ChartSpec) {

@@ -652,6 +652,7 @@ async function load() {
       error instanceof Error ? error.message : "主题暂时无法读取，请稍后再试。",
       true,
     );
+    if (!workspaces.length) get("ws-list").replaceChildren(element("p", "ws-list-empty", "主题没有读取成功，已保存的内容不受影响。"));
     get("ws-retry").hidden = false;
   } finally {
     setBusy(false);

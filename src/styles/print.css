@@ -1,0 +1,91 @@
+/* Paper gets the article: its title, facts and text. Everything one can press,
+   and the reader's own notes, stay on the screen. theme.js switches to the light
+   palette while printing. */
+@media print {
+  .skip-link,
+  .site-header,
+  .site-footer,
+  .reading-progress,
+  .article-breadcrumb,
+  .article-labels,
+  .article-overview,
+  .reader-toolbar,
+  .reader-resume,
+  .reader-lookup,
+  .route-sidebar,
+  .toc-sidebar,
+  .mobile-route,
+  .mobile-toc,
+  .annotations,
+  .learning-reader,
+  .article-end,
+  .next-article,
+  .knowledge-backlinks,
+  .widget-tools,
+  .widget-badge,
+  .widget-source > summary,
+  .chart-data:not([open]),
+  .chart-reading,
+  [data-print-source] .diagram-viewport,
+  .quick-capture-fab,
+  .code-copy,
+  .code-line-gutter,
+  .code-output-toggle,
+  #exit-focus,
+  #toast,
+  .toast,
+  dialog {
+    display: none !important;
+  }
+  html,
+  body {
+    background: none;
+  }
+  :root {
+    --reading-font-size: 11.5pt;
+    --reading-line-height: 1.75;
+  }
+  .article-shell,
+  .reader-layout,
+  .reader-main,
+  .article-heading {
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .article-heading {
+    margin-bottom: 24px !important;
+    padding-bottom: 20px !important;
+  }
+  .prose .code-container[data-output-collapsed] {
+    display: block;
+  }
+  .article-page .prose :is(pre, pre code) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow: visible;
+    max-height: none;
+  }
+  .article-page .prose pre,
+  .article-page .editorial-code pre {
+    padding-inline: 16px;
+  }
+  .article-page .prose pre code {
+    display: block;
+    width: auto;
+    min-width: 0;
+    font-size: 9.5pt;
+    line-height: 1.6;
+  }
+  .prose :is(table, .table-scroll) {
+    overflow: visible;
+  }
+  .prose :is(h2, h3, h4) {
+    break-after: avoid;
+  }
+  .prose :is(img, svg, figure, tr) {
+    break-inside: avoid;
+  }
+}

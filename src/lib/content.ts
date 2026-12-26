@@ -9,9 +9,20 @@ export async function getArticles(): Promise<CollectionEntry<'articles'>[]> {
     .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 
+/** The same rule as readingMinutes in auth/content/render.go: 350 Chinese characters,
+ *  200 other words or 30 lines of code a minute. */
 export function readingMinutes(body: string): number {
-  const characters = body.replace(/\s+/gu, '').length;
-  return Math.max(1, Math.ceil(characters / 350));
+  let characters = 0, words = 0, lines = 0, fence = '';
+  for (const line of body.replace(/!?\[([^\[\]\n]*)\]\([^()\n]*\)/g, '$1').split('\n')) {
+    const text = line.trim();
+    const mark = /^(?:`{3,}|~{3,})/.exec(text)?.[0] ?? '';
+    if (!fence && mark) { fence = mark; continue; }
+    if (fence && mark.startsWith(fence) && text === mark) { fence = ''; continue; }
+    if (fence) { if (text) lines++; continue; }
+    characters += text.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu)?.length ?? 0;
+    words += text.replace(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu, ' ').match(/[\p{L}\p{Nd}]+/gu)?.length ?? 0;
+  }
+  return Math.max(1, Math.ceil(characters / 350 + words / 200 + lines / 30));
 }
 
 export function formatDate(date: Date): string {

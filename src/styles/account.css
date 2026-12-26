@@ -105,6 +105,8 @@
 }
 
 .account-table-wrap {
+  /* The visually hidden heading inside must scroll with the table, not widen the page. */
+  position: relative;
   margin-top: var(--space-5);
   overflow-x: auto;
 }

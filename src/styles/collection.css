@@ -105,6 +105,18 @@
   padding-bottom: 80px;
   min-height: calc(100vh - 192px);
 }
+/* While the list loads, what comes below it must not jump. */
+.collection-page:has([aria-busy="true"]) {
+  min-height: 100vh;
+}
+.filter-panel .filter-tags:empty {
+  min-height: 89px;
+}
+@media (max-width: 600px) {
+  .filter-panel .filter-tags:empty {
+    min-height: 166px;
+  }
+}
 .page-heading {
   margin-bottom: 37px;
 }

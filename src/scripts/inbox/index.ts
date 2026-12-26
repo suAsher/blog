@@ -150,9 +150,9 @@ function syncUnavailable() {
     return;
   }
   const items = blocked.map((id) => ({ id, state: unavailable.get(id)! }));
-  const restorable = items.every((item) => item.state === "trash");
+  const trashed = items.filter((item) => item.state === "trash").length;
   get("inbox-unavailable-text").textContent =
-    `${refused ? "没有更新任何一篇：" : "现在不能更新："}${describeUnavailable(items, titleOf)}${restorable ? "，要整理请先恢复，回到这里会自动可用" : ""}。`;
+    `${refused ? "没有更新任何一篇：" : "现在不能更新："}${describeUnavailable(items, titleOf)}${trashed === items.length ? "，要整理请先恢复，回到这里会自动可用" : trashed ? "。垃圾箱里的恢复后会自动可用" : ""}。`;
   get("inbox-drop-unavailable").textContent = `取消选择这 ${blocked.length} 篇，保留其余`;
 }
 

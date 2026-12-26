@@ -43,6 +43,9 @@
   device.addEventListener('change', () => { if (mode === 'system') apply(mode); });
   addEventListener('storage', event => { if (event.key === 'asher-theme' || event.key === null) apply(read()); });
   addEventListener('pageshow', event => { if (event.persisted) apply(read()); });
+  // Paper is white: light text from the dark palette would hardly show on it.
+  addEventListener('beforeprint', () => { root.dataset.themeSwitching = ''; root.dataset.theme = 'light'; });
+  addEventListener('afterprint', () => apply(mode));
   document.addEventListener('asher:choose-theme', event => choose(event.detail));
   document.addEventListener('DOMContentLoaded', describe);
   document.addEventListener('click', event => {

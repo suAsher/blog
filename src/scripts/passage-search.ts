@@ -10,6 +10,7 @@ import {
 } from "../lib/passage-search";
 
 import { withoutQuotes } from "../lib/search-preview";
+import { currentUser } from "../lib/session";
 import { readPlace, restorePlace, returning, savePlace } from "./list-place";
 
 const get = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -240,6 +241,12 @@ async function search(focusResults = false, invalid?: string) {
       { signal: pending.signal },
     );
     if (token !== generation) return;
+    // Fewer results than when this page was last open: show the last page there is.
+    if (!data.passages.length && data.total > 0 && state.offset >= data.total) {
+      state = { ...state, offset: Math.floor((data.total - 1) / state.limit) * state.limit };
+      syncURL("replace");
+      return void search(focusResults);
+    }
     const drawn = data.passages
       .map((item, index) => renderPassage(item, data.offset + index + 1))
       .filter((item): item is HTMLElement => Boolean(item));
@@ -312,11 +319,13 @@ async function loadFacets() {
   if (facetsPending) return;
   facetsPending = true;
   get("passage-facet-retry").hidden = true;
+  // Readers have no learning routes; asking for them would only ever fail.
+  const routes = (await currentUser())?.role !== "reader";
   const responses = await Promise.allSettled([
     requestJSON<DocumentList>("/api/documents?status=published&limit=1"),
-    requestJSON<{ paths: { id: string; title: string }[] }>(
-      "/api/learning-paths",
-    ),
+    routes
+      ? requestJSON<{ paths: { id: string; title: string }[] }>("/api/learning-paths")
+      : { paths: [] },
   ]);
   const [tags, paths] = responses;
   if (tags.status === "fulfilled") {

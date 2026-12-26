@@ -67,6 +67,8 @@ export async function loadLearningPaths(selectId?: string) {
     get("learn-status").textContent =
       error instanceof Error ? error.message : "路线读取失败。";
     get("learn-retry").hidden = false;
+  } finally {
+    get("learn-paths").removeAttribute("aria-busy");
   }
 }
 async function loadDocuments(status: string): Promise<DocumentSummary[]> {
