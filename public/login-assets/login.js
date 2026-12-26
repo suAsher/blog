@@ -18,9 +18,18 @@
       return url.pathname + url.search + url.hash;
     } catch { return '/'; }
   }
-  const next = safeDestination(params.get('next'));
+  const destination = safeDestination(params.get('next'));
+  const cut = destination.indexOf('#');
+  const next = cut < 0 ? destination : destination.slice(0, cut);
   // The browser carries the section of a shared link to this page, but not onwards.
-  const anchor = /^#[^\s#]{1,300}$/.test(location.hash) && location.hash !== '#login-title' ? location.hash : '';
+  // Keep it in the address: moving to the form by keyboard replaces the hash, and
+  // a reload would then have nothing left to return to.
+  const section = value => /^#[^\s#]{1,300}$/.test(value) && value !== '#login-title' ? value : '';
+  const anchor = section(location.hash) || section(cut < 0 ? '' : destination.slice(cut));
+  if (anchor && next !== '/' && next + anchor !== destination) {
+    params.set('next', next + anchor);
+    history.replaceState(null, '', `${location.pathname}?${params}${location.hash}`);
+  }
   const withAnchor = url => anchor && url === next && !url.includes('#') ? url + anchor : url;
   // The mark reloads this page; keep where the reader was going.
   if (next !== '/') document.querySelector('.login-header .brand')?.setAttribute('href', '/login/?' + new URLSearchParams({ next }) + anchor);

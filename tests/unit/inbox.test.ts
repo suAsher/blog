@@ -94,7 +94,7 @@ describe("inbox filters and safe selection", () => {
   it("sends credentials through the existing request helper and preserves CAS revisions", async () => {
     vi.mocked(requestJSON).mockResolvedValue({ version: 3 });
     const controller = new AbortController();
-    await loadInbox(filter, 50, controller.signal);
+    await loadInbox(filter, 50, [], controller.signal);
     expect(requestJSON).toHaveBeenLastCalledWith(
       `/api/inbox?${inboxQuery(filter, 50)}`,
       { signal: controller.signal },

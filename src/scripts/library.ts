@@ -1,8 +1,21 @@
 import { atEnd } from '../lib/daily';
 import { parseState } from '../lib/storage';
+import { readPlace, restorePlace, returning, savePlace } from './list-place';
 import { getState, loadLibraryIndex, makeCard, replaceState, syncBookmarkButtons, toast, element } from './shared';
 
-let tab = 'bookmarked';
+type Tab = 'bookmarked' | 'continue' | 'read';
+const readTab = (): Tab => {
+  const value = new URLSearchParams(location.search).get('tab');
+  return value === 'continue' || value === 'read' ? value : 'bookmarked';
+};
+/** The open shelf is part of the address, so reloading or coming back stays on it. */
+let tab = readTab();
+const PLACE = 'asher-library-place-v1';
+const cards = () => [...(area?.querySelectorAll<HTMLElement>('[data-article-card]') ?? [])];
+const cardName = (card: HTMLElement) => card.dataset.articleCard || '';
+let place = returning() ? readPlace(PLACE) : undefined;
+if (place) history.scrollRestoration = 'manual';
+const others = document.getElementById('library-empty-continue');
 const area = document.getElementById('library-results');
 const empty = document.getElementById('library-empty');
 const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-library-tab]')];
@@ -10,28 +23,40 @@ async function renderLibrary() {
   try {
     const articles = await loadLibraryIndex();
     const state = getState();
-    const selected = articles.filter(a => {
+    const on = (shelf: Tab) => articles.filter(a => {
       const entry = state[a.id];
-      return entry && (tab === 'continue' ? entry.progress > 0 && !entry.read : tab === 'read' ? entry.read : entry.bookmarked);
-    }).sort((a, b) =>
+      return entry && (shelf === 'continue' ? entry.progress > 0 && !entry.read : shelf === 'read' ? entry.read : entry.bookmarked);
+    });
+    const selected = on(tab).sort((a, b) =>
       (tab === 'continue' ? Number(atEnd(state[a.id].progress)) - Number(atEnd(state[b.id].progress)) : 0) ||
       state[b.id].updatedAt - state[a.id].updatedAt);
     area?.replaceChildren(...selected.map(a => makeCard(a, tab === 'continue')));
     if (empty) empty.hidden = selected.length > 0;
     const title = empty?.querySelector('h2'); const hint = empty?.querySelector('p');
-    if (title) title.textContent = tab === 'continue' ? '下一次阅读，从这里继续' : tab === 'read' ? '每一次读完，都算一次成长' : '书架空着，好奇心没有';
+    if (title) title.textContent = tab === 'continue' ? '下一次阅读，从这里继续' : tab === 'read' ? '每一次读完，都算一次成长' : '还没有收藏文章';
     if (hint) hint.textContent = tab === 'continue' ? '打开文章开始阅读，进度会自动记录。' : tab === 'read' ? '滚到文末不会自动算读完。在文末点「确认读完」，就能在这里回顾。' : '点击文章上的收藏图标，把值得重读的内容留在这里。';
+    const unfinished = tab === 'continue' || selected.length ? 0 : on('continue').length;
+    if (others) { others.hidden = !unfinished; others.textContent = `继续阅读 ${unfinished} 篇`; }
     syncBookmarkButtons();
+    if (place) restorePlace(place, cards(), cardName);
+    place = undefined;
   } catch {
     area?.replaceChildren(element('p', 'search-hint', '文章索引加载失败，请刷新重试。你的本地阅读记录仍然保留。'));
     if (empty) empty.hidden = true;
   }
 }
-tabs.forEach(button => button.addEventListener('click', () => {
-  tab = button.dataset.libraryTab || 'bookmarked';
-  tabs.forEach(b => { b.classList.toggle('active', b === button); b.setAttribute('aria-pressed', String(b === button)); });
+function showTab(next: Tab) {
+  tab = next;
+  tabs.forEach(button => { const active = button.dataset.libraryTab === tab; button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active)); });
+}
+function openTab(next: Tab) {
+  showTab(next);
+  history.replaceState(null, '', tab === 'bookmarked' ? '/library/' : `/library/?tab=${tab}`);
   void renderLibrary();
-}));
+}
+tabs.forEach(button => button.addEventListener('click', () => openTab(button.dataset.libraryTab as Tab)));
+others?.addEventListener('click', () => { openTab('continue'); tabs.find(button => button.dataset.libraryTab === 'continue')?.focus(); });
+window.addEventListener('pagehide', () => savePlace(PLACE, cards(), cardName));
 document.getElementById('export-reading')?.addEventListener('click', () => {
   const data = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), entries: getState() }, null, 2);
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
@@ -53,4 +78,5 @@ document.getElementById('import-reading')?.addEventListener('change', async even
   input.value = '';
 });
 document.addEventListener('reading:change', renderLibrary);
+showTab(tab);
 void renderLibrary();

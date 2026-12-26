@@ -1,9 +1,12 @@
 import {
   ApiError,
+  describeUnavailable,
   jsonRequest,
   requestJSON,
+  unavailableDocuments,
   type DocumentList,
   type DocumentSummary,
+  type UnavailableDocument,
 } from "../../lib/documents";
 import {
   emptyWorkspace,
@@ -57,6 +60,7 @@ function syncGone() {
 function markGone() {
   if (!current) return;
   gone = true;
+  showUnavailable([]);
   get("ws-conflict").hidden = true;
   get("ws-delete-confirm").hidden = true;
   workspaces = workspaces.filter((workspace) => workspace.id !== current!.id);
@@ -65,7 +69,20 @@ function markGone() {
   notice("这个主题已在另一处删除，下面是本页留下的副本。", true);
 }
 const missing = (error: unknown) => error instanceof ApiError && error.status === 404;
+/** Documents the last save was refused for. The topic itself is fine. */
+let refused: UnavailableDocument[] = [];
+function showUnavailable(items: UnavailableDocument[]) {
+  refused = items;
+  get("ws-unavailable").hidden = !items.length;
+  if (!items.length) return;
+  get("ws-unavailable-text").textContent =
+    `${describeUnavailable(items, titleOf)}，不能加入阅读路径。主题本身还在，你的修改也都留在页面里。`;
+  get("ws-unavailable-hint").hidden = !items.some((item) => item.state === "trash");
+  get("ws-unavailable-drop").textContent = `移除这 ${items.length} 篇并保存`;
+  notice("主题还没有保存：有资料已经失效。", true);
+}
 function changed() {
+  if (refused.length) showUnavailable(refused.filter((item) => draft.documentIds.includes(item.id)));
   dirty = true;
   get("ws-discard").hidden = false;
   notice("有尚未保存的修改。");
@@ -125,6 +142,7 @@ function open(workspace?: Workspace) {
   draft = current ? copy(current) : emptyWorkspace();
   dirty = false;
   gone = false;
+  showUnavailable([]);
   syncGone();
   get("ws-editor").hidden = false;
   get("ws-welcome").hidden = true;
@@ -470,6 +488,7 @@ async function save() {
     return;
   }
   setBusy(true);
+  showUnavailable([]);
   notice("正在保存主题…");
   const incoming: string[] = [];
   try {
@@ -508,7 +527,9 @@ async function save() {
       ? "主题已保存，输入框里的问题也加进了清单。"
       : "主题已保存，阅读路径与问题已同步。") + merged);
   } catch (error) {
-    if (current && missing(error)) markGone();
+    const items = unavailableDocuments(error);
+    if (items.length) showUnavailable(items);
+    else if (current && missing(error) && await topicGone(current.id)) markGone();
     else
       notice(
         error instanceof Error
@@ -520,6 +541,8 @@ async function save() {
     setBusy(false);
   }
 }
+/** Only the topic's own address can say that the topic is gone. */
+const topicGone = (id: string) => requestJSON(`/api/workspaces/${id}`).then(() => false, missing);
 const titleOf = (id: string) => documents.find((doc) => doc.id === id)?.title || "一篇文档";
 /** Show the combined version at once: if the save after it fails, the page must not lag behind. */
 function useMerged(merged: WorkspaceInput, latest: Workspace) {
@@ -691,6 +714,15 @@ get("ws-canvas-tidy").addEventListener("click", () => {
   changed();
   renderContent();
   notice("已按阅读顺序排好，点击「保存主题」保留。");
+});
+get("ws-unavailable-drop").addEventListener("click", () => {
+  if (busy) return;
+  const ids = refused.map((item) => item.id);
+  draft = ids.reduce(removeDocument, draft);
+  documents = documents.filter((doc) => !ids.includes(doc.id));
+  dirty = true;
+  renderContent();
+  void save();
 });
 get("ws-gone-save").addEventListener("click", () => {
   if (busy) return;

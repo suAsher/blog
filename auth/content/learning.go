@@ -1,7 +1,9 @@
 package content
 
 import (
+	"maps"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -177,13 +179,9 @@ func (s *Store) writeLearning(id string, input learningRequest) (LearningPath, e
 	if err := validateLearning(value); err != nil {
 		return LearningPath{}, err
 	}
-	for doc := range learningDocumentSet(value.Chapters) {
-		if err := s.researchDocumentLocked(doc, false); err != nil {
-			if known, ok := err.(*apiError); ok && known.Status == 404 && previous[doc] {
-				continue
-			}
-			return LearningPath{}, err
-		}
+	documents := slices.Sorted(maps.Keys(learningDocumentSet(value.Chapters)))
+	if err := s.requireDocumentsLocked(documents, previous, "要加入的资料中有 %d 篇已移入垃圾箱或被删除，路线没有保存。"); err != nil {
+		return LearningPath{}, err
 	}
 	value.UpdatedAt = stamp
 	state.Paths[id] = value

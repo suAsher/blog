@@ -8,6 +8,8 @@
 
 勾选本页文档后，可批量设置「待整理」「已整理／待验证」「已验证」。三个阶段只描述自己的整理进度；「已验证」是用户主动标记，不代表系统执行过实验或检查了结论。没有标记过的草稿视为待整理；没有标记过的已发布文档不计入待整理，仍可在「全部」和「未归路线」中找到，也可手动标为待整理。未归路线按当前目录引用计算，进入垃圾箱的文档不参与收件箱列表。
 
+切回页面和提交批量更新之前，会重新核对已勾选的资料：已进垃圾箱或永久删除的会列出标题并暂停更新，恢复后自动可用。`GET /api/inbox` 可带 `selected`（逗号分隔，最多 100 个标识），返回这些文档当前是 `available`、`trash` 还是 `deleted`，不受筛选影响。
+
 整理阶段与常用视图放在独立的 `data/content/state/inbox.json` 中，不修改文档正文、发布快照、历史版本、已读记录或实践完成标记。所有修改带该文件的版本；并发冲突时先读取最新状态，再确认操作，不静默覆盖另一设备的修改。该状态文件也应随整个内容目录一起备份。
 
 `GET /api/inbox` 接受 `view=pending|unassigned|unverified|verified|all`、`q`、`tag`、`routeId`、`offset` 和 `limit`（默认 50）；响应包含文档摘要、阶段（未标记的已发布文档为 `published`，此值不能写入）、路线归属、计数和已存视图。`PUT /api/inbox/batch` 使用 `{version, documentIds, stage}`，单次最多 100 篇；`PUT /api/inbox/views` 使用 `{version, views}`，每个视图为 `{id, name, filter:{view,q,tag,routeId}}`，最多 12 个。请求预算 32 KiB，独立状态文件预算 2 MiB、最多 10,000 条阶段记录。

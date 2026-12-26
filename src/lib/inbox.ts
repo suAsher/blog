@@ -31,6 +31,8 @@ export interface InboxData {
   tags: { name: string; count: number }[];
   routes: InboxRoute[];
   views: InboxView[];
+  /** The present state of every document asked about, listed or not. */
+  selected?: { id: string; title: string; state: "available" | "trash" | "deleted" }[];
 }
 
 export const inboxViews: Record<InboxViewName, string> = {
@@ -109,11 +111,13 @@ export function validateInboxView(view: InboxView): string {
 export const loadInbox = (
   filter: InboxFilter,
   offset = 0,
+  selected: string[] = [],
   signal?: AbortSignal,
 ) =>
-  requestJSON<InboxData>(`/api/inbox?${inboxQuery(filter, offset)}`, {
-    signal,
-  });
+  requestJSON<InboxData>(
+    `/api/inbox?${inboxQuery(filter, offset)}${selected.length ? `&selected=${selected.join(",")}` : ""}`,
+    { signal },
+  );
 
 export const updateInboxStage = (
   version: number,

@@ -158,16 +158,11 @@ func (s *Store) writeWorkspace(id string, input workspaceRequest) (Workspace, er
 			previousRefs[doc] = true
 		}
 	}
-	for _, doc := range value.DocumentIDs {
-		if err = s.researchDocumentLocked(doc, false); err != nil {
-			// Retain honest unavailable references from this workspace, while
-			// requiring newly added documents to exist. Corrupt/unsafe storage
-			// remains a failure even for a previously saved reference.
-			if known, ok := err.(*apiError); ok && known.Status == 404 && previousRefs[doc] {
-				continue
-			}
-			return Workspace{}, err
-		}
+	// Retain honest unavailable references from this workspace, while
+	// requiring newly added documents to exist. Corrupt/unsafe storage
+	// remains a failure even for a previously saved reference.
+	if err = s.requireDocumentsLocked(value.DocumentIDs, previousRefs, "要加入的资料中有 %d 篇已移入垃圾箱或被删除，专题没有保存。"); err != nil {
+		return Workspace{}, err
 	}
 	value.UpdatedAt = stamp
 	state.Workspaces[id] = value

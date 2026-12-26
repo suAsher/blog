@@ -72,7 +72,7 @@ test("a batch names what is outside the list before changing it", async ({ page,
   let asked = "";
   page.once("dialog", (dialog) => { asked = dialog.message(); void dialog.dismiss(); });
   await page.getByRole("button", { name: "更新全部 2 篇…" }).click();
-  expect(asked).toContain(notes[0].title);
+  await expect.poll(() => asked).toContain(notes[0].title);
   expect(await stages()).toEqual(["pending", "pending"]);
   await page.getByRole("button", { name: "只更新列表里的 1 篇" }).click();
   await expect(page.locator("#inbox-status")).toContainText("整理进度已保存：1 篇改为「待验证」");

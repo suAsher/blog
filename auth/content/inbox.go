@@ -82,10 +82,21 @@ func parseInboxOptions(r *http.Request) (inboxOptions, error) {
 			return options, bad(400, "分页起点无效。")
 		}
 	}
+	if raw := q["selected"]; raw != "" {
+		options.Selected = strings.Split(raw, ",")
+		if len(options.Selected) > 100 {
+			return options, bad(400, "一次最多核对 100 篇资料。")
+		}
+		for _, id := range options.Selected {
+			if !documentID.MatchString(id) {
+				return options, bad(400, "所选资料标识无效。")
+			}
+		}
+	}
 	return options, nil
 }
 func parseInboxQuery(r *http.Request) (map[string]string, error) {
-	allowed := map[string]bool{"view": true, "q": true, "tag": true, "routeId": true, "limit": true, "offset": true}
+	allowed := map[string]bool{"view": true, "q": true, "tag": true, "routeId": true, "limit": true, "offset": true, "selected": true}
 	values := map[string]string{}
 	query, err := url.ParseQuery(r.URL.RawQuery)
 	if err != nil {
@@ -105,9 +116,11 @@ type unavailableDocument struct {
 	State string `json:"state"`
 }
 
-// inboxDocumentsLocked names every document that is gone, so the page can point
-// at them instead of asking to send the same batch again.
-func (s *Store) inboxDocumentsLocked(ids []string) error {
+// requireDocumentsLocked names every document that is gone, so a page can point
+// at them instead of asking to send the same change again. References in kept
+// were saved while the document existed and may stay. The code tells a missing
+// document from a missing topic or route, which also answer 404.
+func (s *Store) requireDocumentsLocked(ids []string, kept map[string]bool, format string) error {
 	gone := []unavailableDocument{}
 	for _, id := range ids {
 		err := s.researchDocumentLocked(id, false)
@@ -116,6 +129,8 @@ func (s *Store) inboxDocumentsLocked(ids []string) error {
 			continue
 		} else if !errors.As(err, &known) || known.Status != 404 {
 			return err
+		} else if kept[id] {
+			continue
 		}
 		state := "deleted"
 		if record, err := s.searchRecordLocked(id, false, false); err == nil && record.status == "trash" {
@@ -126,7 +141,7 @@ func (s *Store) inboxDocumentsLocked(ids []string) error {
 	if len(gone) == 0 {
 		return nil
 	}
-	return &apiError{Status: 404, Code: "DOCUMENTS_UNAVAILABLE", Message: fmt.Sprintf("所选资料中有 %d 篇已移入垃圾箱或被删除，没有更新任何一篇。", len(gone)), Data: map[string]any{"unavailable": gone}}
+	return &apiError{Status: 404, Code: "DOCUMENTS_UNAVAILABLE", Message: fmt.Sprintf(format, len(gone)), Data: map[string]any{"unavailable": gone}}
 }
 
 func (s *Store) writeInboxBatch(input inboxBatchRequest) (int64, error) {
@@ -149,7 +164,7 @@ func (s *Store) writeInboxBatch(input inboxBatchRequest) (int64, error) {
 	if state.Version != input.Version || state.Version == maxSafeRevision {
 		return 0, inboxConflict()
 	}
-	if err := s.inboxDocumentsLocked(input.DocumentIDs); err != nil {
+	if err := s.requireDocumentsLocked(input.DocumentIDs, nil, "所选资料中有 %d 篇已移入垃圾箱或被删除，没有更新任何一篇。"); err != nil {
 		return 0, err
 	}
 	published, err := s.publishedInboxLocked(input.DocumentIDs)

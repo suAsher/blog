@@ -3,6 +3,7 @@ package content
 import (
 	"os"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -85,6 +86,92 @@ func plainSnippet(value string, tokens []string) string {
 		return ""
 	})
 	return strings.Join(strings.Fields(value), " ")
+}
+
+func containsAny(value string, tokens []string) bool {
+	return slices.ContainsFunc(tokens, func(token string) bool { return strings.Contains(value, token) })
+}
+
+var excerptTarget = regexp.MustCompile(`^\]\(\s*<?(?:https?:|mailto:|/|\./|\.\./|#)`)
+
+// plainLinks keeps the words of Markdown links and images and drops their
+// addresses. It runs before an excerpt is cut, which could otherwise start or
+// end inside an address and leave half of it behind.
+func plainLinks(source string) string {
+	// An image inside a link takes a second pass.
+	for range 3 {
+		plain := dropAddresses(source)
+		if plain == source {
+			break
+		}
+		source = plain
+	}
+	return source
+}
+
+func dropAddresses(source string) string {
+	if !strings.Contains(source, "](") {
+		return source
+	}
+	var out strings.Builder
+	out.Grow(len(source))
+	done := 0
+	for at := 0; ; {
+		step := strings.Index(source[at:], "](")
+		if step < 0 {
+			break
+		}
+		middle := at + step
+		at = middle + 2
+		open, end := labelStart(source[done:middle]), targetEnd(source[middle+1:])
+		if open < 0 || end < 0 || !excerptTarget.MatchString(source[middle:]) {
+			continue
+		}
+		start := done + open
+		out.WriteString(strings.TrimSuffix(source[done:start], "!"))
+		out.WriteString(source[start+1 : middle])
+		done = middle + 1 + end
+		at = done
+	}
+	out.WriteString(source[done:])
+	return out.String()
+}
+
+// labelStart finds the bracket that opens a label ending where text ends.
+func labelStart(text string) int {
+	depth := 0
+	for at := len(text) - 1; at >= 0; at-- {
+		switch text[at] {
+		case '\n':
+			return -1
+		case ']':
+			depth++
+		case '[':
+			if depth == 0 {
+				return at
+			}
+			depth--
+		}
+	}
+	return -1
+}
+
+// targetEnd returns the length of "(address)", which may hold balanced brackets.
+func targetEnd(text string) int {
+	depth := 0
+	for at := 0; at < len(text); at++ {
+		switch text[at] {
+		case '\n':
+			return -1
+		case '(':
+			depth++
+		case ')':
+			if depth--; depth == 0 {
+				return at + 1
+			}
+		}
+	}
+	return -1
 }
 
 func (s *Store) List(options ListOptions) (ListData, error) {
@@ -214,7 +301,14 @@ func (s *Store) List(options ListOptions) (ListData, error) {
 			if options.Status == "published" {
 				view = record.published
 			}
-			summary.Body = plainSnippet(snippet(view.source, view.body, tokens), tokens)
+			source, indexed := view.source, view.body
+			if plain := plainLinks(source); plain != source {
+				// A keyword found only inside an address still has to be shown.
+				if folded := normalized(plain); containsAny(folded, tokens) {
+					source, indexed = plain, folded
+				}
+			}
+			summary.Body = plainSnippet(snippet(source, indexed, tokens), tokens)
 		}
 		documents = append(documents, summary)
 	}

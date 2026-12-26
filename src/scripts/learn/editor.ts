@@ -1,4 +1,4 @@
-import { ApiError, jsonRequest, requestJSON } from "../../lib/documents";
+import { ApiError, describeUnavailable, jsonRequest, requestJSON, unavailableDocuments } from "../../lib/documents";
 import {
   moveLesson,
   validateLearningPath,
@@ -295,8 +295,11 @@ get("learn-form").addEventListener("submit", async (event) => {
     dialog.close();
     await loadLearningPaths(saved.id);
   } catch (error) {
-    get("learn-save-status").textContent =
-      error instanceof Error ? error.message : "保存失败，请重试。";
+    const gone = unavailableDocuments(error);
+    const titleOf = (id: string) => availableDocuments().find((doc) => doc.id === id)?.title || "一篇文档";
+    get("learn-save-status").textContent = gone.length
+      ? `${describeUnavailable(gone, titleOf)}，路线还没有保存。请从章节里移除${gone.some((item) => item.state === "trash") ? "，或恢复它们" : ""}后再保存；其他修改都还在。`
+      : error instanceof Error ? error.message : "保存失败，请重试。";
     if (error instanceof ApiError && error.status === 409 && original) {
       get("learn-conflict").hidden = false;
       get<HTMLAnchorElement>("learn-latest").href = `/learn/?id=${original.id}`;

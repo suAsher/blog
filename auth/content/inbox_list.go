@@ -33,6 +33,10 @@ func (s *Store) listInbox(options inboxOptions) (inboxData, error) {
 		return inboxData{}, bad(500, "收件箱文档暂时无法读取。")
 	}
 	tags := map[string]int{}
+	selected := map[string]inboxSelected{}
+	for _, id := range options.Selected {
+		selected[id] = inboxSelected{ID: id, State: "deleted"}
+	}
 	for _, file := range files {
 		id := strings.TrimSuffix(file.Name(), ".json")
 		if !strings.HasSuffix(file.Name(), ".json") || !documentID.MatchString(id) {
@@ -41,6 +45,13 @@ func (s *Store) listInbox(options inboxOptions) (inboxData, error) {
 		record, err := s.searchRecordInRootLocked(directory, id, false, false)
 		if err != nil {
 			return inboxData{}, err
+		}
+		if _, ok := selected[id]; ok {
+			state := "available"
+			if record.status == "trash" {
+				state = "trash"
+			}
+			selected[id] = inboxSelected{id, record.working.summary.Title, state}
 		}
 		if record.status == "trash" {
 			continue
@@ -81,6 +92,9 @@ func (s *Store) listInbox(options inboxOptions) (inboxData, error) {
 		}
 	}
 	result.Tags = facetList(tags)
+	for _, id := range options.Selected {
+		result.Selected = append(result.Selected, selected[id])
+	}
 	sort.SliceStable(result.Documents, func(i, j int) bool {
 		a, b := result.Documents[i], result.Documents[j]
 		if order := researchTimeCompare(a.UpdatedAt, b.UpdatedAt); order != 0 {

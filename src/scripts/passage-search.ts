@@ -10,6 +10,7 @@ import {
 } from "../lib/passage-search";
 
 import { withoutQuotes } from "../lib/search-preview";
+import { readPlace, restorePlace, returning, savePlace } from "./list-place";
 
 const get = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -26,16 +27,12 @@ let generation = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let composing = false;
 let facetsPending = false;
-/** The result that was opened, when the reader comes back from it. */
-const OPENED = "asher-passage-opened-v1";
-let returnTo = -1;
-try {
-  const type = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type;
-  const opened = JSON.parse(sessionStorage.getItem(OPENED) || "null") as { search: string; index: number } | null;
-  if (type === "back_forward" && opened?.search === location.search && Number.isInteger(opened.index)) returnTo = opened.index;
-} catch {
-  /* The first result is a fine place to start. */
-}
+/** The passage on screen, for coming back to this page of results. */
+const PLACE = "asher-passage-place-v1";
+const rows = () => [...results.querySelectorAll<HTMLElement>(".passage-result")];
+const rowName = (row: HTMLElement) => row.querySelector(".passage-result-link")?.getAttribute("href") ?? "";
+let place = returning() ? readPlace(PLACE) : undefined;
+if (place) history.scrollRestoration = "manual";
 
 function node<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -243,20 +240,20 @@ async function search(focusResults = false, invalid?: string) {
       { signal: pending.signal },
     );
     if (token !== generation) return;
-    const rows = data.passages
+    const drawn = data.passages
       .map((item, index) => renderPassage(item, data.offset + index + 1))
       .filter((item): item is HTMLElement => Boolean(item));
-    results.replaceChildren(...rows);
+    results.replaceChildren(...drawn);
     const titles = data.offset === 0 ? (data.titles ?? []) : [];
     renderTitles(titles);
     status.textContent =
       data.total > 0
-        ? `${data.truncated ? "已检索范围内" : "找到"} ${data.total} 个片段 · 当前 ${data.offset + (rows.length ? 1 : 0)}–${data.offset + rows.length}`
+        ? `${data.truncated ? "已检索范围内" : "找到"} ${data.total} 个片段 · 当前 ${data.offset + (drawn.length ? 1 : 0)}–${data.offset + drawn.length}`
         : data.truncated
           ? "已检索范围内没有匹配"
           : "没有匹配的段落";
     if (titles.length) status.textContent = `${titles.length} 篇标题匹配 · ${status.textContent}`;
-    if (!rows.length && !titles.length) showEmpty(true);
+    if (!drawn.length && !titles.length) showEmpty(true);
     const budget = get("passage-budget");
     budget.hidden = !data.truncated;
     budget.textContent =
@@ -272,10 +269,8 @@ async function search(focusResults = false, invalid?: string) {
       const heading = get("passage-results-heading");
       heading.focus({ preventScroll: true });
       heading.scrollIntoView({ block: "start", behavior: "instant" });
-    } else if (returnTo >= 0) {
-      results.children[returnTo]?.scrollIntoView({ block: "center", behavior: "instant" });
-    }
-    returnTo = -1;
+    } else if (place) restorePlace(place, rows(), rowName);
+    place = undefined;
   } catch (error) {
     if (
       token !== generation ||
@@ -413,16 +408,10 @@ window.addEventListener("popstate", () => {
   restoreInputs();
   void search(false, restored.error);
 });
-results.addEventListener("click", (event) => {
-  const row = event.target instanceof Element && event.target.closest("a") ? event.target.closest(".passage-result") : null;
-  if (!row) return;
-  try {
-    sessionStorage.setItem(OPENED, JSON.stringify({ search: location.search, index: [...results.children].indexOf(row) }));
-  } catch {
-    /* Opening the article matters more. */
-  }
+window.addEventListener("pagehide", () => {
+  savePlace(PLACE, rows(), rowName);
+  cancel();
 });
-window.addEventListener("pagehide", cancel);
 restoreInputs();
 void search(false, initial.error);
 void loadFacets();

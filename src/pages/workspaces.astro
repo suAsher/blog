@@ -75,6 +75,14 @@ import '../styles/workspaces.css';
               ><button id="ws-reload" type="button" class="button">放弃本地编辑并读取最新版本</button>
             </div>
           </div>
+          <div id="ws-unavailable" class="ws-alert" hidden role="alert">
+            <strong>有资料已经失效。</strong>
+            <p id="ws-unavailable-text"></p>
+            <p id="ws-unavailable-hint">在垃圾箱里的资料，恢复以后可以直接再点「保存主题」。</p>
+            <div>
+              <button id="ws-unavailable-drop" type="button" class="button button-primary"></button>
+            </div>
+          </div>
           <div id="ws-gone" class="ws-alert" hidden role="alert">
             <strong>这个主题已在另一处删除。</strong>
             <p>下面只是本页留下的副本，还没有保存在任何地方。需要的话可以另存，或复制问题带走。</p>

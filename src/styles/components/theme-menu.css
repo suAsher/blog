@@ -23,7 +23,8 @@
   right: 0;
   z-index: 60;
   display: grid;
-  width: 168px;
+  width: 10.5rem;
+  max-width: calc(100vw - 24px);
   padding: 5px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
@@ -34,14 +35,14 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 38px;
+  min-height: 2.375rem;
   padding: 7px 10px;
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
   color: var(--text);
   font: inherit;
-  font-size: 14px;
+  font-size: 0.875rem;
   text-align: left;
   cursor: pointer;
 }

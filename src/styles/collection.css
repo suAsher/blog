@@ -208,6 +208,9 @@
   margin-top: 36px;
   line-height: 1.9;
 }
+#library-empty-continue {
+  margin-right: 8px;
+}
 .empty-state {
   padding: 75px 25px;
   text-align: center;

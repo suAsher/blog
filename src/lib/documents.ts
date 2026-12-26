@@ -116,3 +116,20 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
+
+export interface UnavailableDocument {
+  id: string;
+  state: "trash" | "deleted";
+}
+/** The documents a refused change named as gone; empty for every other failure. */
+export function unavailableDocuments(error: unknown): UnavailableDocument[] {
+  if (!(error instanceof ApiError) || error.code !== "DOCUMENTS_UNAVAILABLE") return [];
+  const listed = (error.data as { unavailable?: { id: string; state: string }[] } | undefined)?.unavailable ?? [];
+  return listed.map(({ id, state }) => ({ id, state: state === "trash" ? "trash" : "deleted" }));
+}
+/** "《甲》、《乙》在垃圾箱里", ready for a sentence that says what to do next. */
+export function describeUnavailable(items: UnavailableDocument[], titleOf: (id: string) => string): string {
+  const names = items.slice(0, 5).map(({ id }) => `《${titleOf(id)}》`).join("、") + (items.length > 5 ? ` 等 ${items.length} 篇` : "");
+  const trashed = items.filter((item) => item.state === "trash").length;
+  return names + (trashed === items.length ? "在垃圾箱里" : trashed ? "已在垃圾箱里或永久删除" : "已永久删除");
+}

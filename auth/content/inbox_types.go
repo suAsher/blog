@@ -57,9 +57,19 @@ type inboxData struct {
 	Tags      []Facet         `json:"tags"`
 	Routes    []inboxRoute    `json:"routes"`
 	Views     []inboxView     `json:"views"`
+	Selected  []inboxSelected `json:"selected,omitempty"`
+}
+
+// inboxSelected is the present state of a document the page holds a tick for,
+// whether or not the current filter lists it.
+type inboxSelected struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	State string `json:"state"`
 }
 type inboxOptions struct {
 	Filter        inboxFilter
+	Selected      []string
 	Limit, Offset int
 }
 type inboxBatchRequest struct {

@@ -1,4 +1,4 @@
-import { ApiError } from "../../lib/documents";
+import { ApiError, describeUnavailable, unavailableDocuments } from "../../lib/documents";
 import {
   inboxQuery,
   inboxStages,
@@ -37,9 +37,18 @@ const hiddenSelection = () => {
   const visible = visibleSelection();
   return selected.filter((id) => !visible.includes(id));
 };
-/** Selected documents the server has refused because they no longer exist there. */
+/** Selected documents that cannot be updated now, as the server last described them. */
 const unavailable = new Map<string, "trash" | "deleted">();
 const unavailableSelection = () => selected.filter((id) => unavailable.has(id));
+/** Whether the last batch was refused, or the page noticed before one was sent. */
+let refused = false;
+function learnStates(states: InboxData["selected"] = []) {
+  for (const { id, title, state } of states) {
+    if (title) titles.set(id, title);
+    if (state === "available") unavailable.delete(id);
+    else unavailable.set(id, state);
+  }
+}
 const titleOf = (id: string) => titles.get(id) || "标题未知的资料";
 
 function status(message: string) {
@@ -136,11 +145,14 @@ function syncHiddenSelection(locked: boolean) {
 function syncUnavailable() {
   const blocked = unavailableSelection();
   get("inbox-unavailable").hidden = !blocked.length;
-  if (!blocked.length) return;
-  const trashed = blocked.filter((id) => unavailable.get(id) === "trash").length;
-  const names = blocked.slice(0, 5).map((id) => `《${titleOf(id)}》`).join("、") + (blocked.length > 5 ? ` 等 ${blocked.length} 篇` : "");
+  if (!blocked.length) {
+    refused = false;
+    return;
+  }
+  const items = blocked.map((id) => ({ id, state: unavailable.get(id)! }));
+  const restorable = items.every((item) => item.state === "trash");
   get("inbox-unavailable-text").textContent =
-    `没有更新任何一篇：${names}${trashed === blocked.length ? "在垃圾箱里，要整理请先恢复" : trashed ? "已在垃圾箱里或永久删除" : "已永久删除"}。`;
+    `${refused ? "没有更新任何一篇：" : "现在不能更新："}${describeUnavailable(items, titleOf)}${restorable ? "，要整理请先恢复，回到这里会自动可用" : ""}。`;
   get("inbox-drop-unavailable").textContent = `取消选择这 ${blocked.length} 篇，保留其余`;
 }
 
@@ -196,11 +208,12 @@ async function refresh(message = "") {
   status("正在读取资料…");
   syncControls();
   try {
-    data = await loadInbox(filter, offset);
+    data = await loadInbox(filter, offset, selected);
     if (data.total > 0 && offset >= data.total) {
       offset = Math.floor((data.total - 1) / 50) * 50;
-      data = await loadInbox(filter, offset);
+      data = await loadInbox(filter, offset, selected);
     }
+    learnStates(data.selected);
     conflicted = false;
     loaded = true;
     get("inbox-conflict-reload").hidden = true;
@@ -217,11 +230,10 @@ async function refresh(message = "") {
 }
 
 function writeFailure(error: unknown) {
-  const refused = error instanceof ApiError && error.code === "DOCUMENTS_UNAVAILABLE"
-    ? (error.data as { unavailable?: { id: string; state: string }[] } | undefined)?.unavailable
-    : undefined;
-  if (refused?.length) {
-    for (const { id, state } of refused) unavailable.set(id, state === "trash" ? "trash" : "deleted");
+  const gone = unavailableDocuments(error);
+  if (gone.length) {
+    refused = true;
+    for (const { id, state } of gone) unavailable.set(id, state);
     syncControls();
     status("整理进度没有保存，原因写在上方的批量整理里。");
     get("inbox-drop-unavailable").focus();
@@ -243,6 +255,23 @@ async function saveStage(onlyVisible = false) {
   const targets = onlyVisible ? visibleSelection() : [...selected];
   if (!targets.length) return;
   const stage = get<HTMLSelectElement>("inbox-stage").value as InboxStage;
+  // Look once more before asking to confirm titles that may be gone by now. Only the
+  // state of the ticked items is taken over; a newer list still counts as a conflict.
+  busy = true;
+  syncControls();
+  try {
+    learnStates((await loadInbox(filter, offset, targets)).selected);
+  } catch {
+    /* The server checks every item again when the batch arrives. */
+  }
+  busy = false;
+  syncControls();
+  if (targets.some((id) => unavailable.has(id))) {
+    status("整理进度没有提交，原因写在上方的批量整理里。");
+    get("inbox-drop-unavailable").focus();
+    get("inbox-batch").scrollIntoView({ block: "nearest", behavior: "instant" });
+    return;
+  }
   if (!onlyVisible && hidden.length) {
     const named = hidden.slice(0, 8).map((id) => `· ${titleOf(id)}`).join("\n");
     const more = hidden.length > 8 ? `\n· 另外 ${hidden.length - 8} 篇` : "";
@@ -400,5 +429,33 @@ get("inbox-conflict-reload").addEventListener("click", () => {
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) void refresh();
 });
+let checkedAt = 0;
+/** Coming back to an idle tab: titles, stages and ticked items may have changed elsewhere. */
+async function checkAgain() {
+  if (busy || conflicted || !loaded || document.hidden || Date.now() - checkedAt < 2000) return;
+  checkedAt = Date.now();
+  const before = data, asked = [...selected], view = JSON.stringify([filter, offset]);
+  try {
+    const latest = await loadInbox(filter, offset, asked);
+    if (busy || data !== before || view !== JSON.stringify([filter, offset])) return;
+    learnStates(latest.selected);
+    const { selected: _now, ...shown } = latest;
+    const { selected: _then, ...known } = before!;
+    if (JSON.stringify(shown) === JSON.stringify(known)) return syncControls();
+    // Drawing the list again resets the filter fields; what is being typed there stays.
+    const fields = ["inbox-search", "inbox-tag", "inbox-route"].map((id) => get<HTMLInputElement | HTMLSelectElement>(id));
+    const values = fields.map((field) => field.value);
+    const focused = document.activeElement?.closest<HTMLElement>(".inbox-item")?.dataset.id;
+    data = latest;
+    render();
+    fields.forEach((field, index) => { field.value = values[index]; });
+    if (focused) document.querySelector<HTMLElement>(`.inbox-item[data-id="${focused}"] input`)?.focus({ preventScroll: true });
+    status("另一处有更新，列表已换成最新状态。勾选仍保留。");
+  } catch {
+    /* The list stays as it was; the next action reports a lost connection. */
+  }
+}
+window.addEventListener("focus", () => void checkAgain());
+document.addEventListener("visibilitychange", () => void checkAgain());
 get<HTMLInputElement>("inbox-search").value = filter.q;
 void refresh();

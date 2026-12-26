@@ -94,7 +94,7 @@ test('bookmarks persist after reload and can be removed from the shelf', async (
   await expect(page.locator('.privacy-note')).toContainText('阅读记录支持跨设备同步');
   await expect(page.locator('.privacy-note')).toContainText('主题与加密离线副本仅留在此设备');
   await page.getByRole('button', { name: savedLabel, exact: true }).click();
-  await expect(page.getByRole('heading', { name: '书架空着，好奇心没有' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '还没有收藏文章' })).toBeVisible();
   await page.reload();
   await expect(page.locator('#library-results .article-card')).toHaveCount(0);
 });

@@ -1,4 +1,5 @@
 import {
+  ApiError,
   requestJSON,
   jsonRequest,
   type DocumentList,
@@ -39,6 +40,9 @@ const measurements = document.querySelector<HTMLFormElement>("#measurements")!;
 const pageSize = 6;
 const selected = new Map<string, ExperimentRecord>();
 const records = () => Array.from(selected.values());
+/** What became of a selected record since it was ticked. The comparison keeps the chosen version. */
+type Newest = { version: number; record?: ExperimentRecord } | "gone";
+const newest = new Map<string, Newest>();
 const lifetime = new AbortController();
 const { signal } = lifetime;
 let offset = 0,
@@ -58,8 +62,63 @@ const key = () =>
 
 // A record corrected in another tab must not keep its old line here.
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && !reading && !list.contains(document.activeElement)) void load(offset);
+  if (document.hidden) return;
+  if (!reading && !list.contains(document.activeElement)) void load(offset);
+  else void checkSelected();
 });
+let checks = 0;
+/** Selected records can leave the list when it is filtered, so ask about them by themselves. */
+async function checkSelected() {
+  const ticket = ++checks;
+  const found = await Promise.all(records().map(async ({ id, version }): Promise<[string, Newest | undefined] | undefined> => {
+    try {
+      const detail = await requestJSON<DocumentDetail>("/api/documents/" + encodeURIComponent(id), { signal });
+      if (detail.status === "trash") return [id, "gone"];
+      if (detail.version === version) return [id, undefined];
+      try {
+        return [id, { version: detail.version, record: readRecord(detail) }];
+      } catch {
+        return [id, { version: detail.version }];
+      }
+    } catch (e) {
+      return e instanceof ApiError && e.status === 404 ? [id, "gone"] : undefined;
+    }
+  }));
+  if (ticket !== checks || signal.aborted) return;
+  const before = JSON.stringify([...newest]);
+  for (const item of found) {
+    if (!item || !selected.has(item[0])) continue;
+    if (item[1]) newest.set(item[0], item[1]);
+    else newest.delete(item[0]);
+  }
+  if (before !== JSON.stringify([...newest])) render();
+}
+function updateNote(record: ExperimentRecord) {
+  const update = newest.get(record.id);
+  if (!update) return undefined;
+  const note = element("div", "archive-update");
+  note.setAttribute("role", "note");
+  const using = "正在用 v" + record.version;
+  if (update === "gone") {
+    note.append(element("p", "", using + "。原记录已在垃圾箱里或永久删除，这里的对比不受影响。"));
+    return note;
+  }
+  const same = update.record && JSON.stringify(update.record.metrics) === JSON.stringify(record.metrics);
+  note.append(element("p", "", using + "，已有 v" + update.version + "：" +
+    (!update.record ? "新版读不出测量表，请打开原记录查看。" : same ? "测量值相同。" : recordSummary(update.record))));
+  if (update.record) {
+    const swap = element("button", "", "换成 v" + update.version);
+    swap.setAttribute("aria-label", "把 " + record.title + " 换成 v" + update.version);
+    swap.onclick = () => {
+      selected.set(record.id, update.record!);
+      newest.delete(record.id);
+      render();
+      pick("selected").querySelector<HTMLElement>(`details[data-id="${record.id}"] summary`)?.focus();
+    };
+    note.append(swap);
+  }
+  return note;
+}
 pick("new").addEventListener("click", () => measurements.dispatchEvent(new CustomEvent("experiment:new")));
 
 function syncBoxes() {
@@ -86,6 +145,7 @@ async function toggle(box: HTMLInputElement) {
   error.textContent = "";
   if (!box.checked) {
     selected.delete(box.value);
+    newest.delete(box.value);
     render();
     return;
   }
@@ -100,6 +160,7 @@ async function toggle(box: HTMLInputElement) {
     );
     if (signal.aborted) return;
     selected.set(detail.id, readRecord(detail));
+    newest.delete(detail.id);
     render();
   } catch (e) {
     if (!signal.aborted) error.textContent = (e as Error).message;
@@ -175,6 +236,7 @@ async function load(start: number) {
       box.addEventListener("change", () => void toggle(box));
     }
     syncBoxes();
+    void checkSelected();
     pick("pages").hidden = data.total <= pageSize;
     prev.disabled = start === 0;
     next.disabled = end >= data.total;
@@ -228,12 +290,15 @@ function render() {
     remove.setAttribute("aria-label", "移除 " + r.title);
     remove.onclick = () => {
       selected.delete(r.id);
+      newest.delete(r.id);
       render();
       if (selected.size) reference.focus();
       else query.focus();
     };
     row.append(details, reuse, remove);
     container.append(row);
+    const note = updateNote(r);
+    if (note) container.append(note);
     return letter;
   });
   syncBoxes();
@@ -366,6 +431,7 @@ pick("csv").onclick = () => download("csv");
 pick("json").onclick = () => download("json");
 pick("clear").onclick = () => {
   selected.clear();
+  newest.clear();
   error.textContent = "";
   render();
 };
