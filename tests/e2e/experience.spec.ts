@@ -323,3 +323,21 @@ test.describe('real accelerated writing and content publishing', () => {
     await expect(page.locator('body')).not.toHaveClass(/writing-focus/);
   });
 });
+
+test("every page follows the browser's font size and none scrolls sideways", async ({ page, content }) => {
+  const doc = await content.action(await content.create(sampleContent("字号", "## 小节\n\n正文跟随浏览器字号。")), "publish");
+  for (const path of [`/articles/${doc.id}/`, "/", "/articles/", "/library/", "/account/", `/manage/?id=${doc.id}`, "/blog/"]) {
+    await page.goto(path);
+    const text = page.locator(path.startsWith("/articles/") && path.length > 12 ? "#article-body p" : path === "/blog/" ? ".site-header nav a" : "body").first();
+    await expect(text).toBeVisible();
+    const size = () => text.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+    const usual = await size();
+    for (const [root, factor] of [[24, 1.5], [20, 1.25]] as const) {
+      await page.evaluate((value) => { document.documentElement.style.fontSize = `${value}px`; }, root);
+      expect(await size(), `${path} ${root}`).toBeCloseTo(usual * factor, 1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${path} ${root}`).toBeLessThanOrEqual(0);
+    }
+    await page.evaluate(() => { document.documentElement.style.fontSize = "9px"; });
+    expect(await size(), path).toBeGreaterThanOrEqual(12);
+  }
+});

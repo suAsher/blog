@@ -232,3 +232,8 @@
     padding-block: 10px;
   }
 }
+/* On phones the site name shares its row with the icons, so enlarged type stops short of them. */
+@media (min-width: 361px) and (max-width: 600px) {
+  .site-header .brand { font-size: min(16px, 4.5vw); }
+  .site-header .brand-zh { font-size: min(14px, 3.9vw); }
+}

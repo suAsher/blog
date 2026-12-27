@@ -17,6 +17,10 @@ input,
 select {
   font: inherit;
 }
+/* The browser's own size for text areas, stated so that it scales like the rest. */
+textarea {
+  font-size: 13.3333px;
+}
 button,
 a,
 input,

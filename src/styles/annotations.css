@@ -30,7 +30,7 @@ html:has(#annotation-panel[open]) {
   width: var(--annotation-width);
   /* Beside the column, level with the words being annotated. */
   margin: var(--annotation-top, auto) auto auto max(16px, calc(var(--annotation-gutter, 427px) - var(--annotation-width) - 16px));
-  max-height: calc(100dvh - var(--annotation-top, 16px) - 16px);
+  max-height: min(calc(100dvh - var(--annotation-top, 16px) - 16px), var(--annotation-room, 100dvh));
   padding: 0;
   border: 1px solid var(--line-strong);
   background: var(--surface);
@@ -63,6 +63,14 @@ html:has(#annotation-panel[open]) {
 .annotation-editor textarea { display: block; width: 100%; min-height: 7rem; resize: vertical; box-sizing: border-box; }
 .annotation-editor textarea, .annotation-editor select { background: var(--bg); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: .65rem; font: inherit; font-size: 1rem; }
 .annotation-editor select { max-width: 100%; }
+/* Little room above or below the words: a smaller form, with its buttons always in reach. */
+#annotation-panel.is-tight .annotation-editor { padding: 14px 18px 0; }
+.is-tight .annotation-editor h2 { margin: 0 0 8px; }
+.is-tight .annotation-editor #annotation-selected-quote { max-height: 3.4em; margin-bottom: 8px; }
+.is-tight .annotation-editor .annotation-palette { margin: 8px 0; }
+.is-tight .annotation-editor label { margin-top: 6px; }
+.is-tight .annotation-editor textarea { height: 4.4rem; min-height: 3.6rem; }
+.is-tight .annotation-editor .annotation-actions { position: sticky; bottom: 0; margin-top: 6px; padding: 8px 0 12px; background: var(--surface); }
 .annotation-list { list-style: none; padding: 0; display: grid; gap: 1rem; margin-top: 1.5rem; }
 .annotation-card { padding: 1.25rem; border: 1px solid var(--line); border-radius: 8px; scroll-margin-top: 6rem; min-width: 0; }
 .annotation-card:target { border-color: var(--accent); }

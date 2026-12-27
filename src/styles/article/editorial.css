@@ -44,8 +44,8 @@
 .article-overview ol {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 30px;
-  padding-left: 22px;
+  gap: 12px max(30px, 2.2em);
+  padding-left: max(22px, 1.6em);
   margin-top: 14px;
   color: var(--muted);
   font-size: 13px;

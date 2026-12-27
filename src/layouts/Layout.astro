@@ -34,7 +34,7 @@ const moreActive = ['library', 'graph', 'manage', 'workspaces', 'ask', 'about', 
           const preferences = JSON.parse(raw);
           if (preferences && typeof preferences === 'object' && !Array.isArray(preferences)) {
             const style = document.documentElement.style;
-            if ([17, 19, 21].includes(preferences.fontSize)) style.setProperty('--reading-font-size', preferences.fontSize + 'px');
+            if ([17, 19, 21].includes(preferences.fontSize)) style.setProperty('--reading-font-size', preferences.fontSize / 16 + 'rem');
             if ([680, 760, 860].includes(preferences.width)) style.setProperty('--reading-column', preferences.width + 'px');
             if ([1.8, 2, 2.2].includes(preferences.lineHeight)) style.setProperty('--reading-line-height', String(preferences.lineHeight));
           }

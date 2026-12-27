@@ -14,5 +14,5 @@ export function parseReadingPreferences(raw: string | null): ReadingPreferences 
   } catch { return { ...DEFAULT_READING_PREFERENCES }; }
 }
 export function readingVariables(value: ReadingPreferences): Record<string,string> {
-  return { '--reading-font-size':`${value.fontSize}px`, '--reading-column':`${value.width}px`, '--reading-line-height':String(value.lineHeight) };
+  return { '--reading-font-size':`${value.fontSize / 16}rem`, '--reading-column':`${value.width}px`, '--reading-line-height':String(value.lineHeight) };
 }

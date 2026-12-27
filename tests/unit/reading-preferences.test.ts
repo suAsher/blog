@@ -15,6 +15,6 @@ describe('reading preferences', () => {
     const valid=parseReadingPreferences('{"fontSize":17,"width":680}');
     expect(valid).toEqual({fontSize:17,width:680,lineHeight:2});
     expect(parseReadingPreferences(null)).not.toBe(DEFAULT_READING_PREFERENCES);
-    expect(readingVariables(valid)).toEqual({ '--reading-font-size':'17px','--reading-column':'680px','--reading-line-height':'2' });
+    expect(readingVariables(valid)).toEqual({ '--reading-font-size':'1.0625rem','--reading-column':'680px','--reading-line-height':'2' });
   });
 });

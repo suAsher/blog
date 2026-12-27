@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import { readFile, writeFile } from 'node:fs/promises';
 import { privatePWA } from './src/build/pwa-integration.mjs';
+import { scalableType } from './src/build/scalable-type.mjs';
 
 // The anonymous login page may load only its exact public asset paths. Share
 // canonical tokens without exposing the authenticated /_astro/ asset tree.
@@ -48,5 +49,6 @@ export default defineConfig({
       wrap: false,
     },
   },
+  vite: { css: { postcss: { plugins: [scalableType()] } } },
   devToolbar: { enabled: false },
 });

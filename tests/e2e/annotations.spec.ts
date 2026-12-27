@@ -135,8 +135,8 @@ test.describe("persisted paragraph annotations", () => {
       }
     }
     // Without room beside the column, the words themselves stay uncovered.
-    await page.setViewportSize({ width: 1000, height: 900 });
-    for (const block of ["start", "center", "end"] as const) {
+    for (const [height, block] of [900, 800, 700].flatMap((height) => (["start", "center", "end"] as const).map((block) => [height, block] as const))) {
+      await page.setViewportSize({ width: 1000, height });
       const paragraph = page.locator("#article-body p", { hasText: "第 12 段" });
       await paragraph.evaluate((element, block) => element.scrollIntoView({ block, behavior: "instant" }), block);
       await selectExcerpt(page, "第 12 段");
@@ -149,7 +149,10 @@ test.describe("persisted paragraph annotations", () => {
         const { top, bottom } = range.getBoundingClientRect();
         return { top, bottom };
       });
-      expect(box.y >= line.bottom || box.y + box.height <= line.top, block).toBe(true);
+      expect(box.y >= line.bottom || box.y + box.height <= line.top, `${height} ${block}`).toBe(true);
+      expect(box.y + box.height).toBeLessThanOrEqual(height - 15);
+      const save = (await page.locator("#annotation-save").boundingBox())!;
+      expect(save.y + save.height, `${height} ${block}`).toBeLessThanOrEqual(box.y + box.height);
       await page.locator("#annotation-cancel").click();
     }
   });

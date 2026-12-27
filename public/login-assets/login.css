@@ -219,7 +219,7 @@ svg {
   stroke-width: 6;
   stroke-linejoin: round;
   paint-order: stroke;
-  font: 550 19px var(--font-sans);
+  font: 550 1.1875rem var(--font-sans);
 }
 @keyframes ring-grow {
   from {

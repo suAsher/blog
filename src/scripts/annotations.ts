@@ -228,17 +228,32 @@ export function initAnnotations(
   }
   /** Where the annotated words, or the card being edited, sit on screen. */
   let anchor = { top: 0, bottom: 0 };
+  /** Narrow windows show the panel as a sheet along the bottom edge. */
+  const sheet = window.matchMedia("(max-width: 900px)");
   function sizePanel() {
     const viewport = window.visualViewport;
     if (!panel.open) return;
     panel.style.setProperty("--annotation-gutter", `${article.getBoundingClientRect().left}px`);
     panel.style.removeProperty("--annotation-top");
-    const height = panel.offsetHeight;
-    const lowest = window.innerHeight - height - 16;
+    panel.style.removeProperty("--annotation-room");
+    panel.classList.remove("is-tight");
+    let height = panel.offsetHeight;
     // Level with the words when there is room beside them; otherwise clear of them.
     let top = anchor.top - 24;
-    if (panel.getBoundingClientRect().right > article.getBoundingClientRect().left)
-      top = anchor.bottom + 12 <= lowest ? anchor.bottom + 12 : anchor.top - height - 12;
+    if (sheet.matches) top = 16;
+    else if (panel.getBoundingClientRect().right > article.getBoundingClientRect().left) {
+      const above = anchor.top - 28;
+      const below = window.innerHeight - anchor.bottom - 28;
+      const room = Math.max(above, below);
+      if (height > room) {
+        panel.classList.add("is-tight");
+        // A passage that fills the window leaves no free side; then only its end is covered.
+        if (room >= 220) panel.style.setProperty("--annotation-room", `${Math.floor(room)}px`);
+        height = panel.offsetHeight;
+      }
+      top = height <= below || room < 220 ? anchor.bottom + 12 : anchor.top - height - 12;
+    }
+    const lowest = window.innerHeight - height - 16;
     panel.style.setProperty("--annotation-top", `${Math.round(Math.max(16, Math.min(top, lowest)))}px`);
     if (!viewport) return;
     panel.style.setProperty("--annotation-height", `${viewport.height}px`);
