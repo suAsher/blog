@@ -11,6 +11,15 @@
   display: none !important;
 }
 
+/* Titles end their lines between words. */
+.title-headline.is-worded {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.title-piece {
+  white-space: nowrap;
+}
+
 /* Code */
 .code-container {
   --block-bg: var(--input, var(--code-bg));

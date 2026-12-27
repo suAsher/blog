@@ -153,10 +153,6 @@ circle.cover-arc.is-second,
   line-height: 1.5;
   letter-spacing: 0;
 }
-.title-headline.is-worded {
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
 .title-divider {
   position: absolute;
   opacity: 0;

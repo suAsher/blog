@@ -1,4 +1,5 @@
 import { titleParts } from '../lib/editorial-reader';
+import { wordWrap } from '../reader-kit/headline';
 import { growthRings, ringsForMinutes } from '../lib/rings';
 import { articleRings, element } from './shared';
 
@@ -13,27 +14,12 @@ function node(name: string, attributes: Record<string, string | number>, classNa
   return part;
 }
 
-/** Lets a large title break between words, never inside one. Adds no text. */
-function headlineNode(text: string): HTMLElement {
-  const line = element('span', 'title-headline');
-  if (typeof Intl.Segmenter !== 'function') { line.textContent = text; return line; }
-  line.classList.add('is-worded');
-  let previous = '';
-  for (const { segment, isWordLike } of new Intl.Segmenter('zh', { granularity: 'word' }).segment(text)) {
-    // Punctuation stays with the word before it; an opening mark with the one after.
-    if (previous && isWordLike && !/[（(「『“‘《【/._-]$/.test(previous)) line.append(document.createElement('wbr'));
-    line.append(segment);
-    previous = segment;
-  }
-  return line;
-}
-
 /** The title keeps its exact text; only its two halves are set differently. */
 export function titleNodes(title: string): HTMLElement[] {
   const { kicker, headline } = titleParts(title);
   return kicker
-    ? [element('span', 'title-kicker', kicker), element('span', 'title-divider', '｜'), headlineNode(headline)]
-    : [headlineNode(headline)];
+    ? [element('span', 'title-kicker', kicker), element('span', 'title-divider', '｜'), wordWrap(element('span', 'title-headline', headline))]
+    : [wordWrap(element('span', 'title-headline', headline))];
 }
 
 /** The article's own growth rings, the ones its card shows, grown out behind the

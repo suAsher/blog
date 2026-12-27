@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { columnKinds, measure, namesRows } from "../../src/reader-kit/table";
+import { pieces } from "../../src/reader-kit/headline";
 import { diagramName } from "../../src/reader-kit/diagram-engine";
 
 describe("tables in the reader", () => {
@@ -28,4 +29,25 @@ it("names each kind of diagram", () => {
   expect(diagramName("sequenceDiagram\n A->>B: x")).toBe("时序图");
   expect(diagramName("  flowchart TD\n A-->B")).toBe("流程图");
   expect(diagramName("unknown")).toBe("图解");
+});
+
+describe("title lines", () => {
+  it("keeps short Chinese words whole that the browser takes apart", () => {
+    const titles: [string, string[]][] = [
+      ["72 卡 AllToAll 回落 22%，先查映射、分块还是托盘", ["回落", "映射", "托盘"]],
+      ["GET 写入数据库之前，排查尾延迟和前缀缓存", ["写入", "数据库", "排查", "尾延迟", "前缀"]],
+      ["会话标识、端口与首字节，哪一步慢了？", ["会话", "端口", "首字节", "哪一步", "慢了？"]],
+      ["时限从 2 秒收紧到 1.2 秒，64 张卡的分布式训练、后训练", ["2 秒", "1.2 秒", "64 张卡", "后训练"]],
+    ];
+    for (const [title, words] of titles) {
+      const parts = pieces(title);
+      expect(parts.join("")).toBe(title);
+      for (const word of words) expect(parts.some((part) => part.includes(word)), `${word} in ${parts.join("|")}`).toBe(true);
+    }
+  });
+  it("still leaves places to break and never starts a line with punctuation", () => {
+    const parts = pieces("重试之前，先决定哪些结果可以再试？");
+    expect(parts.length).toBeGreaterThan(4);
+    expect(parts.every((part) => !/^[，。？、！]/.test(part))).toBe(true);
+  });
 });

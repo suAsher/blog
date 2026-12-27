@@ -1,10 +1,13 @@
 /** Public article pages: the text is complete without this file. It only adds
  * ways to read what the server already sent. */
 import '../reader-kit/kit.css';
+import { wordWrap } from '../reader-kit/headline';
 import { enhanceCode } from '../reader-kit/code';
 import { enhanceImages } from '../reader-kit/image';
 import { enhanceTables } from '../reader-kit/table';
 
+const headline = document.querySelector<HTMLElement>('.title-headline');
+if (headline) wordWrap(headline);
 const body = document.querySelector<HTMLElement>('.prose');
 if (body && !body.dataset.kit) {
   body.dataset.kit = 'ready';

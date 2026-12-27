@@ -22,6 +22,28 @@ test("an article opens with its own cover, the same one signed in and in public"
       await expect(title).toHaveText(TITLE);
       await expect(title.locator(".title-headline")).toHaveText("重试之前，先决定哪些结果可以再试");
       await expect(page.locator(".cover-numeral")).toHaveText("100");
+      // However narrow the window, no line ends inside a word.
+      const size = page.viewportSize()!;
+      for (const width of [320, 390, 768]) {
+        await page.setViewportSize({ width, height: 844 });
+        const ends = await title.locator(".title-headline").evaluate((line) => {
+          const ends: string[] = [];
+          let last: { text: string; top: number } | undefined;
+          for (const node of [...line.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE)) {
+            for (let index = 0; index < node.textContent!.length; index++) {
+              const range = document.createRange();
+              range.setStart(node, index); range.setEnd(node, index + 1);
+              const { top } = range.getBoundingClientRect();
+              if (last && top - last.top > 10) ends.push(index ? `${last.text}|${node.textContent![index]}` : "");
+              last = { text: node.textContent![index], top };
+            }
+          }
+          return ends;
+        });
+        expect(ends.filter(Boolean)).toEqual([]);
+        expect(ends.length).toBeGreaterThan(0);
+      }
+      await page.setViewportSize(size);
       await expect(page.locator("[data-tone]").first()).toHaveAttribute("data-tone", "1");
       // The text opens with the summary, so the cover does not say it as well.
       await expect(page.locator(".cover-band").getByText(OPENING)).toBeHidden();
