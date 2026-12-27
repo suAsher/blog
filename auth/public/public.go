@@ -28,8 +28,10 @@ var files embed.FS
 
 const (
 	cacheTTL    = 30 * time.Second
-	visibleTags = 6 // the rest fold into a disclosure
-	minContents = 3 // shorter articles need no table of contents
+	visibleTags = 8  // the next ones fold into a disclosure
+	listedTags  = 30 // rarer ones are reached from their articles
+	shownTags   = 3  // on an article's cover
+	minContents = 3  // shorter articles need no table of contents
 )
 
 // Site describes the public identity used in pages, feeds and share cards.
@@ -86,12 +88,7 @@ func New(store *content.Store, site Site) *Handler {
 		"tagURL": func(tag string) string {
 			return "/blog/?tag=" + url.QueryEscape(tag)
 		},
-		"year": func(date string) string {
-			if len(date) >= 4 {
-				return date[:4]
-			}
-			return ""
-		},
+		"top": func(tags []string) []string { return tags[:min(len(tags), shownTags)] },
 	}
 	pages := template.Must(template.New("").Funcs(funcs).ParseFS(files, "templates/*.html"))
 	return &Handler{store: store, site: site, pages: pages, css: css, theme: theme, now: time.Now}
@@ -199,7 +196,7 @@ type page struct {
 	Published   string
 	Modified    string
 	Tag         string
-	Groups      []group
+	Documents   []content.PublicSummary
 	Tags        []tagCount // most used first
 	MoreTags    []tagCount
 	MoreOpen    bool // the current tag is among MoreTags
@@ -210,11 +207,6 @@ type page struct {
 	About       *content.PublicSummary
 	IsAbout     bool
 	Total       int
-}
-
-type group struct {
-	Year      string
-	Documents []content.PublicSummary
 }
 
 type tagCount struct {
@@ -260,7 +252,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	}
 	counts := map[string]int{}
 	order := []string{}
-	groups := []group{}
+	documents := []content.PublicSummary{}
 	total := 0
 	for _, d := range index.Documents {
 		matched := tag == ""
@@ -277,14 +269,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		total++
-		year := "未注明"
-		if len(d.Date) >= 4 {
-			year = d.Date[:4]
-		}
-		if len(groups) == 0 || groups[len(groups)-1].Year != year {
-			groups = append(groups, group{Year: year})
-		}
-		groups[len(groups)-1].Documents = append(groups[len(groups)-1].Documents, d)
+		documents = append(documents, d)
 	}
 	tags := make([]tagCount, 0, len(order))
 	for _, name := range order {
@@ -294,6 +279,15 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	more, moreOpen := []tagCount{}, false
 	if len(tags) > visibleTags+1 {
 		tags, more = tags[:visibleTags], tags[visibleTags:]
+		if limit := listedTags - visibleTags; len(more) > limit {
+			rest := more[limit:]
+			more = more[:limit:limit]
+			for _, t := range rest {
+				if strings.EqualFold(t.Name, tag) {
+					more = append(more, t) // the one being read stays in the list
+				}
+			}
+		}
 		for _, t := range more {
 			moreOpen = moreOpen || strings.EqualFold(t.Name, tag)
 		}
@@ -313,7 +307,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		description = index.about.Description
 	}
 	h.render(w, http.StatusOK, "list", page{Site: h.site, Title: title, Description: description,
-		Canonical: canonical, Type: "website", Tag: tag, Groups: groups, Tags: tags, MoreTags: more, MoreOpen: moreOpen,
+		Canonical: canonical, Type: "website", Tag: tag, Documents: documents, Tags: tags, MoreTags: more, MoreOpen: moreOpen,
 		Total: total, About: index.about})
 }
 

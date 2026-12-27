@@ -293,7 +293,7 @@ body {
 }
 .card-category > .demo-mark {
   color: var(--tone);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 .featured-label {

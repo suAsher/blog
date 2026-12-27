@@ -25,10 +25,6 @@ export function readingMinutes(body: string): number {
   return Math.max(1, Math.ceil(characters / 350 + words / 200 + lines / 30));
 }
 
-export function formatDate(date: Date): string {
-  return date.toISOString().slice(0, 10).replaceAll('-', '.');
-}
-
 export function toSearchArticle(entry: CollectionEntry<'articles'>): SearchArticle {
   return {
     id: entry.id,

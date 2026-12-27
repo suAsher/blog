@@ -132,7 +132,7 @@ a:hover { text-decoration-thickness: 2px; }
 .lede { color: var(--muted); font-size: max(12px, 1.0625rem); margin: 0; max-width: 680px; }
 
 .list-layout { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 56px; padding-bottom: 80px; }
-.year h2 { font-size: max(12px, 1.375rem); font-weight: 650; margin: 36px 0 14px; }
+.list-layout h2 { font-size: max(12px, 1.375rem); font-weight: 650; margin: 36px 0 14px; }
 .posts { list-style: none; margin: 0; padding: 4px 28px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
 .post { padding: 20px 0; border-bottom: 1px solid var(--line); }
 .post:last-child { border-bottom: 0; }
@@ -143,7 +143,7 @@ a:hover { text-decoration-thickness: 2px; }
 .meta { color: var(--muted); font-size: max(12px, 0.8125rem); margin: 6px 0 0; }
 .tags-panel h2 { font-size: max(12px, 1.375rem); font-weight: 650; margin: 36px 0 14px; }
 .tags { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
-.tag { display: inline-block; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--muted); font-size: max(12px, 0.8125rem); text-decoration: none; }
+.tag { display: inline-block; padding: 5px 13px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--muted); font-size: max(12px, 0.875rem); text-decoration: none; }
 .tag span { opacity: .7; }
 .tag:hover, .tag.is-current { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }
 

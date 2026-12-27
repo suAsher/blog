@@ -17,7 +17,7 @@ function featuredCard(article: SearchArticle) {
   const tags = element('div', 'tag-row');
   article.tags.slice(0, 2).forEach(tag => { const a = element('a', '', `#${tag}`); a.href = `/articles/?tag=${encodeURIComponent(tag)}${usingExamples() ? '&examples=1' : ''}`; tags.append(a); });
   const bottom = element('div', 'featured-bottom'); const read = element('a', 'round-link', '→'); read.href = articleUrl(article.id); read.setAttribute('aria-label', `阅读：${article.title}`);
-  bottom.append(element('span', '', `${article.date.replaceAll('-', '.')} · ${article.readingMinutes} 分钟`), read);
+  bottom.append(element('span', '', `${article.readingMinutes} 分钟阅读`), read);
   content.append(tags, bottom); card.append(cover, content); return card;
 }
 function invitation(error = false) {

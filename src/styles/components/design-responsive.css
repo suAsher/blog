@@ -75,10 +75,6 @@
   .search-scope {
     font-size: 12px;
   }
-  .tag-filter {
-    font-size: 12px;
-    padding: 7px 12px;
-  }
   .category-filter {
     min-height: 36px;
   }
@@ -186,8 +182,7 @@
     font-size: 13px;
   }
   .card-meta,
-  .demo-mark,
-  .card-bottom time {
+  .demo-mark {
     font-size: 12px;
   }
   .error-number span {

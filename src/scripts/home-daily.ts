@@ -61,7 +61,7 @@ function documentLink(doc: DocumentSummary, prefix = "", edit = false) {
     element(
       "small",
       "",
-      `${prefix}${doc.status === "draft" ? "草稿" : "已发布"} · ${doc.date}`,
+      `${prefix}${doc.status === "draft" ? "草稿" : "已发布"}`,
     ),
   );
   return link;

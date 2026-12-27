@@ -95,10 +95,9 @@
   align-items: center;
   justify-content: space-between;
 }
-.card-bottom time {
-  font-size: 12px;
-  color: var(--faint);
-  font-family: var(--mono);
+.card-bottom > span {
+  font-size: 13px;
+  color: var(--muted);
 }
 .collection-page {
   padding-top: 40px;
@@ -166,13 +165,13 @@
 }
 .tag-filter {
   padding: 6px 12px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   border: 1px solid var(--line);
   border-radius: 6px;
 }
 .tag-filter > span {
-  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   margin-left: 6px;
   color: var(--faint);
@@ -427,13 +426,6 @@
     font-size: 12px;
   }
   .card-meta {
-    font-size: 12px;
-  }
-  .card-bottom time {
-    font-size: 12px;
-  }
-  .tag-filter {
-    padding: 5px 10px;
     font-size: 12px;
   }
   .tag-filter > span {

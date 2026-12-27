@@ -1,6 +1,7 @@
 package public
 
 import (
+	"fmt"
 	"html"
 	"strings"
 	"testing"
@@ -86,7 +87,7 @@ func TestArticlePresentation(t *testing.T) {
 	h := New(f.handler.store, Site{Origin: "https://blog.example", Author: "作者甲"})
 	body := get(t, h, "/blog/"+id+"/").Body.String()
 	for _, want := range []string{`<td class="align-right">12</td>`, `<span class="hl-k">return</span>`, `<nav class="contents-side" aria-label="目录">`,
-		`<li class="is-sub">`, "作者甲 · <time", `<p class="lede">这一句摘要与正文没有任何重合，应当显示在标题下方。</p>`} {
+		`<li class="is-sub">`, "作者甲 · 约 ", `<p class="lede">这一句摘要与正文没有任何重合，应当显示在标题下方。</p>`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("article misses %q", want)
 		}
@@ -177,7 +178,7 @@ func TestAboutPage(t *testing.T) {
 func TestTagsFoldAndSort(t *testing.T) {
 	f := setup(t)
 	publish(t, f.handler.store, content.Content{Title: "标签一", Date: "2026-12-06", Visibility: "public", Source: "x",
-		Tags: []string{"甲", "乙", "丙", "丁", "戊", "己", "庚", "常用"}})
+		Tags: []string{"甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "常用"}})
 	publish(t, f.handler.store, content.Content{Title: "标签二", Date: "2026-12-05", Visibility: "public", Source: "x", Tags: []string{"常用"}})
 	h := New(f.handler.store, Site{Origin: "https://blog.example"})
 	body := get(t, h, "/blog/").Body.String()
@@ -185,7 +186,35 @@ func TestTagsFoldAndSort(t *testing.T) {
 	if !ok || !strings.Contains(folded, "更多标签（3）") || strings.Index(shown, "常用 <span>2") > strings.Index(shown, "甲 <span>1") || strings.Index(shown, "常用 <span>2") < 0 {
 		t.Error("frequent tags should come first and the rest should fold")
 	}
-	if !strings.Contains(get(t, h, "/blog/?tag=庚").Body.String(), `<details class="more-tags" open>`) {
+	if !strings.Contains(get(t, h, "/blog/?tag=壬").Body.String(), `<details class="more-tags" open>`) {
 		t.Error("the current tag must be visible")
+	}
+	if strings.Contains(body, "2026") {
+		t.Error("the list shows a date")
+	}
+}
+
+func TestRareTagsAndDatesStayOutOfTheWay(t *testing.T) {
+	f := setup(t)
+	tags := []string{}
+	for i := 0; i < 20; i++ {
+		tags = append(tags, fmt.Sprintf("甲%02d", i))
+	}
+	first := publish(t, f.handler.store, content.Content{Title: "多标签", Date: "2026-12-06", Visibility: "public", Source: "x", Tags: tags})
+	for i := range tags {
+		tags[i] = fmt.Sprintf("乙%02d", i)
+	}
+	publish(t, f.handler.store, content.Content{Title: "多标签二", Date: "2026-12-05", Visibility: "public", Source: "x", Tags: tags})
+	h := New(f.handler.store, Site{Origin: "https://blog.example"})
+	if got := strings.Count(get(t, h, "/blog/").Body.String(), `<a class="tag`); got != listedTags {
+		t.Errorf("the list offers %d tags, want %d", got, listedTags)
+	}
+	if rare := get(t, h, "/blog/?tag=乙19").Body.String(); !strings.Contains(rare, `<a class="tag is-current" href="/blog/?tag=%E4%B9%9919">`) {
+		t.Error("a rare tag being read must stay in the list")
+	}
+	article, _, _ := strings.Cut(get(t, h, "/blog/"+first+"/").Body.String(), `<div class="article">`)
+	_, shown, _ := strings.Cut(article, "<body>")
+	if strings.Count(shown, `<a class="tag"`) != shownTags || strings.Contains(shown, "2026") {
+		t.Error("the cover should show three tags and no date")
 	}
 }

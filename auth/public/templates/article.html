@@ -5,10 +5,10 @@
 <article class="article-page" data-tone="{{$.Cover.Tone}}">
 <div class="cover-band">{{$.Cover.Rings}}
   <header class="wrap article-header">
-    {{if not $.IsAbout}}<p class="meta">{{if $.Site.Author}}{{$.Site.Author}} · {{end}}<time datetime="{{.Date}}">{{.Date}}</time> · 约 {{.ReadingMinutes}} 分钟{{if .Series}} · 系列「{{.Series}}」{{end}}</p>{{end}}
+    {{if not $.IsAbout}}<p class="meta">{{if $.Site.Author}}{{$.Site.Author}} · {{end}}约 {{.ReadingMinutes}} 分钟{{if .Series}} · 系列「{{.Series}}」{{end}}</p>{{end}}
     <h1>{{with $.Cover.Kicker}}<span class="title-kicker">{{.}}</span><span class="title-divider">｜</span>{{end}}<span class="title-headline">{{$.Cover.Headline}}</span></h1>
     {{if $.Lead}}<p class="lede">{{$.Lead}}</p>{{end}}
-    {{if and .Tags (not $.IsAbout)}}<ul class="tags">{{range .Tags}}<li><a class="tag" href="{{tagURL .}}">{{.}}</a></li>{{end}}</ul>{{end}}
+    {{if and .Tags (not $.IsAbout)}}<ul class="tags">{{range top .Tags}}<li><a class="tag" href="{{tagURL .}}">{{.}}</a></li>{{end}}</ul>{{end}}
   </header>
 </div>
 <div class="wrap{{if $.Contents}} article-layout{{end}}">

@@ -168,14 +168,13 @@ export function makeCard(article: SearchArticle, resume = false, library = true)
   const meta = element('div', 'card-meta');
   const mark = element('span', 'card-category');
   mark.append(articleRings(article, 40), element('span', 'demo-mark', article.demo ? '示例文章' : article.category || '文章'));
-  meta.append(mark, element('span', '', `${article.readingMinutes} 分钟阅读`));
+  meta.append(mark);
   const heading = element('h3');
   const link = element('a', '', article.title); link.href = articleUrl(article.id, resume); heading.append(link);
   const bottom = element('div', 'card-bottom');
-  const time = element('time', '', (library ? '发布于 ' : '') + article.date.replaceAll('-', '.')); time.dateTime = article.date;
   const bookmark = element('button', 'icon-button bookmark-button', '◇');
   bookmark.dataset.bookmark = article.id; bookmark.setAttribute('aria-label', `收藏：${article.title}`);
-  bottom.append(time, bookmark);
+  bottom.append(element('span', '', `${article.readingMinutes} 分钟阅读`), bookmark);
   content.append(meta, heading, element('p', '', article.description));
   const entry = current[article.id];
   if (entry) {

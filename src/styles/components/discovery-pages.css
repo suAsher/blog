@@ -24,14 +24,14 @@
 .search-scope,
 .category-filter,
 .category-filter select {
-  font-size: 12px;
+  font-size: 14px;
 }
 .filter-panel {
   margin-top: 20px;
 }
 .tag-filter {
-  min-height: 35px;
-  padding: 7px 13px;
+  min-height: 40px;
+  padding: 8px 16px;
   border-radius: var(--radius-pill);
 }
 .tag-filter.active {
@@ -76,14 +76,13 @@
   line-height: 1.9;
 }
 .card-meta,
-.demo-mark,
-.card-bottom time {
+.demo-mark {
   font-size: 12px;
 }
 .tag-row > a {
-  font-size: 12px;
-  border-radius: 5px;
-  padding: 3px 8px;
+  font-size: 14px;
+  border-radius: var(--radius-pill);
+  padding: 4px 13px;
 }
 .card-bottom .icon-button {
   width: 38px;

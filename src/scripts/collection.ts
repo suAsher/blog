@@ -27,7 +27,9 @@ unquote?.addEventListener('click', () => {
   query.value = bare; void filter(); query.focus();
 });
 const more = document.querySelector<HTMLButtonElement>('#article-load-more');
-const VISIBLE_TAGS = 10;
+const VISIBLE_TAGS = 6;
+/** Rarer tags are found by searching or from their articles; a wall of them helps nobody. */
+const LISTED_TAGS = 30;
 const ORDERS = ['latest', 'chapter', 'chapter-desc'];
 /** How much of this list was open, and which card was on screen, for coming back to it. */
 const PLACE = 'asher-list-place-v1';
@@ -87,14 +89,17 @@ function updateActiveTags() {
     const tags = (tagsArea?.querySelectorAll('[data-tag]').length || 1) - 1;
     toggle.hidden = tags <= VISIBLE_TAGS;
     toggle.setAttribute('aria-expanded', String(tagsExpanded));
-    toggle.textContent = tagsExpanded ? '收起标签' : `全部 ${tags} 个标签`;
+    toggle.textContent = tagsExpanded ? '收起标签' : '更多标签';
   }
 }
 function renderFacets(data: DocumentList) {
-  const facets = [{ name: '', count: data.stats.published }, ...(data.tags || [])];
+  const all = data.tags || [];
+  const listed = all.slice(0, LISTED_TAGS);
+  if (tag && !listed.some(item => item.name === tag)) listed.push(all.find(item => item.name === tag) || { name: tag, count: 0 });
+  const facets = [{ name: '', count: data.stats.published }, ...listed];
   tagsArea?.replaceChildren(...facets.map((facet, rank) => {
     const button = element('button', 'tag-filter', `${facet.name || '全部'} `); button.type = 'button'; button.dataset.tag = facet.name; button.dataset.rank = String(rank);
-    button.append(element('span', '', String(facet.count))); return button;
+    if (facet.count) button.append(element('span', '', String(facet.count))); return button;
   }));
   const toggle = element('button', 'tag-filter tag-toggle'); toggle.type = 'button'; toggle.id = 'tag-toggle';
   toggle.setAttribute('aria-controls', 'article-tags');
@@ -138,7 +143,9 @@ async function filter(write = true, append = false, place?: ListPlace) {
   try {
     const data = await queryPublished(term, tag, selectedCategory, offset, Math.max(24, place?.count ?? 0), request.signal, series, order || defaultOrder());
     if (current !== version) return;
-    if (!facetsReady) renderFacets(data);
+    // Going back may bring a tag that the short list left out.
+    const missing = Boolean(tag) && ![...(tagsArea?.querySelectorAll<HTMLElement>('[data-tag]') ?? [])].some(button => button.dataset.tag === tag);
+    if (!facetsReady || missing) renderFacets(data);
     if (!append) container?.replaceChildren();
     container?.append(...data.documents.map(article => {
       const card = makeCard(article, false, false);

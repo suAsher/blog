@@ -34,7 +34,7 @@ test("a note taken at the end keeps its source, and finishing is confirmed there
   await page.goto("/library/");
   await page.getByRole("button", { name: "已经读过" }).click();
   await expect(page.locator("#library-results")).toContainText(article.title);
-  await expect(page.locator("#library-results")).toContainText("发布于 2026.10.25");
+  await expect(page.locator("#library-results")).not.toContainText("2026");
 });
 
 test("a deleted note says so, and deleting one mentions the cards that keep its text", async ({ page, context, content }) => {

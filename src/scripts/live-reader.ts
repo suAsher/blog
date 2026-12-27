@@ -21,6 +21,8 @@ const root = document.getElementById('live-reader');
 const loading = document.getElementById('reader-loading');
 const failure = document.getElementById('reader-error');
 const id = /^\/articles\/([a-f0-9]{32})\/?$/.exec(location.pathname)?.[1] || new URLSearchParams(location.search).get('id') || '';
+/** More labels than this say less, not more. The rest still work in search and filters. */
+const SHOWN_TAGS = 3;
 let inFlight = false;
 let publishedDocument: DocumentDetail | undefined;
 type DocumentLink = { id: string; title: string };
@@ -189,11 +191,10 @@ async function openDocument() {
     text('live-description', data.description); text('live-category', data.category || '文章');
     const series = document.querySelector<HTMLAnchorElement>('#live-series');
     if (series && data.series?.trim()) { series.textContent = data.series.trim(); series.href = seriesHref(data.series.trim()); series.hidden = false; }
-    const date = document.querySelector<HTMLTimeElement>('#live-date'); if (date) { date.textContent = data.date.replaceAll('-', '.'); date.dateTime = data.date; }
     text('live-minutes', String(data.readingMinutes));
     const edit = document.querySelector<HTMLAnchorElement>('#live-edit'); if (edit) edit.href = `/manage/?id=${encodeURIComponent(data.id)}`;
     const bookmark = document.getElementById('live-bookmark'); if (bookmark) { bookmark.dataset.bookmark = data.id; bookmark.setAttribute('aria-label', `收藏：${data.title}`); }
-    document.getElementById('live-tags')?.replaceChildren(...data.tags.map(tag => {
+    document.getElementById('live-tags')?.replaceChildren(...data.tags.slice(0, SHOWN_TAGS).map(tag => {
       const link = element('a', '', `#${tag}`); link.href = `/articles/?tag=${encodeURIComponent(tag)}`; return link;
     }));
     const body = document.getElementById('article-body');

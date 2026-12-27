@@ -57,7 +57,7 @@ test("many tags stay collapsed so articles are visible first", async ({ page, co
     await content.action(await content.create({ ...sampleContent("标签"), tags: [...tags.slice(0, 17), "zz" + last] }), "publish");
     await page.goto("/articles/");
     const visible = page.locator("#article-tags [data-tag]:visible");
-    await expect(visible).toHaveCount(11);
+    await expect(visible).toHaveCount(7);
     const toggle = page.locator("#tag-toggle");
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await toggle.click();

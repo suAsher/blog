@@ -122,7 +122,7 @@ function articlePanel(index: number, document: DocumentDetail) {
   const panel = createPanel(
     index,
     heading,
-    element("p", "ws-compare-meta", `已发布版本 · ${document.date}`),
+    element("p", "ws-compare-meta", "已发布版本"),
     body,
   );
   let timer: ReturnType<typeof setTimeout> | undefined;

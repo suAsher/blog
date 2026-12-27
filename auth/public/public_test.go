@@ -78,7 +78,7 @@ func TestListShowsOnlyPublicSnapshots(t *testing.T) {
 	if response.Code != 200 {
 		t.Fatalf("status %d", response.Code)
 	}
-	for _, want := range []string{"公开文章", "第二篇", "已发布版本", `rel="alternate" type="application/rss+xml"`, "2026", "2025"} {
+	for _, want := range []string{"公开文章", "第二篇", "已发布版本", `rel="alternate" type="application/rss+xml"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("list misses %q", want)
 		}
