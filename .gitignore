@@ -16,6 +16,9 @@ runtime.env
 gateway/data/
 session.json
 auth/auth-service
+# Built from src/public-reader by npm run build and embedded by the Go service.
+/auth/public/reader/*
+!/auth/public/reader/.gitkeep
 # Private live documents, uploads and credentials are backed up separately.
 /data/
 /secrets/

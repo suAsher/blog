@@ -25,6 +25,7 @@ type PublicSummary struct {
 	Tags           []string
 	Cover          string
 	Kind           string
+	Category       string // chooses the topic colour; not shown
 	Series         string
 	ReadingMinutes int
 	PublishedAt    string
@@ -58,7 +59,7 @@ func publicSummary(d *record) PublicSummary {
 	}
 	return PublicSummary{
 		ID: d.ID, Title: c.Title, Description: publicDescription(*c), Date: c.Date,
-		Tags: append([]string{}, c.Tags...), Cover: publicURL(c.Cover), Kind: kind, Series: c.Series,
+		Tags: append([]string{}, c.Tags...), Cover: publicURL(c.Cover), Kind: kind, Category: c.Category, Series: c.Series,
 		ReadingMinutes: readingMinutes(c.Source), PublishedAt: d.PublishedAt, UpdatedAt: d.UpdatedAt,
 	}
 }

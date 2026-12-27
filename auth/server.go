@@ -53,7 +53,7 @@ func fail(w http.ResponseWriter, status int, message string) {
 
 func (s *authServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if s.public != nil && public.Matches(r.URL.Path) {
-		if !s.allowPublic(clientIP(r)) {
+		if !public.StaticPath(r.URL.Path) && !s.allowPublic(clientIP(r)) {
 			w.Header().Set("Retry-After", "60")
 			http.Error(w, "请求较多，请稍后再试。", http.StatusTooManyRequests)
 			return

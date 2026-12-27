@@ -33,7 +33,7 @@ test("editorial code keeps exact copy text, offers line cues and folds matching 
       });
     });
     await page.goto(`/articles/${doc.id}/`);
-    await expect(page.locator("#article-overview")).toContainText(
+    await expect(page.locator("#live-toc, #live-mobile-toc").first()).toContainText(
       "一个可验证的问题",
     );
     const card = page.locator(".editorial-code").first();
@@ -66,7 +66,7 @@ test("editorial code keeps exact copy text, offers line cues and folds matching 
         .toBeGreaterThan(0);
     }
     await page.getByRole("button", { name: "专注阅读", exact: false }).click();
-    await expect(page.locator("#article-overview")).toBeHidden();
+    await expect(page.locator("#live-rings")).toBeHidden();
     await expect(page.locator("#article-body")).toBeVisible();
     expect(
       await page.evaluate(

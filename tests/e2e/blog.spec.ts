@@ -170,7 +170,7 @@ test('code copy, readable table, image and table of contents work', async ({ pag
   await page.getByRole('button', { name: '复制代码', exact: true }).first().click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('function createSingleFlight');
   await expect(page.locator('#article-body pre code span[style]').first()).toBeAttached();
-  await expect(page.getByRole('region', { name: '文章表格，可左右滚动' })).toBeAttached();
+  await expect(page.getByRole('region', { name: /^表格：/ }).first()).toBeAttached();
   const articleImage = page.getByRole('img', { name: /抽象轨道/ });
   await expect(articleImage).toBeAttached();
   await expect.poll(() => articleImage.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);

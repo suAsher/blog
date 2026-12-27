@@ -1,4 +1,8 @@
 import { parseCallout, parseChart, validateDiagram, type ChartSpec } from '../lib/content-blocks';
+import { copyExact } from '../reader-kit/dom';
+import { asPicture, diagramName, drawDiagram, type Drawing } from '../reader-kit/diagram-engine';
+import { openViewer } from '../reader-kit/viewer';
+import '../reader-kit/kit.css';
 import '../styles/content-blocks.css';
 import { scheduleExplorers } from './explorers/loader';
 import { enhanceRecallCards } from './recall';
@@ -8,8 +12,6 @@ const darkColors = ['#a3b8ff', '#ecbd80', '#86d3aa', '#c9aef7', '#f5a593', '#7fc
 const lightColors = ['#2c4ec2', '#a85b12', '#1a6b49', '#6a43b5', '#a83a26', '#0b6785'];
 const palette = () => isLight() ? lightColors : darkColors;
 const isLight = () => document.documentElement.dataset.theme === 'light';
-const lightDiagram = { primaryColor: '#e8ecf6', primaryTextColor: '#1b2340', primaryBorderColor: '#97a1bd', lineColor: '#5b647c', secondaryColor: '#f7f8fc', tertiaryColor: '#ffffff' };
-const darkDiagram = { primaryColor: '#272d3c', primaryTextColor: '#e7eaf3', primaryBorderColor: '#667089', lineColor: '#9ba3b7', secondaryColor: '#141823', tertiaryColor: '#1a1e2a' };
 let themeObserver: MutationObserver | undefined;
 function watchTheme() {
   if (themeObserver) return;
@@ -42,7 +44,6 @@ function watchPrint() {
   });
 }
 class DiagramLoaderError extends Error {}
-let diagramNumber = 0;
 let diagramQueue: Promise<unknown> = Promise.resolve();
 let mermaidModule: Promise<typeof import('mermaid')> | undefined;
 const pendingDiagrams = new Map<HTMLElement, () => void>();
@@ -121,19 +122,11 @@ function failed(figure: HTMLElement, source: HTMLDetailsElement, error: unknown)
   const message = node('p', 'widget-error', error instanceof Error ? error.message : '暂时无法渲染，原始内容仍可阅读。');
   message.setAttribute('role', 'status'); figure.insertBefore(message, source); source.open = true; return message;
 }
-function safeDiagramSVG(svg: string): SVGElement {
-  const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml');
-  if (parsed.querySelector('parsererror') || parsed.documentElement.localName !== 'svg') throw new Error('流程图渲染结果无效，请查看原文。');
-  parsed.querySelectorAll('script,foreignObject,image,iframe,object,embed').forEach(element => element.remove());
-  parsed.querySelectorAll('*').forEach(element => {
-    [...element.attributes].forEach(attribute => {
-      if (/^on/i.test(attribute.name) || (/(?:^|:)href$/i.test(attribute.name) && !attribute.value.startsWith('#'))) element.removeAttribute(attribute.name);
-    });
-  });
-  return document.importNode(parsed.documentElement, true) as unknown as SVGElement;
-}
 function diagram(pre: HTMLElement, source: string) {
+  const name = diagramName(source);
   const { figure, tools, source: original } = widget(pre, '把关系画出来', 'diagram');
+  // Drawn beside the caption, not written into it: annotations are anchored to this text.
+  const kind = node('span', 'widget-kind', name); kind.setAttribute('aria-hidden', 'true'); figure.querySelector('figcaption')?.append(kind);
   let definition: string;
   try { definition = validateDiagram(source); } catch (error) { failed(figure, original, error); return; }
   const viewport = node('div', 'diagram-viewport'); viewport.tabIndex = 0; viewport.setAttribute('aria-label', '流程图，可缩放并横向滚动');
@@ -141,8 +134,15 @@ function diagram(pre: HTMLElement, source: string) {
   let scale = 1;
   const applyScale = () => { stage.style.width = `${scale * 100}%`; stage.style.minWidth = `${scale * 100}%`; };
   tools.prepend(button('−', () => { scale = Math.max(0.5, scale - 0.25); applyScale(); }), button('＋', () => { scale = Math.min(2.5, scale + 0.25); applyScale(); }), button('还原', () => { scale = 1; applyScale(); }));
+  [...tools.querySelectorAll('button')].slice(0, 3).forEach(step => step.classList.add('widget-step'));
   tools.querySelectorAll('button')[0]?.setAttribute('aria-label', '缩小流程图');
   tools.querySelectorAll('button')[1]?.setAttribute('aria-label', '放大流程图');
+  let picture: Drawing | undefined;
+  const enlarge = button('放大查看', () => { if (picture) openViewer({ kind: 'picture', ...picture, title: name, plate: true }, enlarge); });
+  enlarge.hidden = true;
+  const copy: HTMLButtonElement = button('复制源码', () => { original.open = true; void copyExact(source, copy, original.querySelector('code') || original); });
+  copy.setAttribute('aria-label', '复制源码（Mermaid）');
+  tools.append(copy, enlarge);
   let rendering = false;
   let drawnLight = isLight();
   const render = () => {
@@ -155,13 +155,10 @@ function diagram(pre: HTMLElement, source: string) {
       const mermaid = (await loadDiagramModule()).default;
       if (!figure.isConnected) return;
       drawnLight = isLight();
-      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', maxTextSize: 20_000, maxEdges: 250, suppressErrorRendering: true,
-        htmlLabels: false, theme: 'base', fontFamily: 'system-ui, sans-serif',
-        flowchart: { htmlLabels: false, useMaxWidth: true, curve: 'basis' },
-        themeVariables: drawnLight ? lightDiagram : darkDiagram });
-      const rendered = await mermaid.render(`asher-diagram-${++diagramNumber}`, definition);
+      const svg = await drawDiagram(mermaid, definition, !drawnLight);
       if (!figure.isConnected) return;
-      const svg = safeDiagramSVG(rendered.svg); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', '文档中的交互流程图');
+      picture = asPicture(svg); enlarge.hidden = false;
+      svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', `文档中的${name}`);
       svg.style.maxWidth = 'none'; svg.style.width = '100%'; svg.removeAttribute('height');
       stage.replaceChildren(svg); figure.dataset.ready = 'true'; window.dispatchEvent(new Event('resize'));
     } catch (error) {

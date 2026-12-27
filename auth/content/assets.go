@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 
 	_ "golang.org/x/image/webp"
 )
@@ -48,6 +49,34 @@ func inspectImage(name string) (string, error) {
 		return "", bad(400, "仅支持 PNG、JPEG、GIF、WebP 图片。")
 	}
 	return format, nil
+}
+
+// ImageSize is the size of a stored picture in pixels. Pages reserve its room
+// before it loads.
+type ImageSize struct{ Width, Height int }
+
+// imageSizes needs no expiry: an asset is named after its content.
+var imageSizes sync.Map
+
+func (s *Store) ImageSize(name string) (ImageSize, bool) {
+	if !assetName.MatchString(name) {
+		return ImageSize{}, false
+	}
+	if known, ok := imageSizes.Load(name); ok {
+		return known.(ImageSize), true
+	}
+	file, err := openAsset(s.root, name)
+	if err != nil {
+		return ImageSize{}, false
+	}
+	defer file.Close()
+	config, _, err := image.DecodeConfig(file)
+	if err != nil || config.Width < 1 || config.Height < 1 {
+		return ImageSize{}, false
+	}
+	size := ImageSize{config.Width, config.Height}
+	imageSizes.Store(name, size)
+	return size, true
 }
 
 func (s *Store) saveAsset(staged, original string) (assetInfo, error) {

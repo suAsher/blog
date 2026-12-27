@@ -202,6 +202,15 @@ def pack(root, args):
         for entry in ("index.html", "login/index.html", "manage/index.html", "lab/index.html", "sw.js"):
             require((dist / entry).is_file() and (dist / entry).stat().st_size, "缺少构建产物 " + entry)
         require(not any(p.is_symlink() for p in dist.rglob("*")), "dist 内有符号链接，请审查。")
+        # The service embeds the public reading tools that this same build produced.
+        tools = root / "auth/public/reader"
+        built = site / "auth/public/reader"
+        require((built / "manifest.json").is_file(), "缺少公开页阅读组件，请检查 npm run build。")
+        for old in tools.iterdir():
+            if old.name != ".gitkeep":
+                old.unlink()
+        for new in built.iterdir():
+            shutil.copy2(new, tools / new.name)
         exe = folder / "auth-service"
         env.update(CGO_ENABLED="0", GOOS="linux", GOARCH=args.arch)
         run(root / "auth", "go", "build", "-buildvcs=true", "-trimpath", "-ldflags=-s -w",

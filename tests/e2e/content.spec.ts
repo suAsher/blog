@@ -80,7 +80,7 @@ test.describe('real document writing and import', () => {
     await page.getByRole('button', { name: '复制代码', exact: true }).first().click();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('const realDocument = true');
     await expect(page.locator('#article-body pre code span')).not.toHaveCount(0);
-    await expect(page.getByRole('region', { name: '文章表格，可左右滚动' })).toBeAttached();
+    await expect(page.getByRole('region', { name: /^表格：/ })).toBeAttached();
     await expect.poll(() => page.getByRole('img', { name: 'QA配图', exact: true }).evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     await page.getByRole('button', { name: `收藏：${document.title}`, exact: true }).click();
     await expect(page.getByRole('button', { name: `取消收藏：${document.title}`, exact: true })).toHaveAttribute('aria-pressed', 'true');

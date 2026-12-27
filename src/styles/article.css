@@ -316,39 +316,6 @@
   display: block;
   min-width: max-content;
 }
-.code-container {
-  position: relative;
-}
-.code-copy {
-  position: absolute;
-  right: 12px;
-  top: 10px;
-  z-index: 1;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  font-size: 12px;
-  padding: 4px 8px;
-  color: var(--muted);
-  background: var(--surface-raised);
-}
-.code-copy:hover {
-  color: var(--accent);
-}
-.code-language {
-  position: absolute;
-  left: 20px;
-  top: 13px;
-  font: 12px var(--mono);
-  letter-spacing: normal;
-  color: var(--faint);
-  z-index: 1;
-}
-.prose .table-wrap {
-  overflow-x: auto;
-  margin: 30px 0;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-}
 .prose table {
   border-collapse: collapse;
   width: 100%;

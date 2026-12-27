@@ -23,6 +23,8 @@
 <script src="{{scriptURL}}"></script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="{{styleURL}}">
+{{if and .Article reader.Script}}<link rel="stylesheet" href="{{readerURL reader.Style}}">
+<script type="module" src="{{readerURL reader.Script}}"></script>{{end}}
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>

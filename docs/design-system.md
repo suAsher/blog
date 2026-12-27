@@ -11,6 +11,23 @@ Growth rings are the site's one illustration, taken from its own line 让知识�
 - The public blog's CSP forbids inline styles, so `auth/public/templates/rings.html` uses attributes only. After changing the generator run `node scripts/generate-public-rings.mjs`.
 - The login page is public: its ring labels name general subjects, never anything read from the articles.
 
+## Article opening and paper
+
+- An article opens on a full-width cover in its topic colour, with its own rings grown out behind the title. `Go 100｜重试之前…` is set as a small line and a headline, and a numbered chapter carries its number at the heart of the rings. The stored title and the heading's text never change.
+- The text lies on a sheet of paper over the foot of the cover. The sheet's margins are added outside the reading width, so line length still follows the reading settings.
+- Topic colour is for headings, table heads, quotes, inline code and progress. Links and buttons keep the one action colour.
+- Private styles are in `src/styles/article/cover.css`. `auth/public/cover.go` is a port of the generator in `src/lib/rings.ts`; `cover_test.go` and `article-cover.spec.ts` fail when the two sites would draw different covers.
+
+## Reading components
+
+`src/reader-kit/` holds code blocks, tables, pictures, formulas, diagrams and the larger view. The private reader imports it; `src/public-reader/` bundles it for public pages, and `npm run build` writes that bundle to `auth/public/reader/` for the Go service to embed.
+
+- The text must be complete before any of this runs. Copying always takes the original text, never what is drawn.
+- Tools appear only when they help: folding and 返回行首 when a block overflows, the larger view for wide or tall blocks. A one-line command shows only its copy button.
+- Only the block scrolls sideways, never the page. Tables pin their first column when it names the rows.
+- New elements inside the text are buttons, `aria-hidden`, or marked `data-reader-tools`, so saved annotations keep their place.
+- `kit.css` may use only variables that both sites define.
+
 ## Tokens and ownership
 
 `src/styles/tokens.css` is the single source for theme colors, type scale, spacing, corner radii, shadows, content widths, motion timing and layer levels. `data-theme` on the root is always the resolved `light` or `dark`; `data-theme-mode` also records `system`.

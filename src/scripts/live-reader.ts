@@ -10,6 +10,11 @@ import { projectPublishedSnapshot } from '../lib/offline-snapshot';
 import { waitForOfflineShellReady } from '../lib/pwa-readiness';
 import { saveSnapshot, unlockVault, vaultExists, vaultUnlocked } from '../lib/offline-vault';
 import { optionalEnhancement } from '../lib/optional-enhancement';
+import { enhanceFormulas, rememberTeX } from '../reader-kit/formula';
+import { drawCoverRings, drawReadingRings, titleNodes } from './article-cover';
+import { repeatsOpening } from '../lib/editorial-reader';
+import { toneOf } from '../lib/rings';
+import { seriesHref } from '../lib/series';
 import { capturePassageNavigation, initPassageTarget, initPassageRecovery } from './passage-target';
 
 const root = document.getElementById('live-reader');
@@ -177,8 +182,13 @@ async function openDocument() {
     enableOfflineSave(data);
     document.title = `${data.title} · asher 知识空间`;
     root.dataset.readingArticle = data.id;
-    text('live-title', data.title); document.getElementById('live-title')?.setAttribute('aria-label', data.title);
+    document.body.dataset.tone = toneOf(data.category || '');
+    drawCoverRings(document.getElementById('live-rings'), data);
+    drawReadingRings(document.getElementById('reading-rings'), data);
+    document.getElementById('live-title')?.replaceChildren(...titleNodes(data.title)); document.getElementById('live-title')?.setAttribute('aria-label', data.title);
     text('live-description', data.description); text('live-category', data.category || '文章');
+    const series = document.querySelector<HTMLAnchorElement>('#live-series');
+    if (series && data.series?.trim()) { series.textContent = data.series.trim(); series.href = seriesHref(data.series.trim()); series.hidden = false; }
     const date = document.querySelector<HTMLTimeElement>('#live-date'); if (date) { date.textContent = data.date.replaceAll('-', '.'); date.dateTime = data.date; }
     text('live-minutes', String(data.readingMinutes));
     const edit = document.querySelector<HTMLAnchorElement>('#live-edit'); if (edit) edit.href = `/manage/?id=${encodeURIComponent(data.id)}`;
@@ -191,6 +201,9 @@ async function openDocument() {
     // The authenticated API renders Markdown with unsafe HTML disabled. Content
     // never goes through an arbitrary client-side Markdown/HTML interpreter.
     body.innerHTML = data.html;
+    // Many summaries are the opening sentences; reading them twice helps nobody.
+    const summary = document.getElementById('live-description');
+    if (summary) summary.hidden = repeatsOpening(data.description, body);
     body.querySelectorAll<HTMLElement>('pre code').forEach(code => {
       const language = /(?:^|\s)language-([^\s]+)/.exec(code.className)?.[1] || 'text';
       if (code.parentElement) code.parentElement.dataset.language = language;
@@ -209,7 +222,7 @@ async function openDocument() {
       cover.hidden = false;
     }
     root.hidden = false; if (loading) loading.hidden = true;
-    initReader(); initEditorialReader(data, body); syncBookmarkButtons();
+    initReader(); initEditorialReader(body); syncBookmarkButtons();
     // The browser looked for the section before the text existed; go there now
     // unless the reader has already started moving.
     const untouched = passageNavigation.canMove() && window.scrollY < 2;
@@ -228,7 +241,7 @@ async function openDocument() {
       optionalEnhancement(import('./reader-highlight'),
         ({ highlightArticle }) => highlightArticle(body)),
       body.querySelector('.math') && optionalEnhancement(import('./math'),
-        ({ renderMath }) => renderMath(body)),
+        ({ renderMath }) => { rememberTeX(body); renderMath(body); enhanceFormulas(body); }),
     ])
       .then(() => editing)
       .then((allowed) => { if (allowed) void initAnnotations(data.id, data.version); });

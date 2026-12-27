@@ -38,7 +38,7 @@ function textNodes(root: Node): Text[] {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode(value) {
       return value.parentElement?.closest(
-        'button,script,style,[hidden],[aria-hidden="true"],.explore-widget,.recall-widget',
+        'button,script,style,[hidden],[aria-hidden="true"],[data-reader-tools],.explore-widget,.recall-widget',
       )
         ? NodeFilter.FILTER_REJECT
         : NodeFilter.FILTER_ACCEPT;

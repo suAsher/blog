@@ -3,6 +3,8 @@ import { performReadingReview } from './reading-sync';
 import { reviewedToday, reviewUndoAction, type ReadingReviewAction } from '../lib/reading-sync';
 import { initReadingTools } from './reading-tools';
 import { enhanceContent } from './content-blocks';
+import { enhanceCode } from '../reader-kit/code';
+import { enhanceTables } from '../reader-kit/table';
 
 export function initReader() {
 
@@ -166,26 +168,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && document.body.classList.contains('focus-mode')) toggleFocus(false);
 });
 
-document.querySelectorAll<HTMLPreElement>('.prose pre').forEach(pre => {
-  if (pre.closest('.content-widget') || pre.querySelector('code.language-mermaid,code.language-chart')) return;
-  const wrapper = document.createElement('div'); wrapper.className = 'code-container';
-  pre.before(wrapper); wrapper.append(pre);
-  const copy = document.createElement('button'); copy.className = 'code-copy'; copy.textContent = '复制代码'; copy.setAttribute('aria-label', '复制代码');
-  const language = document.createElement('span'); language.className = 'code-language'; language.textContent = pre.dataset.language?.toUpperCase() || 'CODE';
-  wrapper.append(language, copy);
-  copy.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(pre.querySelector('code')?.textContent || '');
-      copy.textContent = '已复制 ✓'; copy.setAttribute('aria-label', '已复制 ✓'); toast('代码已复制');
-      setTimeout(() => { copy.textContent = '复制代码'; copy.setAttribute('aria-label', '复制代码'); }, 2000);
-    }
-    catch { const selection = window.getSelection(); const range = document.createRange(); range.selectNodeContents(pre); selection?.removeAllRanges(); selection?.addRange(range); toast('已选中代码，请按 Ctrl/Cmd+C 复制。'); }
-  });
-});
-document.querySelectorAll<HTMLTableElement>('.prose table').forEach(table => {
-  if (table.closest('.chart-data,.table-wrap')) return;
-  const wrapper = document.createElement('div'); wrapper.className = 'table-wrap'; wrapper.tabIndex = 0; wrapper.setAttribute('role', 'region'); wrapper.setAttribute('aria-label', '文章表格，可左右滚动'); table.before(wrapper); wrapper.append(table);
-});
+if (body) { enhanceCode(body); enhanceTables(body); }
 
 function saveProgress() {
   if (!pendingScroll || !id) return;
@@ -203,6 +186,7 @@ function updateProgress() {
   progress = Math.min(100, Math.max(0, (window.scrollY - top + 100) / distance * 100));
   if (bar) bar.style.width = `${progress}%`;
   if (percent) percent.textContent = `${Math.round(progress)}%`;
+  root?.style.setProperty('--read', String(progress / 100));
   document.querySelector('[role="progressbar"]')?.setAttribute('aria-valuenow', String(Math.round(progress)));
   const headings = [...body.querySelectorAll<HTMLElement>('h2,h3')];
   const active = [...headings].reverse().find(h => h.getBoundingClientRect().top <= 150) || headings[0];

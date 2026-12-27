@@ -1,5 +1,4 @@
-import { articleOverview, parseCodeCaption } from "../lib/editorial-reader";
-import type { DocumentDetail } from "../lib/documents";
+import { isChapterPlace, parseCodeCaption } from "../lib/editorial-reader";
 
 function node<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -13,22 +12,9 @@ function node<K extends keyof HTMLElementTagNameMap>(
 }
 
 /** Metadata stays outside article text so saved quotation anchors remain stable. */
-export function initEditorialReader(data: DocumentDetail, body: HTMLElement) {
-  const overview = document.getElementById("article-overview");
-  const headings = articleOverview(data.headings || []);
-  if (overview) {
-    overview.hidden = headings.length === 0;
-    overview.replaceChildren(node("span", "本篇线索", "eyebrow"));
-    const list = node("ol");
-    for (const heading of headings) {
-      const row = node("li");
-      const link = node("a", heading.text);
-      link.href = `#${heading.slug}`;
-      row.append(link);
-      list.append(row);
-    }
-    overview.append(list);
-  }
+export function initEditorialReader(body: HTMLElement) {
+  const first = body.querySelector<HTMLElement>(":scope > p");
+  if (first && isChapterPlace(first.textContent || "")) first.classList.add("chapter-place");
   body.querySelectorAll<HTMLElement>(".code-container").forEach(enhanceCode);
 }
 

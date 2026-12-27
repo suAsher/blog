@@ -79,6 +79,8 @@ func New(store *content.Store, site Site) *Handler {
 		"lead":      lead,
 		"styleURL":  func() string { return style },
 		"scriptURL": func() string { return script },
+		"readerURL": func(name string) string { return readerPath + name },
+		"reader":    func() readerBuild { return reader },
 		"safe":      func(value string) template.HTML { return template.HTML(value) },
 		"abs":       func(path string) string { return site.Origin + path },
 		"tagURL": func(tag string) string {
@@ -161,6 +163,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		header.Set("Content-Type", "text/javascript; charset=utf-8")
 		header.Set("Cache-Control", "public, max-age=3600")
 		_, _ = w.Write(h.theme)
+	case strings.HasPrefix(path, readerPath):
+		h.readerAsset(w, path)
+	case path == diagramPath && reader.Diagram != "":
+		h.diagramPage(w)
 	case path == "/blog/":
 		h.list(w, r)
 	case path == "/blog/about":
@@ -199,6 +205,7 @@ type page struct {
 	MoreOpen    bool // the current tag is among MoreTags
 	Article     *content.PublicArticle
 	Lead        string
+	Cover       cover
 	Contents    []content.Heading
 	About       *content.PublicSummary
 	IsAbout     bool
@@ -325,10 +332,11 @@ func (h *Handler) aboutPage(w http.ResponseWriter) {
 		h.notFound(w, nil)
 		return
 	}
-	article.HTML = present(article.HTML)
+	article.HTML = h.prepare(w, article.HTML)
 	h.render(w, http.StatusOK, "article", page{Site: h.site, Title: article.Title + " · " + h.site.Title,
 		Description: article.Description, Canonical: "/blog/about/", Image: article.Cover, Type: "profile",
-		Article: &article, About: index.about, IsAbout: true})
+		Article: &article, About: index.about, IsAbout: true,
+		Cover: newCover(article.ID, article.Title, article.Category, article.ReadingMinutes)})
 }
 
 func (h *Handler) article(w http.ResponseWriter, r *http.Request, id string) {
@@ -360,11 +368,12 @@ func (h *Handler) article(w http.ResponseWriter, r *http.Request, id string) {
 	if len(contents) < minContents {
 		contents = nil
 	}
-	article.HTML = present(article.HTML)
+	article.HTML = h.prepare(w, article.HTML)
 	h.render(w, http.StatusOK, "article", page{Site: h.site, Title: article.Title + " · " + h.site.Title,
 		Description: article.Description, Canonical: "/blog/" + id + "/", Image: article.Cover, Type: "article",
 		Published: article.Date, Modified: article.UpdatedAt, Article: &article,
-		Lead: summary, Contents: contents, About: index.about})
+		Lead: summary, Contents: contents, About: index.about,
+		Cover: newCover(id, article.Title, article.Category, article.ReadingMinutes)})
 }
 
 func (h *Handler) asset(w http.ResponseWriter, r *http.Request, name string) {

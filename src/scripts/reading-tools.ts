@@ -5,6 +5,8 @@ import {
   type ReadingPreferences,
 } from "../lib/reading-preferences";
 import { toast } from "./shared";
+import { enhanceImages } from "../reader-kit/image";
+import "../reader-kit/kit.css";
 import "../styles/reading-tools.css";
 
 const storageKey = "asher-reading-preferences-v1";
@@ -150,50 +152,6 @@ function settingsDialog() {
   return dialog;
 }
 
-function initImageViewer(body: HTMLElement) {
-  const images = [...body.querySelectorAll<HTMLImageElement>("img")].filter(
-    (image) => !image.closest("a,button,.interactive-block"),
-  );
-  if (!images.length) return;
-  const dialog = document.createElement("dialog");
-  dialog.className = "image-viewer";
-  dialog.setAttribute("aria-label", "文章图片预览");
-  const close = document.createElement("button");
-  close.type = "button";
-  close.className = "image-viewer__close";
-  close.textContent = "关闭 ×";
-  close.addEventListener("click", () => dialog.close());
-  const figure = document.createElement("figure");
-  const enlarged = document.createElement("img");
-  const caption = document.createElement("figcaption");
-  figure.append(enlarged, caption);
-  dialog.append(close, figure);
-  document.body.append(dialog);
-  dialog.addEventListener("click", (event) => {
-    if (event.target === dialog || event.target === figure) dialog.close();
-  });
-  dialog.addEventListener("close", () => enlarged.removeAttribute("src"));
-  for (const image of images) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "image-open";
-    button.setAttribute("aria-label", `放大图片：${image.alt || "文章配图"}`);
-    button.setAttribute("aria-haspopup", "dialog");
-    image.before(button);
-    button.append(image);
-    button.addEventListener("click", () => {
-      if (!image.naturalWidth) {
-        toast("图片尚未加载完成，请稍后重试。");
-        return;
-      }
-      enlarged.src = image.currentSrc || image.src;
-      enlarged.alt = image.alt;
-      caption.textContent = image.alt;
-      dialog.showModal();
-    });
-  }
-}
-
 export function initReadingTools(body: HTMLElement) {
   if (body.dataset.readingTools === "true") return;
   body.dataset.readingTools = "true";
@@ -210,5 +168,5 @@ export function initReadingTools(body: HTMLElement) {
     button.addEventListener("click", () => dialog.showModal());
     toolbar.append(button);
   }
-  initImageViewer(body);
+  enhanceImages(body);
 }

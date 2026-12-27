@@ -33,14 +33,14 @@ test.describe('interactive reading and discovery', () => {
 
   test('an article image opens an accessible full-size view and Escape returns to reading', async ({ page }) => {
     await page.goto(example);
-    const opener = page.getByRole('button', { name: /^放大图片：/ }).first();
-    const original = opener.getByRole('img');
+    const opener = page.getByRole('button', { name: /^放大查看：/ }).first();
+    const original = page.locator('#article-body img').first();
     await expect.poll(() => original.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     const source = await original.getAttribute('src');
     await opener.click();
-    const viewer = page.getByRole('dialog', { name: '文章图片预览' });
+    const viewer = page.getByRole('dialog', { name: '文章图片' });
     await expect(viewer).toBeVisible();
-    await expect(viewer.getByRole('img')).toHaveAttribute('src', new RegExp(source!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'));
+    await expect(viewer.locator('.viewer-stage img')).toHaveAttribute('src', new RegExp(source!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'));
     await page.keyboard.press('Escape');
     await expect(viewer).not.toBeVisible();
     await expect(opener).toBeFocused();

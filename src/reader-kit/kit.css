@@ -1,0 +1,656 @@
+/* Code, tables, pictures, diagrams and formulas, for the private reader and the
+   public pages alike. Only variables that both sites define are used here. */
+.reader-live {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+:is(.code-container, .table-box, .diagram-figure, .image-row, .formula-row, .viewer) [hidden] {
+  display: none !important;
+}
+
+/* Code */
+.code-container {
+  --block-bg: var(--input, var(--code-bg));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 26px 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--block-bg);
+}
+.prose .code-container > pre {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: 16px 20px 18px;
+  border: 0;
+  border-radius: 0 0 13px 13px;
+  background: none !important;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  tab-size: 4;
+}
+.prose .code-container > pre:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.code-bar {
+  order: -1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 42px;
+  padding: 0 6px 0 16px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 13px 13px 0 0;
+  background: var(--surface-raised);
+  font: max(12px, 0.75rem) / 1.4 var(--font-sans);
+}
+/* A long block keeps its tools within reach while it is on screen. */
+.is-tall > .code-bar {
+  position: sticky;
+  z-index: 2;
+  top: var(--code-bar-top, 0px);
+}
+/* The bar already stands at the top edge; reaching it by keyboard must not move the page. */
+html:has(.is-tall > .code-bar:focus-within) {
+  scroll-padding-top: 0;
+}
+.code-language {
+  overflow: hidden;
+  margin-right: auto;
+  color: var(--text);
+  font-family: var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.code-language[data-lines]::after {
+  content: " · " attr(data-lines);
+  color: var(--muted);
+  font-family: var(--font-sans);
+}
+.code-hint,
+.table-hint {
+  padding-inline: 8px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.code-hint::before {
+  content: attr(data-text);
+}
+.code-tool {
+  position: static;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: max(12px, 0.75rem) / 1.4 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.code-tool:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.code-tool[aria-pressed="true"],
+.code-start {
+  background: var(--tone-bg, var(--accent-bg));
+  color: var(--tone, var(--accent));
+}
+.code-container.is-short {
+  flex-flow: row wrap;
+  align-items: center;
+}
+.is-short > .code-bar {
+  order: 0;
+  min-height: 0;
+  padding: 0 6px 0 0;
+  border: 0;
+  background: none;
+}
+.is-short > pre {
+  order: -1;
+  flex: 1 1 0;
+}
+.is-short > .code-bar > .code-language {
+  display: none;
+}
+.is-short > p,
+.is-short > .code-output-toggle {
+  flex-basis: 100%;
+}
+
+/* Folded lines: only the display changes. */
+.prose .code-container.is-folded > pre {
+  padding-left: 34px;
+  overflow-x: hidden;
+}
+.prose .is-folded > pre code {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.code-folds {
+  position: absolute;
+  inset: 0 auto auto 0;
+  user-select: none;
+  pointer-events: none;
+}
+.code-folds > i {
+  position: absolute;
+  left: 12px;
+  color: var(--tone, var(--accent));
+  font: 12px / 1.9 var(--mono);
+}
+.code-folds > i::before {
+  content: "↪";
+}
+.is-folded .code-line-gutter {
+  display: none;
+}
+
+/* Tables */
+.table-box {
+  margin: 28px 0;
+  border: 1px solid color-mix(in srgb, var(--tone, var(--accent)) 24%, transparent);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.prose .table-box > .table-wrap {
+  margin: 0;
+  border: 0;
+  border-radius: 11px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.prose .table-box > .table-wrap:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.table-bar {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding-inline: 8px;
+  border-top: 1px solid var(--line);
+  font-size: max(12px, 0.75rem);
+}
+.table-hint {
+  margin-right: auto;
+}
+.prose :is(.table-wrap, .viewer-table) table {
+  display: table;
+  width: 100%;
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.prose :is(.table-wrap, .viewer-table) :is(th, td) {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  vertical-align: top;
+}
+.prose :is(.table-wrap, .viewer-table) th {
+  border-bottom-color: color-mix(in srgb, var(--tone, var(--accent)) 34%, transparent);
+  background: color-mix(in srgb, var(--tone, var(--accent)) 11%, var(--surface));
+  color: var(--tone, var(--accent));
+  white-space: normal;
+}
+.prose :is(.table-wrap, .viewer-table) tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--tone, var(--accent)) 3.5%, var(--surface));
+}
+.prose .table-wrap tbody tr:last-child td {
+  border-bottom: 0;
+}
+.prose :is(.table-wrap, .viewer-table) .cell-tight {
+  min-width: 0;
+  white-space: nowrap;
+}
+.prose :is(.table-wrap, .viewer-table) .cell-head {
+  min-width: 6.5em;
+}
+/* Only the long heading wraps; the readings under it stay in one piece. */
+.prose :is(.table-wrap, .viewer-table) td.cell-head {
+  white-space: nowrap;
+}
+.prose :is(.table-wrap, .viewer-table) .cell-text {
+  min-width: 8em;
+}
+.prose :is(td.cell-tight, th.cell-tight) > code {
+  overflow-wrap: normal;
+}
+/* The column that names each row stays while the figures move past it. */
+.prose .is-pinned :is(th, td):first-child {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  box-shadow: 1px 0 0 var(--line-strong);
+}
+
+/* Pictures */
+.prose img.is-zoomable {
+  cursor: zoom-in;
+}
+.prose .image-row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 8px 0 26px;
+  font-size: max(12px, 0.8125rem);
+  line-height: 1.7;
+}
+.prose img:has(+ .image-row),
+.prose a:has(+ .image-row) img {
+  display: block;
+  margin-bottom: 0;
+}
+.image-caption {
+  flex: 1;
+  color: var(--muted);
+}
+.image-open,
+.diagram-row .code-tool,
+.formula-row .code-tool {
+  color: var(--accent);
+}
+.image-open {
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent-bg);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.image-row.has-failed .image-caption {
+  padding: 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+}
+
+/* Diagrams on public pages */
+.diagram-figure {
+  margin: 28px 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.prose .diagram-figure > .code-container,
+.prose .diagram-figure > pre {
+  margin: 0 12px 12px;
+}
+.diagram-plane {
+  display: block;
+  width: 100%;
+  padding: 22px 16px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  cursor: zoom-in;
+}
+.prose .diagram-plane img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 82vh;
+  margin: 0 auto;
+  border: 0;
+  border-radius: 0;
+}
+.diagram-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 4px 8px 6px 16px;
+}
+.diagram-name {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+}
+.prose .diagram-note {
+  margin: 14px 16px 0;
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+}
+.diagram-note:empty {
+  display: none;
+}
+.diagram-painter {
+  position: fixed;
+  top: 0;
+  left: -3000px;
+  width: 1200px;
+  height: 900px;
+  border: 0;
+  visibility: hidden;
+}
+
+/* Formulas */
+.math:not([data-math="ready"]) {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+.math-display {
+  display: block;
+  padding-block: 0.4em;
+  text-align: center;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+}
+.formula-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  margin-top: 2px;
+}
+.prose .formula-source {
+  box-sizing: border-box;
+  flex: 0 1 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+  padding: 10px 14px;
+  border-radius: 10px;
+  text-align: left;
+  white-space: pre-wrap;
+  user-select: all;
+}
+.formula-note {
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+}
+
+/* The larger view */
+html.viewer-open {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+.viewer {
+  position: fixed;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+.viewer[open] {
+  display: flex;
+}
+.viewer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.viewer-title {
+  overflow: hidden;
+  flex: 1 1 0;
+  min-width: 90px;
+  margin: 0;
+  font-size: max(12px, 0.9375rem);
+  font-weight: 600;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.viewer-tools,
+.viewer-pan {
+  display: flex;
+  gap: 4px;
+}
+.viewer-button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font: max(12px, 0.875rem) / 1.4 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.viewer-button:hover {
+  background: var(--hover);
+}
+.viewer-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.viewer-button[aria-pressed="true"] {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.viewer-close {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.viewer-level {
+  min-width: 62px;
+  font-variant-numeric: tabular-nums;
+}
+.viewer-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+.viewer-stage:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+.viewer-stage.is-loose {
+  cursor: grab;
+}
+.viewer-stage.is-loose:active {
+  cursor: grabbing;
+}
+.viewer-stage > img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  background: #f7f8fc;
+  user-select: none;
+}
+.viewer-stage > img.has-plate {
+  background: var(--surface);
+  outline: 14px solid var(--surface);
+}
+.viewer-pan {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  padding: 3px;
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line-strong), var(--shadow);
+}
+.viewer-caption {
+  max-height: 24vh;
+  overflow: auto;
+  margin: 0;
+  padding: 12px 18px max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: max(12px, 0.875rem);
+  line-height: 1.7;
+  text-align: center;
+}
+.viewer-stage:has(+ .viewer-pan:not([hidden])) ~ .viewer-caption {
+  text-align: left;
+  padding-right: 210px;
+}
+.viewer-problem {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  color: var(--muted);
+}
+.viewer-sheet {
+  flex: 1;
+  min-height: 0;
+  width: min(100%, 1440px);
+  margin-inline: auto;
+  padding: 18px 24px max(18px, env(safe-area-inset-bottom));
+}
+.viewer-sheet > .prose {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.viewer-code.prose > pre {
+  position: relative;
+  height: 100%;
+  margin: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--input, var(--code-bg)) !important;
+  overflow: auto;
+  tab-size: 4;
+}
+.viewer-code.is-folded > pre {
+  padding-left: 34px;
+}
+.viewer-table {
+  max-height: 100%;
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+}
+.prose .viewer-table th {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+}
+.prose .viewer-table .is-pinned th:first-child {
+  z-index: 3;
+}
+
+@media (max-width: 700px) {
+  .code-bar {
+    padding-left: 14px;
+  }
+  .code-tool,
+  .image-open {
+    min-height: 40px;
+    padding-inline: 8px;
+  }
+  .code-bar:has(.code-start:not([hidden])) .code-hint,
+  .code-bar:has(.code-fold:not([hidden])) .code-language[data-lines]::after {
+    display: none;
+  }
+  .prose .code-container > pre {
+    padding-inline: 14px;
+  }
+  .viewer-bar {
+    padding-inline: 12px;
+  }
+  /* The larger view does this better on a small screen. */
+  #article-body .diagram-widget[data-ready] .widget-step {
+    display: none;
+  }
+  .viewer.is-picture .viewer-tools,
+  .viewer.is-sheet .viewer-tools {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: space-between;
+  }
+  .viewer-sheet {
+    padding: 10px 10px max(10px, env(safe-area-inset-bottom));
+  }
+  .viewer-stage:has(+ .viewer-pan:not([hidden])) ~ .viewer-caption {
+    padding: 12px 16px 74px;
+  }
+}
+/* The hint gives way before any button does. */
+@media (max-width: 460px) {
+  .code-bar .code-hint::before {
+    content: none;
+  }
+  .code-bar .code-hint[data-text]:not([data-text=""])::before {
+    content: "右滑还有 →";
+  }
+}
+@media (max-width: 380px) {
+  .code-bar .code-hint {
+    display: none;
+  }
+}
+
+@media print {
+  .code-tool,
+  .code-hint,
+  .code-folds,
+  .table-bar,
+  .image-open,
+  .formula-row,
+  .diagram-row .code-tool,
+  .diagram-painter,
+  .viewer {
+    display: none !important;
+  }
+  .code-bar {
+    position: static !important;
+    min-height: 0;
+    padding: 4px 16px;
+    background: none;
+  }
+  .code-container.is-short {
+    display: block;
+  }
+  .prose .code-container > pre,
+  .prose .code-container > pre code {
+    min-width: 0;
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .prose .table-wrap {
+    overflow: visible;
+  }
+  .prose :is(.table-wrap) :is(.cell-tight, .cell-head, .cell-text) {
+    min-width: 0;
+    white-space: normal;
+  }
+  .prose .is-pinned :is(th, td):first-child {
+    position: static;
+  }
+  thead {
+    display: table-header-group;
+  }
+}

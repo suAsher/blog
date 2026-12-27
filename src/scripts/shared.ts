@@ -138,7 +138,7 @@ export function syncBookmarkButtons() {
 }
 const SVG = 'http://www.w3.org/2000/svg';
 /** An article's own rings: drawn from its id, with more rings for longer reads. */
-export function articleRings(article: SearchArticle, size: number, extra = 0) {
+export function articleRings(article: Pick<SearchArticle, 'id' | 'readingMinutes'>, size: number, extra = 0) {
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
   svg.setAttribute('aria-hidden', 'true');

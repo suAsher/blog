@@ -35,7 +35,7 @@ Nginx 只绑定服务器 `127.0.0.1:8080`，提供静态外壳。Caddy 在公网
 npm ci
 npm run check
 npm run test:coverage
-npm run build
+npm run build   # 同时生成 auth/public/reader/，Go 程序会把它编进去，所以要先于 go build
 cd auth
 GOTOOLCHAIN=go1.27.3 go test -race -cover ./...
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOTOOLCHAIN=go1.27.3 go build -trimpath -ldflags='-s -w' -o auth-service .

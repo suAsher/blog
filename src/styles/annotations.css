@@ -92,9 +92,13 @@ html:has(#annotation-panel[open]) {
 .annotation-cards a { margin: 0; overflow-wrap: anywhere; }
 .annotation-audience { margin-top: .65rem; color: var(--muted); font-size: .8rem; }
 .reader-toolbar .reader-quick-note { display: none; }
-@media (max-width: 900px) {
+/* Only a wide window has room beside the paper; elsewhere the button would lie on the text. */
+.article-page .quick-capture-fab { margin-right: max(20px, calc((100% - 1400px) / 2)); }
+@media (max-width: 1400px) {
   .article-page:has(.reader-quick-note) .quick-capture-fab { display: none; }
   .reader-toolbar .reader-quick-note { display: inline-flex; }
+}
+@media (max-width: 900px) {
   #annotation-panel {
     bottom: var(--annotation-inset, 0px);
     width: min(560px, 100%);

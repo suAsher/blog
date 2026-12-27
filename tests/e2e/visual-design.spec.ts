@@ -110,10 +110,10 @@ test.describe("visual system regressions", () => {
   }) => {
     await page.goto("/articles/build-a-learning-system/");
     await page
-      .getByRole("button", { name: /^放大图片：/ })
+      .getByRole("button", { name: /^放大查看：/ })
       .first()
       .click();
-    const viewer = page.getByRole("dialog", { name: "文章图片预览" });
+    const viewer = page.getByRole("dialog", { name: "文章图片" });
     await expect(viewer).toBeVisible();
     const bounds = await viewer.boundingBox();
     expect(bounds).not.toBeNull();
