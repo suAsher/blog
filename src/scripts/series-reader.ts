@@ -21,7 +21,7 @@ export async function initSeriesNavigation(data: DocumentDetail): Promise<void> 
   if (hasOwnNavigation()) return;
   try {
     const list = await requestJSON<DocumentList>(
-      `/api/documents?status=published&limit=1000&series=${encodeURIComponent(series)}`,
+      `/api/documents?status=published&limit=1000&sort=chapter&series=${encodeURIComponent(series)}`,
     );
     const neighbors = seriesNeighbors(list.documents, data.id);
     if (!neighbors) return;

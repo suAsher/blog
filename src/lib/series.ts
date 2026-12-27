@@ -1,22 +1,17 @@
 import type { DocumentSummary } from "./documents";
 
-const order = new Intl.Collator("zh-CN", { numeric: true });
-
-/** Numbered titles carry the reading order; the ID keeps equal titles stable. */
+/** Finds an article among its series, which the server lists in chapter order. */
 export function seriesNeighbors(
   documents: Pick<DocumentSummary, "id" | "title">[],
   current: string,
 ) {
-  const sorted = [...documents].sort(
-    (a, b) => order.compare(a.title, b.title) || a.id.localeCompare(b.id),
-  );
-  const at = sorted.findIndex((item) => item.id === current);
-  if (at < 0 || sorted.length < 2) return null;
+  const at = documents.findIndex((item) => item.id === current);
+  if (at < 0 || documents.length < 2) return null;
   return {
     index: at + 1,
-    total: sorted.length,
-    previous: sorted[at - 1] ?? null,
-    next: sorted[at + 1] ?? null,
+    total: documents.length,
+    previous: documents[at - 1] ?? null,
+    next: documents[at + 1] ?? null,
   };
 }
 

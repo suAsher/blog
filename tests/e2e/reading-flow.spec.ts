@@ -25,9 +25,27 @@ test("a series links its articles in title order and filters the list", async ({
     await page.goto(`/articles/${ids[1]}/`);
     await nav.getByRole("link", { name: /查看整个系列/ }).click();
     await expect(page.locator("#result-count")).toContainText("共 4 篇文章");
-    await page.locator("#clear-series").click();
-    await expect(page).not.toHaveURL(/series=/);
-    await expect(page.locator("#clear-series")).toBeHidden();
+    const titles = page.locator("#article-results h3");
+    const chapters = [`${series} 01`, `${series} 02`, `${series} 10`];
+    await expect(page.locator("#series-filter")).toHaveValue(series);
+    await expect(page.locator("#article-sort")).toHaveValue("chapter");
+    await expect(titles.filter({ hasText: series })).toHaveText(chapters);
+    await page.locator("#article-sort").selectOption("章节倒序");
+    await expect(page).toHaveURL(/sort=chapter-desc/);
+    await expect(titles.filter({ hasText: series })).toHaveText([...chapters].reverse());
+    await page.reload();
+    await expect(page.locator("#article-sort")).toHaveValue("chapter-desc");
+    await expect(titles.filter({ hasText: series })).toHaveText([...chapters].reverse());
+    await page.locator("#series-filter").selectOption("");
+    await expect(page).not.toHaveURL(/series=|sort=/);
+    await expect(page.locator("#article-sort")).toHaveValue("latest");
+    await page.locator("#series-filter").selectOption(series);
+    await expect(titles.filter({ hasText: series })).toHaveText(chapters);
+    await page.locator("#article-query").fill(series);
+    await expect(page.locator("#article-sort")).toHaveValue("");
+    await expect(page.locator("#article-sort option:checked")).toHaveText("相关度");
+    await page.locator("#article-sort").selectOption("chapter");
+    await expect(titles.filter({ hasText: series })).toHaveText(chapters);
   } finally { await content.cleanup(); }
 });
 

@@ -41,10 +41,11 @@ export function loadDemoIndex(): Promise<SearchArticle[]> {
   }).catch(error => { demoPromise = undefined; throw error; });
   return demoPromise;
 }
-export async function queryPublished(query = '', tag = '', category = '', offset = 0, limit = 24, signal?: AbortSignal, series = ''): Promise<DocumentList> {
+export async function queryPublished(query = '', tag = '', category = '', offset = 0, limit = 24, signal?: AbortSignal, series = '', order = ''): Promise<DocumentList> {
   if (!examplesRequested()) {
     const params = new URLSearchParams({ status: 'published', q: query, tag, category, offset: String(offset), limit: String(limit) });
     if (series) params.set('series', series);
+    if (order) params.set('sort', order);
     try { return await requestJSON<DocumentList>(`/api/documents?${params}`, { signal }); }
     catch (error) {
       if (!includeExamples || !(error instanceof ApiError) || error.status !== 404 || !['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) throw error;
@@ -55,7 +56,7 @@ export async function queryPublished(query = '', tag = '', category = '', offset
   const matches = searchArticles(all, query, tag, category);
   return {
     documents: matches.slice(offset, offset + limit) as DocumentList['documents'], total: matches.length,
-    tags: getTags(all), categories: getCategories(all), stats: { published: all.length, draft: 0, trash: 0 },
+    tags: getTags(all), categories: getCategories(all), series: [], stats: { published: all.length, draft: 0, trash: 0 },
     quota: { usedBytes: 0, freeBytes: 0, reserveBytes: 0, maxUploadBytes: 0, maxImageBytes: 0, maxSourceBytes: 0 },
   };
 }

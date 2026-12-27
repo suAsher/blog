@@ -43,6 +43,7 @@ export interface DocumentList {
   total: number;
   tags: ContentFacet[];
   categories: ContentFacet[];
+  series: ContentFacet[];
   stats: { draft: number; published: number; trash: number };
   quota: Quota;
 }

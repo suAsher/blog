@@ -24,7 +24,7 @@ test("draft scope finds a quick note without exposing it to published searches",
 
     await content.action(note,"publish");
     await page.goto("/articles/?q="+encodeURIComponent(marker));
-    await expect(page.locator("#article-sort")).toContainText("相关度");
+    await expect(page.locator("#article-sort option:checked")).toHaveText("相关度");
     await expect(page.locator("#article-results p mark")).toHaveText(marker);
   } finally { await content.cleanup(); }
 });

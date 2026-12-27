@@ -10,7 +10,8 @@ const category = document.querySelector<HTMLSelectElement>('#category-filter');
 const tagsArea = document.getElementById('article-tags');
 const container = document.getElementById('article-results');
 const count = document.getElementById('result-count');
-const sort = document.getElementById('article-sort');
+const seriesFilter = document.querySelector<HTMLSelectElement>('#series-filter');
+const sort = document.querySelector<HTMLSelectElement>('#article-sort');
 const workingLink = document.querySelector<HTMLAnchorElement>('#find-working-copies');
 const empty = document.getElementById('article-empty');
 let readOnly = false;
@@ -26,15 +27,15 @@ unquote?.addEventListener('click', () => {
   query.value = bare; void filter(); query.focus();
 });
 const more = document.querySelector<HTMLButtonElement>('#article-load-more');
-const clearSeries = document.querySelector<HTMLButtonElement>('#clear-series');
 const VISIBLE_TAGS = 10;
+const ORDERS = ['latest', 'chapter', 'chapter-desc'];
 /** How much of this list was open, and which card was on screen, for coming back to it. */
 const PLACE = 'asher-list-place-v1';
 const cards = () => [...(container?.querySelectorAll<HTMLElement>('[data-article-card]') ?? [])];
 const cardName = (card: HTMLElement) => card.dataset.articleCard || '';
 /** The "返回文章" link returns to the list as well. */
 const cameBack = () => returning() || /^\/articles\/[^/]+\/$/.test(document.referrer.startsWith(location.origin) ? new URL(document.referrer).pathname : '');
-let tag = ''; let selectedCategory = ''; let series = ''; let tagsExpanded = false; let version = 0; let offset = 0; let total = 0; let facetsReady = false;
+let tag = ''; let selectedCategory = ''; let series = ''; let order = ''; let tagsExpanded = false; let version = 0; let offset = 0; let total = 0; let facetsReady = false;
 let failed = false;
 let request: AbortController | undefined; let searchTimer: ReturnType<typeof setTimeout>;
 function readURL() {
@@ -44,6 +45,25 @@ function readURL() {
   if (category) category.value = selectedCategory;
   tag = params.get('tag') || '';
   series = params.get('series') || '';
+  if (seriesFilter) seriesFilter.value = series;
+  order = params.get('sort') || '';
+  if (!ORDERS.includes(order)) order = '';
+}
+/** What the list does until another order is chosen. Only a choice that differs is kept in the address. */
+const defaultOrder = () => query?.value.trim() ? '' : series ? 'chapter' : 'latest';
+function showOrder() {
+  if (!sort) return;
+  const relevance = sort.querySelector('option[value=""]');
+  const searching = Boolean(query?.value.trim());
+  if (searching && !relevance) sort.prepend(new Option('相关度', ''));
+  if (!searching) relevance?.remove();
+  sort.value = order || defaultOrder();
+}
+function fillSelect(select: HTMLSelectElement | null, all: string, facets: DocumentList['categories'], selected: string) {
+  if (!select) return;
+  const options = [new Option(all, ''), ...facets.map(item => new Option(`${item.name} (${item.count})`, item.name))];
+  if (selected && !options.some(item => item.value === selected)) options.push(new Option(selected, selected));
+  select.replaceChildren(...options); select.value = selected;
 }
 function writeURL() {
   const params = new URLSearchParams();
@@ -51,6 +71,7 @@ function writeURL() {
   if (tag) params.set('tag', tag);
   if (selectedCategory) params.set('category', selectedCategory);
   if (series) params.set('series', series);
+  if (order) params.set('sort', order);
   if (examplesRequested()) params.set('examples', '1');
   history.replaceState(null, '', `${location.pathname}${params.size ? `?${params}` : ''}`);
 }
@@ -78,12 +99,8 @@ function renderFacets(data: DocumentList) {
   const toggle = element('button', 'tag-filter tag-toggle'); toggle.type = 'button'; toggle.id = 'tag-toggle';
   toggle.setAttribute('aria-controls', 'article-tags');
   tagsArea?.append(toggle);
-  if (category) {
-    const selected = selectedCategory;
-    const options = [new Option('全部分类', ''), ...(data.categories || []).map(item => new Option(`${item.name} (${item.count})`, item.name))];
-    if (selected && !options.some(item => item.value === selected)) options.push(new Option(selected, selected));
-    category.replaceChildren(...options); category.value = selected;
-  }
+  fillSelect(category, '全部分类', data.categories || [], selectedCategory);
+  fillSelect(seriesFilter, '全部系列', data.series || [], series);
   facetsReady = true; updateActiveTags();
 }
 function setEmpty(visible: boolean, error = false) {
@@ -103,7 +120,7 @@ async function filter(write = true, append = false, place?: ListPlace) {
   if (write) writeURL();
   updateActiveTags();
   const term = query?.value.trim() || '';
-  if (sort) sort.textContent = term ? '按相关度排序 ↓' : '按发布日期排序 ↓';
+  showOrder();
   const passages = document.querySelector<HTMLAnchorElement>('#find-passages');
   if (passages) {
     const params = new URLSearchParams({ ...(term ? { q: term } : {}), ...(tag ? { tag } : {}), ...(selectedCategory ? { category: selectedCategory } : {}) });
@@ -119,7 +136,7 @@ async function filter(write = true, append = false, place?: ListPlace) {
   if (more) more.disabled = true;
   container?.setAttribute('aria-busy', 'true');
   try {
-    const data = await queryPublished(term, tag, selectedCategory, offset, Math.max(24, place?.count ?? 0), request.signal, series);
+    const data = await queryPublished(term, tag, selectedCategory, offset, Math.max(24, place?.count ?? 0), request.signal, series, order || defaultOrder());
     if (current !== version) return;
     if (!facetsReady) renderFacets(data);
     if (!append) container?.replaceChildren();
@@ -135,7 +152,6 @@ async function filter(write = true, append = false, place?: ListPlace) {
     }));
     offset += data.documents.length; total = data.total;
     if (count) count.textContent = `共 ${total} 篇文章${query?.value.trim() ? ` · “${query.value.trim()}”` : ''}${tag ? ` · #${tag}` : ''}${series ? ` · 系列「${series}」` : ''}`;
-    if (clearSeries) clearSeries.hidden = !series;
     setEmpty(total === 0);
     if (more) { more.hidden = offset >= total; more.disabled = false; }
     const example = usingExamples();
@@ -158,9 +174,11 @@ async function filter(write = true, append = false, place?: ListPlace) {
 document.getElementById('article-search-form')?.addEventListener('submit', event => { event.preventDefault(); clearTimeout(searchTimer); void filter(); });
 query?.addEventListener('input', () => { version++; request?.abort(); writeURL(); clearTimeout(searchTimer); searchTimer = setTimeout(() => void filter(false), 220); });
 category?.addEventListener('change', () => { selectedCategory = category.value; void filter(); });
-clearSeries?.addEventListener('click', () => { series = ''; void filter(); query?.focus(); });
+// A series starts at its first chapter, whatever was filtered or sorted before.
+seriesFilter?.addEventListener('change', () => { series = seriesFilter.value; order = ''; if (series) { tag = ''; selectedCategory = ''; if (category) category.value = ''; } void filter(); });
+sort?.addEventListener('change', () => { order = sort.value === defaultOrder() ? '' : sort.value; void filter(); });
 tagsArea?.addEventListener('click', event => { if ((event.target as Element).closest('#tag-toggle')) { tagsExpanded = !tagsExpanded; updateActiveTags(); return; } const button = (event.target as Element).closest<HTMLButtonElement>('[data-tag]'); if (button) { tag = button.dataset.tag || ''; void filter(); } });
-reset?.addEventListener('click', () => { if (failed) { void filter(false); return; } if (query) query.value = ''; if (category) category.value = ''; selectedCategory = ''; tag = ''; series = ''; void filter(); query?.focus(); });
+reset?.addEventListener('click', () => { if (failed) { void filter(false); return; } if (query) query.value = ''; if (category) category.value = ''; selectedCategory = ''; tag = ''; series = ''; order = ''; if (seriesFilter) seriesFilter.value = ''; void filter(); query?.focus(); });
 more?.addEventListener('click', () => void filter(false, true));
 window.addEventListener('popstate', () => { readURL(); void filter(false); });
 window.addEventListener('pageshow', event => { if (event.persisted) { readURL(); void filter(false, false, readPlace(PLACE)); } });

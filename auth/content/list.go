@@ -193,12 +193,18 @@ func (s *Store) List(options ListOptions) (ListData, error) {
 	if utf8.RuneCountInString(options.Query) > 256 {
 		return ListData{}, bad(400, "搜索内容过长。")
 	}
+	if !validOrder(options.Order) {
+		return ListData{}, bad(400, "排序方式无效。")
+	}
+	byChapter := options.Order == orderChapter || options.Order == orderChapterDesc
 	tokens := strings.Fields(normalized(options.Query))
 	tags := map[string]int{}
 	categories := map[string]int{}
+	series := map[string]int{}
 	type match struct {
 		summary Summary
 		score   int
+		chapter chapterKey
 	}
 	matches := []match{}
 	stats := Stats{}
@@ -242,6 +248,9 @@ func (s *Store) List(options ListOptions) (ListData, error) {
 		if c.Category != "" {
 			categories[c.Category]++
 		}
+		if c.Series != "" {
+			series[c.Series]++
+		}
 		if options.Tag != "" {
 			found := false
 			for _, tag := range c.Tags {
@@ -264,10 +273,17 @@ func (s *Store) List(options ListOptions) (ListData, error) {
 		if !found {
 			continue
 		}
-		matches = append(matches, match{view.summary, score})
+		item := match{summary: c, score: score}
+		if byChapter {
+			item.chapter = chapterKey{normalized(c.Series), normalized(c.Title), c.ID}
+		}
+		matches = append(matches, item)
 	}
 	sort.SliceStable(matches, func(i, j int) bool {
-		if matches[i].score != matches[j].score {
+		if byChapter {
+			return compareChapters(matches[i].chapter, matches[j].chapter, options.Order == orderChapterDesc) < 0
+		}
+		if options.Order == "" && matches[i].score != matches[j].score {
 			return matches[i].score > matches[j].score
 		}
 		if options.Status == "published" && matches[i].summary.Date != matches[j].summary.Date {
@@ -312,5 +328,5 @@ func (s *Store) List(options ListOptions) (ListData, error) {
 		}
 		documents = append(documents, summary)
 	}
-	return ListData{Documents: documents, Total: total, Tags: facetList(tags), Categories: facetList(categories), Stats: stats, Quota: s.quota()}, nil
+	return ListData{Documents: documents, Total: total, Tags: facetList(tags), Categories: facetList(categories), Series: facetList(series), Stats: stats, Quota: s.quota()}, nil
 }
