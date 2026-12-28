@@ -1,5 +1,6 @@
-import { ApiError, jsonRequest, requestJSON, type DocumentList, type DocumentSummary } from '../lib/documents';
-import { element } from './shared';
+import { ApiError, jsonRequest, requestJSON } from '../lib/documents';
+import type { SearchArticle } from '../lib/search';
+import { element, loadIndex } from './shared';
 
 interface Facts {
   kinds: string[]; project: string; components: string[]; evidence: string[]; origin: string; date: string;
@@ -15,7 +16,7 @@ const blank = (): Facts => ({ kinds: [], project: '', components: [], evidence: 
 const problem = (error: unknown) => (error instanceof ApiError ? error.message : '没有完成，请检查连接后重试。');
 
 let options: Answer = { records: [], kinds: [], evidence: [], origins: [], status: [] };
-let documents = new Map<string, DocumentSummary>();
+let documents = new Map<string, SearchArticle>();
 let view: 'waiting' | 'shown' | 'all' = 'waiting';
 const cases = new Map<string, Case>(), selected = new Set<string>(), editing = new Set<string>();
 
@@ -162,9 +163,9 @@ document.getElementById('field-add')!.addEventListener('submit', (event) => {
 void (async () => {
   say('正在读取…');
   try {
-    const [answer, published] = await Promise.all([requestJSON<Answer>('/api/field'), requestJSON<DocumentList>('/api/documents?status=published&limit=1000')]);
+    const [answer, published] = await Promise.all([requestJSON<Answer>('/api/field'), loadIndex()]);
     options = answer;
-    documents = new Map(published.documents.map((doc) => [doc.id, doc]));
+    documents = new Map(published.map((doc) => [doc.id, doc]));
     answer.records.forEach((item) => cases.set(item.id, item));
     origin.append(...answer.origins.map((value) => new Option(value, value)));
     say(''); draw();

@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { test, expect, establishSession } from "./fixtures";
 import { ContentHarness, sampleContent, unwrap } from "./content-helpers";
-import type { DocumentDetail } from "../../src/lib/documents";
+import type { DocumentDetail, DocumentList } from "../../src/lib/documents";
 
 // The directory is written in ordinary articles, so one shelf serves every test here.
 test.describe.configure({ mode: "serial" });
@@ -161,6 +161,14 @@ test("a case is shown to visitors only after its author said so", async ({ page,
     const guest = await visitor.newPage();
     expect((await visitor.request.get("/api/field")).status()).toBe(401);
 
+    // A large space answers in pages, and this article comes with the last one.
+    await page.route("**/api/documents?*status=published*", async (route) => {
+      const later = Number(new URL(route.request().url()).searchParams.get("offset")) > 0;
+      const answer = await route.fetch({ url: route.request().url().replace(/offset=\d+/, "offset=0") });
+      const json = await answer.json() as { data: DocumentList };
+      const documents = json.data.documents.filter((doc) => (doc.id === shelf.first.id) === later);
+      await route.fulfill({ response: answer, json: { ...json, data: { ...json.data, documents } } });
+    });
     await page.goto("/field/");
     const card = page.locator(".field-item").filter({ hasText: "QA 目录甲" });
     await expect(card).toContainText("来源待你确认");
