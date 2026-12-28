@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, openMenu } from "./fixtures";
 import { ContentHarness, unwrap, uniqueName } from "./content-helpers";
 import type { DocumentDetail } from "../../src/lib/documents";
 
@@ -136,7 +136,7 @@ test("look up a published source beside the working text and insert a live citat
       ),
     ).toBeLessThanOrEqual(1);
     await page.goto("/articles/");
-    await page.locator("details.nav-more summary").click();
+    await openMenu(page, "工作台");
     await page.locator("#compact-view").click();
     await expect(
       page.locator(".article-card .card-cover").first(),

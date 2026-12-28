@@ -36,9 +36,13 @@ Nothing in the directory may change the order or wording inside `#article-body`,
 
 ## Lists and the header
 
-One classification is shown to readers: the topics and chapters of the directory. Categories, series and tags stay in the data and in addresses, and appear as one removable chip when a link used them. Counts are shown only as the answer to a search or a filter. The front of the list is a shelf per topic, a topic is rows under section headings in reading order, and 最新 is the only list by time.
+One classification is shown to readers: divisions, groups and chapters of the directory. Its divisions are the entries of the main navigation, and each opens a panel with everything below it. The front of the list, a division and a group are pages of cards; one chapter is rows under its sections, in reading order; 最新 is the only list by time and leaves indexes and guides out. A group with more than six chapters is a course: it keeps a card of its own and shows its chapters inside. Categories, series and tags stay in the data and in addresses, and appear as one removable chip when a link used them. Counts are shown only as the answer to a search or a filter.
 
-The header holds four destinations and 更多. Appearance, account and signing out share one menu. On an article the cover says where the text belongs, its title and its length; tags follow the text, and the toolbar keeps the rarer actions under 更多.
+`src/reader-kit/menu.css`, `menu.ts` and `browse.css` serve both sites; the HTML comes from `auth/catalog/templates/browse.html`. The entries are `<details>`, so they open without a script. Below 860 px they become one full page behind the menu button. The current division carries the two rings of the site's mark. On an article the bar takes the cover's colour.
+
+The signed-in bar adds 工作台, which holds everything that is not reading by subject, a search field, a new note, and one menu for appearance, account and signing out. The classification it last showed is kept in the tab's session storage and removed when signing out.
+
+An article's cover says where the text belongs, its title and its length; tags follow the text, and the toolbar keeps the rarer actions under 更多.
 
 ## Tokens and ownership
 

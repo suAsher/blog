@@ -266,6 +266,9 @@ func (s *Store) List(options ListOptions) (ListData, error) {
 		if options.Category != "" && normalized(c.Category) != normalized(options.Category) {
 			continue
 		}
+		if options.Reading && options.Shelf != nil && options.Shelf.Aside[c.ID] {
+			continue
+		}
 		if options.Topic != "" && !options.Shelf.holds(c.ID, options.Topic) {
 			continue
 		}
@@ -301,17 +304,6 @@ func (s *Store) List(options ListOptions) (ListData, error) {
 		}
 		return matches[i].summary.ID < matches[j].summary.ID
 	})
-	if options.Overview && options.Shelf != nil {
-		sorted := make([]Summary, len(matches))
-		for i, m := range matches {
-			sorted[i] = m.summary
-		}
-		matches = matches[:0]
-		for _, item := range overview(sorted, options.Shelf) {
-			matches = append(matches, match{summary: item})
-		}
-		options.Offset, options.Limit = 0, max(len(matches), 1)
-	}
 	total := len(matches)
 	start := options.Offset
 	if start > total {
@@ -351,9 +343,5 @@ func (s *Store) List(options ListOptions) (ListData, error) {
 		}
 		documents = append(documents, summary)
 	}
-	var topics []Topic
-	if options.Shelf != nil {
-		topics = options.Shelf.Topics
-	}
-	return ListData{Documents: documents, Total: total, Topics: topics, Tags: facetList(tags), Categories: facetList(categories), Series: facetList(series), Stats: stats, Quota: s.quota()}, nil
+	return ListData{Documents: documents, Total: total, Tags: facetList(tags), Categories: facetList(categories), Series: facetList(series), Stats: stats, Quota: s.quota()}, nil
 }

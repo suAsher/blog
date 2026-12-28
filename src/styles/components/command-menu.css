@@ -81,17 +81,6 @@
   outline-offset: -2px;
 }
 @media (max-width: 700px) {
-  .site-header nav {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-  .site-header nav a {
-    text-align: center;
-    padding: 10px 1px;
-    font-size: 12px;
-  }
   .dialog-footer {
     gap: 10px;
   }

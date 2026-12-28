@@ -12,7 +12,7 @@ export interface SearchArticle {
   tags: string[];
   category?: string;
   /** Where the directory puts it; absent for articles outside every chapter. */
-  place?: { topic: string; chapter: string; chapterTitle: string; section: string; sectionTitle: string };
+  place?: { division: string; short: string; topic: string; chapter: string; chapterTitle: string; section: string; sectionTitle: string };
   date: string;
   body: string;
   cover: string;

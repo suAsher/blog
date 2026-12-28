@@ -1,6 +1,9 @@
 package catalog
 
-import "strconv"
+import (
+	"slices"
+	"strconv"
+)
 
 // Neighbour is one direction of the page's only pair of reading links.
 type Neighbour struct {
@@ -50,9 +53,9 @@ func (c *Catalog) Way(id, trailKey, step string) *Way {
 	if p.at+1 < len(ids) {
 		way.Next = c.neighbour(ids[p.at+1], p.Section)
 	} else if way.Kind == "chapter" {
-		for i, chapter := range c.Chapters {
-			if chapter == p.Chapter && i+1 < len(c.Chapters) {
-				way.NextChapter = c.Chapters[i+1]
+		if g := c.GroupOf(p.Chapter); g != nil {
+			if i := slices.Index(g.Chapters, p.Chapter); i+1 < len(g.Chapters) {
+				way.NextChapter = g.Chapters[i+1]
 			}
 		}
 	}

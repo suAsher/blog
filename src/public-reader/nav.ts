@@ -1,7 +1,12 @@
 /** The directory on public pages. The server has already sent every link. */
+import '../reader-kit/menu.css';
 import '../reader-kit/nav.css';
+import '../reader-kit/browse.css';
+import { initMenu } from '../reader-kit/menu';
 import { initLeaving, initPanel, initSearch, initSharing, initTree } from '../reader-kit/nav';
 
+const header = document.querySelector<HTMLElement>('.site-header');
+if (header) initMenu(header);
 const tree = document.querySelector<HTMLElement>('.cat-tree');
 function around() {
   const opener = document.querySelector<HTMLAnchorElement>('[data-catalog-panel]');

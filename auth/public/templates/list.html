@@ -2,24 +2,17 @@
   <li class="post"><a class="post-link" href="/blog/{{.ID}}/"><span class="post-title">{{.Title}}</span>{{with lead .Description}}<span class="post-desc">{{.}}</span>{{end}}</a></li>{{end}}
 </ol>{{end}}
 
-{{define "list"}}{{template "head" .}}{{$list := .List}}
-{{if and (not .List.Tag) (not .List.Topic)}}<section class="wrap hero">
+{{define "list"}}{{template "head" .}}{{$front := and (not .List.Tag) (or .List.Latest (and .List.Browse (not .List.Browse.Title)))}}
+{{if $front}}<section class="wrap hero">
   {{template "rings"}}
   <h1>{{.Site.Title}}</h1>
   {{if .Description}}<p class="lede">{{.Description}}{{if .About}} <a href="/blog/about/">关于作者</a>{{end}}</p>{{end}}
 </section>{{end}}
 <div class="wrap list-page">
-{{with .List.Tabs}}<nav class="topics" aria-label="主题">{{range .}}<a href="{{.URL}}"{{if .Current}} aria-current="page"{{end}}>{{.Name}}</a>{{end}}</nav>{{end}}
-{{if .List.Tag}}<h1 class="list-title">{{.List.Tag}}</h1>{{end}}
-{{if .List.Topic}}<h1 class="list-title">{{.List.Topic}}</h1>{{end}}
-{{if .List.Shelves}}<div class="shelves{{if .List.Topic}} is-topic{{end}}">{{range .List.Shelves}}<section class="shelf">
-  <h2><a href="{{.URL}}">{{.Title}}</a></h2>
-  {{with .Chapters}}<p class="shelf-chapters">{{range .}}<a href="{{.URL}}">{{.Name}}</a>{{end}}</p>{{end}}
-  <ol>{{range .Documents}}<li><a href="/blog/{{.ID}}/">{{.Title}}</a></li>{{end}}</ol>
-  <a class="shelf-more" href="{{.URL}}" aria-label="{{.Title}}的全部文章">{{if $list.Topic}}看整章{{else}}更多{{end}}</a>
-</section>{{end}}</div>
-{{else if .List.Documents}}{{if not .List.Tag}}<h2 class="list-title">最新文章</h2>{{end}}{{template "rows" .List.Documents}}
+{{if .List.Tag}}<header class="browse-head"><nav class="crumbs" aria-label="位置"><a href="/blog/">全部文章</a></nav><h1>{{.List.Tag}}</h1></header>{{end}}
+{{with .List.Browse}}{{with .Head}}<header class="browse-head">{{.}}</header>{{end}}{{.Body}}
+{{else}}{{if .List.Documents}}{{if .List.Latest}}<h2 class="band-title">最新文章</h2>{{end}}{{template "rows" .List.Documents}}
 {{if or .List.Newer .List.Older}}<nav class="pages" aria-label="翻页">{{with .List.Newer}}<a rel="prev" href="{{.}}">← 较新的文章</a>{{end}}{{with .List.Older}}<a class="is-older" rel="next" href="{{.}}">更早的文章 →</a>{{end}}</nav>{{end}}
-{{else}}<section class="empty"><p>还没有公开的文章。</p></section>{{end}}
+{{else}}<section class="empty"><p>还没有公开的文章。</p></section>{{end}}{{end}}
 </div>
 {{template "foot" .}}{{end}}

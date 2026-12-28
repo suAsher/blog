@@ -23,6 +23,8 @@ type Site struct {
 	Paths   bool   // chapters are paths (public pages) rather than a query (the private shell)
 	Tree    string // address of one chapter's branch, up to its number
 	List    string // all articles
+	Topic   string // one topic of that list, up to its name
+	Latest  string // the same list by time
 	Feed    string
 }
 
@@ -47,6 +49,10 @@ type view struct {
 	Way       *Way
 	Current   string
 	Start     *Article
+	Topic     *Topic
+	Bands     []Band
+	Entries   []*Division
+	Whole     bool     // one entry holds the whole classification
 	Elsewhere []*Trail // other routes that pass through this article
 }
 
@@ -59,13 +65,21 @@ var pages = func() *template.Template {
 		"fragment": func(s Site, id, fragment string) template.URL {
 			return template.URL(s.article(id) + safeFragment(fragment))
 		},
-		"chapterURL":  func(s Site, key string) string { return s.chapter(key) },
-		"sectionURL":  func(s Site, key string) string { return s.chapter(key[:2]) + "#" + key },
+		"chapterURL": func(s Site, key string) string { return s.chapter(key) },
+		"sectionURL": func(s Site, key string) string { return s.chapter(key[:2]) + "#" + key },
+		// A chapter's list is its own page in public and a filter of the list elsewhere.
+		"topic": func(s Site, key string) string {
+			if s.Paths && len(key) == 2 && key[0] >= '0' && key[0] <= '9' {
+				return s.chapter(key)
+			}
+			return s.Topic + url.QueryEscape(key)
+		},
 		"mode":        func(s Site, name string) string { return s.Catalog + "?view=" + name },
 		"lessons":     lessonRange,
 		"short":       shortTitle,
 		"count":       func(s *Section) int { return len(s.Articles) },
 		"last":        func(i, n int) bool { return i == n-1 },
+		"prev":        func(i int) int { return i - 1 },
 		"inc":         func(i int) int { return i + 1 },
 		"holds":       func(p *Place, s *Section) bool { return p != nil && p.Section == s },
 		"within":      func(p *Place, ch *Chapter) bool { return p != nil && p.Chapter == ch },
@@ -126,6 +140,9 @@ func shortTitle(a *Article) string {
 			return rest
 		}
 	}
+	if a.Short != "" {
+		return a.Short
+	}
 	return a.Title
 }
 
@@ -152,6 +169,7 @@ func render(name string, data any) (template.HTML, error) {
 type Page struct {
 	Title, Description string
 	Canonical          string
+	Division           string // the part of the space a chapter belongs to
 	Body               template.HTML
 	Side               template.HTML
 	Results            template.HTML // the results alone, for a page that is already open
@@ -178,13 +196,8 @@ func (c *Catalog) Page(site Site, ask Request) (Page, bool, error) {
 		if v.Chapter == nil {
 			return page, false, nil
 		}
-		for _, g := range c.Groups {
-			for _, ch := range g.Chapters {
-				if ch == v.Chapter {
-					v.Group = g
-				}
-			}
-		}
+		v.Group = c.GroupOf(v.Chapter)
+		page.Division = v.Group.Division
 		v.Mode, v.Start, name = "chapter", c.First(v.Chapter), "chapter"
 		page.Title = v.Chapter.Key + " " + v.Chapter.Title + " · 技术目录"
 		page.Description, page.Canonical = v.Chapter.Note, site.chapter(v.Chapter.Key)
@@ -213,6 +226,8 @@ func (c *Catalog) Page(site Site, ask Request) (Page, bool, error) {
 type Around struct {
 	Crumbs, Pager, Side template.HTML
 	Known               bool
+	Division            string
+	Unit                bool     // the article is part of a course that is arranged anew here
 	Defaults            []string // the article's own neighbours, whatever route is followed
 	Following           bool
 }
@@ -235,6 +250,11 @@ func (c *Catalog) Around(site Site, id, trail, step string) (Around, error) {
 		v.Chapter = v.Place.Chapter
 	}
 	out.Known = v.Chapter != nil
+	if v.Chapter != nil {
+		if v.Group = c.GroupOf(v.Chapter); v.Group != nil {
+			out.Division, out.Unit = v.Group.Division, v.Group.Unit()
+		}
+	}
 	out.Following = v.Way != nil && v.Way.Kind == "trail"
 	for _, t := range c.TrailsWith(id) {
 		if v.Way == nil || v.Way.Trail != t {

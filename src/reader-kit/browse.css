@@ -1,0 +1,205 @@
+/* Pages of the classification: bands of cards, and where the reader stands.
+   Shared by both sites, so only variables that both define are used. */
+.browse-head h1 {
+  margin: 0;
+  font-size: clamp(max(12px, 1.625rem), 3.2vw, max(12px, 2.125rem));
+  font-weight: 700;
+  line-height: 1.3;
+}
+.browse-head > p {
+  max-width: 640px;
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+.browse-head .crumbs {
+  margin-bottom: 8px;
+}
+.chapters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+.chapters a {
+  padding: 6px 15px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: max(12px, 0.875rem);
+  line-height: 1.5;
+  text-decoration: none;
+}
+.chapters a:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+.chapters a[aria-current] {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--surface);
+  font-weight: 600;
+}
+.band + .band {
+  margin-top: 44px;
+}
+.band-title {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 16px;
+  font-size: max(12px, 1.25rem);
+  font-weight: 650;
+  line-height: 1.4;
+}
+.band-title::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--line-strong);
+}
+.band-title a,
+.shelf h3 a {
+  color: var(--text);
+  text-decoration: none;
+}
+.band-title a:hover,
+.shelf a:hover {
+  color: var(--accent);
+}
+.shelves {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 18px;
+}
+.shelf {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 22px 24px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.shelf h3 {
+  margin: 0;
+  font-size: max(12px, 1.125rem);
+  font-weight: 650;
+  line-height: 1.45;
+}
+.shelf h3 a {
+  display: inline-block;
+}
+.shelf-note {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: max(12px, 0.875rem);
+  line-height: 1.65;
+}
+.shelf-chapters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin: 4px 0 0;
+}
+.shelf-chapters a {
+  padding-block: 4px;
+  color: var(--muted);
+  font-size: max(12px, 0.875rem);
+  text-decoration: none;
+}
+.shelf ol {
+  align-self: stretch;
+  margin: 12px 0 8px;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.shelf li {
+  border-bottom: 1px solid var(--line);
+}
+.shelf ol a {
+  display: block;
+  overflow: hidden;
+  padding: 10px 0;
+  color: var(--text);
+  font-size: max(12px, 0.9375rem);
+  line-height: 1.5;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shelf-more {
+  margin-top: auto;
+  padding-block: 5px;
+  color: var(--accent);
+  font-size: max(12px, 0.875rem);
+  text-decoration: none;
+}
+/* A course of its own takes the whole row and shows what it is made of. */
+.shelf.is-unit {
+  grid-column: 1 / -1;
+  padding: 26px 28px 18px;
+}
+.shelf.is-unit h3 {
+  font-size: max(12px, 1.375rem);
+}
+/* A card without neighbours lays its titles side by side instead. */
+.shelf.is-unit + .shelf:last-child,
+.shelf:only-child {
+  grid-column: 1 / -1;
+}
+.shelf.is-unit + .shelf:last-child ol,
+.shelf:only-child ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  column-gap: 32px;
+}
+.unit-chapters {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 0 28px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.shelf .unit-chapters li {
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.unit-chapters a {
+  display: grid;
+  gap: 2px;
+  padding: 13px 0 14px;
+  color: var(--text);
+  text-decoration: none;
+}
+.unit-chapters strong {
+  font-size: max(12px, 1rem);
+  font-weight: 600;
+}
+.unit-chapters span {
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+  line-height: 1.6;
+}
+@media (max-width: 600px) {
+  .band + .band {
+    margin-top: 34px;
+  }
+  .shelf,
+  .shelf.is-unit {
+    padding: 18px 18px 12px;
+  }
+  .chapters {
+    flex-wrap: nowrap;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chapters a {
+    flex: none;
+  }
+}

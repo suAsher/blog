@@ -146,7 +146,7 @@ func (h *handler) documents(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		options := ListOptions{Status: q.Get("status"), Query: q.Get("q"), Tag: q.Get("tag"), Category: q.Get("category"), Series: q.Get("series"), Order: q.Get("sort"), Limit: limit, Offset: offset, Topic: q.Get("topic"), Overview: q.Has("overview")}
+		options := ListOptions{Status: q.Get("status"), Query: q.Get("q"), Tag: q.Get("tag"), Category: q.Get("category"), Series: q.Get("series"), Order: q.Get("sort"), Limit: limit, Offset: offset, Topic: q.Get("topic"), Reading: q.Has("reading")}
 		// Asked for before the store is locked: working it out reads the store.
 		if h.store.Shelf != nil && (options.Status == "" || options.Status == "published") {
 			options.Shelf = h.store.Shelf()

@@ -1,0 +1,153 @@
+/* The bar at the top of every signed-in page. The entries themselves and their
+   panels are in src/reader-kit/menu.css. */
+.site-header {
+  --header-height: 64px;
+  --header-width: min(1328px, 100% - 64px);
+  position: relative;
+  z-index: 40;
+  height: var(--header-height);
+  border-bottom: 1px solid var(--line);
+  background: var(--header);
+}
+.header-row {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  width: var(--header-width);
+  height: 100%;
+  margin-inline: auto;
+}
+.brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 11px;
+  color: var(--nav-ink);
+  font-size: 16px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.brand i {
+  margin: 0 3px;
+  font-style: normal;
+  opacity: 0.6;
+}
+.brand-zh {
+  font-size: 14px;
+  font-weight: 500;
+}
+.brand-symbol {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--cover);
+  color: var(--on-cover);
+  font: 500 24px / 1 Georgia, serif;
+}
+.brand-symbol::before {
+  content: attr(data-glyph);
+}
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.search-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 232px;
+  min-height: 40px;
+  padding: 8px 12px 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--input);
+  color: var(--nav-soft);
+  font-size: 14px;
+}
+.search-trigger:hover {
+  border-color: var(--line-strong);
+  color: var(--nav-ink);
+}
+.search-trigger kbd {
+  margin-left: auto;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.search-trigger kbd::before {
+  content: attr(data-label);
+}
+.site-header .icon-button,
+.quick-capture-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--nav-soft);
+}
+.site-header .icon-button:hover,
+.quick-capture-trigger:hover {
+  background: var(--nav-hover);
+  color: var(--nav-ink);
+}
+.quick-capture-glyph::before {
+  content: attr(data-glyph);
+  font-size: 20px;
+  line-height: 1;
+}
+
+/* An article's cover starts at the top of the window: the bar takes its colour. */
+.article-page:has(#live-reader:not([hidden])):not(.focus-mode) .site-header {
+  --nav-ink: var(--on-cover);
+  --nav-soft: color-mix(in srgb, var(--cover-ring, #8da4f5) 32%, #fff);
+  --nav-hover: #ffffff24;
+  border-color: transparent;
+  background:
+    linear-gradient(var(--cover-shade, transparent), var(--cover-shade, transparent)),
+    linear-gradient(90deg, var(--cover), var(--cover-deep));
+}
+.article-page:has(#live-reader:not([hidden])):not(.focus-mode) :is(.brand-symbol, .search-trigger) {
+  border-color: transparent;
+  background: #ffffff1f;
+}
+@media (max-width: 1180px) {
+  .search-trigger {
+    justify-content: center;
+    width: 40px;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+  }
+  .search-trigger > :is(span, kbd) {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .site-header {
+    --header-height: 60px;
+    --header-width: calc(100% - 32px);
+  }
+  .header-row {
+    gap: 8px;
+  }
+}
+@media (max-width: 400px) {
+  .header-tools {
+    gap: 0;
+  }
+  .brand :is(i, .brand-zh) {
+    display: none;
+  }
+}
+/* Before the menu's script runs there is no button yet: the entries wrap below. */
+@media (max-width: 860px) {
+  .site-header:not(.has-menu) {
+    overflow: hidden;
+  }
+}

@@ -25,13 +25,13 @@
   --cover-shade: transparent;
   --cover-soft: color-mix(in srgb, var(--cover-ring) 32%, #fff);
 }
-[data-tone="1"] .cover-band { --cover: #1c5a41; --cover-deep: #123f2d; --cover-ring: #7fd0a8; }
-[data-tone="2"] .cover-band { --cover: #8c3a2a; --cover-deep: #64261b; --cover-ring: #f2a08d; }
-[data-tone="3"] .cover-band { --cover: #4f3690; --cover-deep: #37246a; --cover-ring: #b79bf2; --arc: var(--mark-coral); }
-[data-tone="4"] .cover-band { --cover: #0f566e; --cover-deep: #0a3d50; --cover-ring: #7fcbe0; }
-[data-tone="5"] .cover-band { --cover: #7d4a14; --cover-deep: #59330b; --cover-ring: #ecbd80; --arc: var(--mark-leaf); }
+[data-tone="1"] :is(.cover-band, .site-header) { --cover: #1c5a41; --cover-deep: #123f2d; --cover-ring: #7fd0a8; }
+[data-tone="2"] :is(.cover-band, .site-header) { --cover: #8c3a2a; --cover-deep: #64261b; --cover-ring: #f2a08d; }
+[data-tone="3"] :is(.cover-band, .site-header) { --cover: #4f3690; --cover-deep: #37246a; --cover-ring: #b79bf2; --arc: var(--mark-coral); }
+[data-tone="4"] :is(.cover-band, .site-header) { --cover: #0f566e; --cover-deep: #0a3d50; --cover-ring: #7fcbe0; }
+[data-tone="5"] :is(.cover-band, .site-header) { --cover: #7d4a14; --cover-deep: #59330b; --cover-ring: #ecbd80; --arc: var(--mark-leaf); }
 /* The same hues, turned down for the dark. Indigo already has its own dark cover. */
-:root[data-theme="dark"] [data-tone]:not([data-tone="0"]) .cover-band {
+:root[data-theme="dark"] [data-tone]:not([data-tone="0"]) :is(.cover-band, .site-header) {
   --cover-shade: #0b0e166b;
 }
 .article-page .cover-band .article-shell {

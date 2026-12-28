@@ -3,15 +3,19 @@
  * links around the text, so these lines can step back. */
 export interface NavLink { text: string; /** Empty for a link within the same article. */ id: string }
 
-const WAYS = /^(?:返回|回到|研习室总入口$|全书首页$|知识地图$|全章地图$|本册(?:目录|实训)$|实验(?:目录|清单)?$|演练目录$|代码与样本$|第 \d+ 周$)/;
+const WAYS = /^(?:返回|回到|研习室总入口$|全书首页$|知识地图$|全章地图$|本册(?:目录|实训)$|实验(?:目录|清单)?$|演练目录$|代码与样本$|Lab [A-Z\d]+$|第 \d+ 周$)/;
+
+/** Steps through the book a text comes from: "上一篇 · 02-01 …" or just "02-03". */
+const STEPS = /^(?:[上下]一[节篇课]|\d\d-\d\d$)/;
 
 /** True when a line holds nothing but links that lead around: to a contents
- * page, or to a neighbour the page itself offers. */
-export function isNavigation(text: string, links: NavLink[], neighbours: string[]): boolean {
+ * page, or to a neighbour the page itself offers. `arranged` says that the page
+ * keeps an order of its own, so the steps of the book no longer apply. */
+export function isNavigation(text: string, links: NavLink[], neighbours: string[], arranged = false): boolean {
   if (!links.length) return false;
   let rest = text;
   for (const link of links) rest = rest.replace(link.text, '');
-  return /^[\s·←→|、]*$/.test(rest) && links.every((link) => link.id !== '' && (neighbours.includes(link.id) || WAYS.test(link.text.trim())));
+  return /^[\s·←→|、]*$/.test(rest) && links.every((link) => link.id !== '' && (neighbours.includes(link.id) || WAYS.test(link.text.trim()) || arranged && STEPS.test(link.text.trim())));
 }
 
 /** "返回分章目录 · 第 40 章 · 第 3 节" and its like: the cover says it already. */

@@ -1,0 +1,58 @@
+/** Behaviour of the main navigation. The entries are <details>, so they open
+ * and every link works before this runs, or without it. */
+export function initMenu(header: HTMLElement) {
+  if (header.classList.contains('has-menu')) return;
+  const button = header.querySelector<HTMLButtonElement>('.menu-button');
+  const nav = header.querySelector<HTMLElement>('.site-nav');
+  if (!nav) return;
+  header.classList.add('has-menu');
+  const items = () => [...nav.querySelectorAll<HTMLDetailsElement>('.menu-item')];
+  const small = () => Boolean(button?.offsetParent);
+  const closeAll = (except?: Element) => items().forEach((item) => { if (item !== except) item.open = false; });
+  const sheet = (open: boolean) => {
+    header.classList.toggle('is-open', open);
+    document.documentElement.classList.toggle('viewer-open', open);
+    button?.setAttribute('aria-expanded', String(open));
+    button?.setAttribute('aria-label', open ? '关闭菜单' : '打开菜单');
+    if (!open) { closeAll(); return; }
+    // The page of entries opens where the reader is.
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    const here = items().find((item) => item.dataset.current !== undefined) || items()[0];
+    if (here) here.open = true;
+  };
+  if (button) {
+    button.hidden = false;
+    button.addEventListener('click', () => sheet(!header.classList.contains('is-open')));
+  }
+  nav.addEventListener('toggle', (event) => {
+    const item = event.target;
+    if (item instanceof HTMLDetailsElement && item.open && !small()) closeAll(item);
+  }, true);
+  document.addEventListener('click', (event) => {
+    if (!small() && event.target instanceof Element && !event.target.closest('.menu-item')) closeAll();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (header.classList.contains('is-open')) { sheet(false); button?.focus(); return; }
+    const open = items().find((item) => item.open);
+    if (!open) return;
+    open.open = false;
+    open.querySelector('summary')?.focus();
+  });
+  // Moving on with the keyboard leaves the panel, so it must not cover what comes next.
+  nav.addEventListener('focusout', (event) => {
+    if (small() || !(event.relatedTarget instanceof Node)) return;
+    const from = event.target instanceof Element ? event.target.closest('.menu-item') : null;
+    if (from instanceof HTMLDetailsElement && !from.contains(event.relatedTarget)) from.open = false;
+  });
+  window.addEventListener('pageshow', (event) => { if (event.persisted) { sheet(false); closeAll(); } });
+  matchMedia('(max-width: 860px)').addEventListener('change', () => { if (header.classList.contains('is-open')) sheet(false); closeAll(); });
+}
+
+/** Marks the part of the space that the open page belongs to. */
+export function markDivision(name: string) {
+  document.querySelectorAll<HTMLElement>('.menu-item[data-division]').forEach((item) => {
+    if (name && item.dataset.division === name) item.dataset.current = '';
+    else delete item.dataset.current;
+  });
+}

@@ -258,25 +258,6 @@
   }
 }
 @media (max-width: 700px) {
-  .site-header nav {
-    justify-content: flex-start;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scrollbar-width: none;
-    padding-inline: 2px;
-  }
-  .site-header nav::-webkit-scrollbar {
-    display: none;
-  }
-  .site-header nav a {
-    flex: 0 0 auto;
-    min-width: 44px;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding-inline: 7px;
-  }
   .graph-page {
     width: calc(100% - 24px);
     padding-block: 36px 60px;

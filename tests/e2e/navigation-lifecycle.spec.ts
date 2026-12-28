@@ -1,10 +1,11 @@
-import { test, expect, chooseTheme } from './fixtures';
+import { test, expect, chooseTheme, openMenu } from './fixtures';
 
 test('repeated page navigation keeps one working search dialog and theme control', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.stack || error.message));
   await page.goto('/?examples=1');
   for (let cycle = 0; cycle < 3; cycle++) {
+    await openMenu(page);
     await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '文章', exact: true }).click();
     await expect(page).toHaveURL(/\/articles\//);
     if (process.env.BLOG_TEST_LOCAL_AUTH === '1' || process.env.BLOG_TEST_SSH_TARGET) {
@@ -21,7 +22,7 @@ test('repeated page navigation keeps one working search dialog and theme control
     const theme = await page.locator('html').getAttribute('data-theme');
     await chooseTheme(page, theme === 'dark' ? '亮色' : '暗色');
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme === 'dark' ? 'light' : 'dark');
-    await page.getByRole('navigation', { name: '主导航' }).getByText('更多', { exact: true }).click();
+    await openMenu(page, '工作台');
     await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '关于', exact: true }).click();
     await expect(page).toHaveURL(/\/about\//);
   }

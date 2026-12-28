@@ -9,6 +9,13 @@ describe("lines that only lead around", () => {
     expect(isNavigation("上一篇 · 02-01 第一张图\n", [link("上一篇 · 02-01 第一张图", "a")], ["a", "b"])).toBe(true);
     expect(isNavigation("知识地图 · ← 02-01 · 02-03 →", [link("知识地图"), link("02-01", "a"), link("02-03", "b")], ["a", "b"])).toBe(true);
   });
+  it("drops the steps of a book only where the page keeps its own order", () => {
+    const row = [link("全书首页"), link("全章地图"), link("Lab G"), link("11-05", "a"), link("11-07", "b")];
+    expect(isNavigation("全书首页 · 全章地图 · Lab G · ← 11-05 · 11-07 →", row, [])).toBe(false);
+    expect(isNavigation("全书首页 · 全章地图 · Lab G · ← 11-05 · 11-07 →", row, [], true)).toBe(true);
+    expect(isNavigation("下一篇 · 另一册", [link("下一篇 · 另一册", "c")], [], true)).toBe(true);
+    expect(isNavigation("关联阅读 · 10-04 先换算单位", [link("10-04 先换算单位", "d")], [], true)).toBe(false);
+  });
   it("keeps what says something of its own", () => {
     expect(isNavigation("上一篇 · 另一条路线", [link("上一篇 · 另一条路线", "c")], ["a", "b"])).toBe(false);
     expect(isNavigation("参考 官方文档", [link("官方文档")], [])).toBe(false);

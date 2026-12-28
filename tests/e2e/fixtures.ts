@@ -129,3 +129,13 @@ export async function moreOnArticle(page: Page) {
 export async function openAccountMenu(page: Page) {
   await page.locator('[data-theme-menu] > summary').click();
 }
+
+/** On a small window the main navigation stands behind one button. */
+export async function openMenu(page: Page, entry?: string) {
+  await page.locator('.site-header.has-menu').waitFor();
+  const button = page.locator('.site-header .menu-button');
+  if (await button.isVisible() && await button.getAttribute('aria-expanded') !== 'true') await button.click();
+  if (!entry) return;
+  const item = page.locator('.site-header .menu-item').filter({ has: page.locator('summary', { hasText: entry }) });
+  if (!await item.evaluate((node: HTMLDetailsElement) => node.open)) await item.locator('summary').click();
+}

@@ -84,14 +84,13 @@ type ListData struct {
 	Tags       []Facet   `json:"tags"`
 	Categories []Facet   `json:"categories"`
 	Series     []Facet   `json:"series"`
-	Topics     []Topic   `json:"topics,omitempty"`
 	Stats      Stats     `json:"stats"`
 	Quota      Quota     `json:"quota"`
 }
 type ListOptions struct {
 	Status, Query, Tag, Category, Series, Order string
-	Topic                                       string // a topic's title or a chapter's number
-	Overview                                    bool
+	Topic                                       string // a division, a group or a chapter's number
+	Reading                                     bool   // leave indexes and guides out
 	Shelf                                       *Shelf
 	Limit, Offset                               int
 }

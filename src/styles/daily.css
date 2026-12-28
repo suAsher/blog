@@ -257,20 +257,8 @@
   font-size: 12px;
   margin-top: 4px;
 }
-.quick-capture-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 12px;
-  white-space: nowrap;
-}
-.quick-capture-trigger:hover,
 .quick-capture-fab:hover {
   color: var(--accent);
-}
-.quick-capture-glyph::before {
-  content: attr(data-glyph);
 }
 /* Floats while reading, then parks above the footer instead of covering its links.
    The margins cancel its height, so it takes no room of its own. */
@@ -325,9 +313,6 @@
   .today-lists {
     grid-template-columns: 1fr 1fr;
   }
-  .quick-capture-trigger span:last-child {
-    display: none;
-  }
 }
 @media (max-width: 600px) {
   .today-section {
@@ -355,9 +340,6 @@
   }
   .today-heatmap-card {
     padding: 19px;
-  }
-  .quick-capture-trigger {
-    display: none;
   }
   .quick-capture-fab {
     bottom: 15px;

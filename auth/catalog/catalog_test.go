@@ -176,3 +176,75 @@ func TestTheWidestIndexLeads(t *testing.T) {
 		}
 	}
 }
+
+func TestDivisionsUnitsAndCards(t *testing.T) {
+	index := "**课程 / 研习室**\n\n"
+	docs := []Doc{}
+	for k := 21; k < 29; k++ {
+		guide := id(k * 10)
+		index += to(k*10, fmt.Sprintf("%d　第 %d 类", k, k))
+		docs = append(docs, Doc{ID: guide, Title: fmt.Sprintf("技术目录 %d｜第 %d 类", k, k), Source: fmt.Sprintf("## %d.01 开始\n\n", k) + to(k*10+1, "甲") + to(k*10+2, "乙")},
+			Doc{ID: id(k*10 + 1), Title: fmt.Sprintf("%03d｜旧册 · 从这里开始", k)}, Doc{ID: id(k*10 + 2), Title: fmt.Sprintf("%03d｜别的册 · 从这里开始", k+100)})
+	}
+	index += "\n**技术专题 / 平台**\n\n" + to(3, "02　Kubernetes")
+	docs = append(docs, Doc{ID: id(900), Title: "技术栈索引｜全部", Source: index}, Doc{ID: id(901), Title: "技术目录 91｜旧册", Source: "## 91.01 旧\n\n" + to(211, "甲")},
+		Doc{ID: id(3), Title: "技术目录 02｜Kubernetes", Source: "## 02.01 对象\n\n" + to(201, "对象")}, Doc{ID: id(201), Title: "对象"})
+	c := Build(docs)
+	divisions := c.Divisions()
+	if len(divisions) != 2 || divisions[0].Title != "课程" || !divisions[0].Groups[0].Unit() || divisions[1].Groups[0].Unit() {
+		t.Fatalf("divisions %+v", divisions)
+	}
+	// A guide the index leaves out gives no place, and its name is dropped from titles.
+	if c.Chapter("91") != nil || c.Place(id(211)).Chapter.Key != "21" || c.Place(id(901)) != nil {
+		t.Error("an unlisted guide still arranges articles")
+	}
+	if got := c.Place(id(211)).Article.Short; got != "从这里开始" {
+		t.Errorf("short title %q", got)
+	}
+	if got := c.Place(id(212)).Article.Short; got != "别的册 · 从这里开始" {
+		t.Errorf("a prefix that is no unused guide stays: %q", got)
+	}
+	if w := c.Way(id(212), "", ""); w.NextChapter == nil || w.NextChapter.Key != "22" {
+		t.Errorf("the course goes on: %+v", w)
+	}
+	if w := c.Way(id(282), "", ""); w.NextChapter != nil {
+		t.Error("a course does not run into another field")
+	}
+	site := Site{Article: "/articles/", Catalog: "/catalog/", List: "/articles/", Topic: "/articles/?topic=", Latest: "/articles/?view=latest"}
+	for key, want := range map[string]string{"": "unit-chapters", "课程": "第 28 类", "研习室": "第 28 类", "平台": "对象"} {
+		page, ok, err := c.Browse(site, key)
+		if err != nil || !ok || page.Leaf || !strings.Contains(string(page.Body), want) {
+			t.Errorf("%q: %v %v without %q", key, ok, err, want)
+		}
+	}
+	if page, ok, _ := c.Browse(site, "22"); !ok || !page.Leaf || page.Division != "课程" || !strings.Contains(string(page.Head), `aria-current="page"`) {
+		t.Errorf("one chapter is a list of its articles: %+v", page)
+	}
+	if _, ok, _ := c.Browse(site, "没有"); ok {
+		t.Error("an unknown topic was found")
+	}
+	menu, err := c.Menu(site)
+	if err != nil || strings.Count(string(menu), "<details") != 2 || !strings.Contains(string(menu), `href="/articles/?topic=28"`) || !strings.Contains(string(menu), `data-division="技术专题"`) {
+		t.Errorf("menu %v %s", err, menu)
+	}
+	if c.DivisionOf(id(211)) != "课程" || c.DivisionOf(id(3)) != "技术专题" || c.DivisionOf(id(901)) != "" {
+		t.Error("division of an article, a guide, and one outside")
+	}
+}
+
+func TestAnIndexWithoutDivisionsStaysReadable(t *testing.T) {
+	index, docs := "", []Doc{}
+	for k := 1; k < 8; k++ {
+		index += fmt.Sprintf("**分组 %d**\n\n", k) + to(k*10, fmt.Sprintf("%02d　第 %d 章", k, k)) + "\n"
+		docs = append(docs, Doc{ID: id(k * 10), Title: fmt.Sprintf("技术目录 %02d｜第 %d 章", k, k), Source: fmt.Sprintf("## %02d.01 开始\n\n", k) + to(k*10+1, "甲")}, Doc{ID: id(k*10 + 1), Title: "甲"})
+	}
+	c := Build(append(docs, Doc{ID: id(900), Title: "技术栈索引｜全部", Source: index}))
+	site := Site{Article: "/a/", Catalog: "/c/", List: "/a/", Topic: "/a/?topic=", Latest: "/a/?view=latest"}
+	menu, _ := c.Menu(site)
+	if strings.Count(string(menu), "<details") != 1 || strings.Count(string(menu), `class="menu-group"`) != 7 {
+		t.Errorf("seven groups need one entry: %s", menu)
+	}
+	if page, _, _ := c.Browse(site, ""); strings.Count(string(page.Body), `class="band"`) != 1 || strings.Contains(string(page.Body), "band-title") {
+		t.Error("groups of their own share one row of cards")
+	}
+}

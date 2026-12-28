@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -23,9 +24,10 @@ type Doc struct {
 type Article struct {
 	ID, Title, Description string
 	Tags                   []string
-	Tool                   bool // the index itself: listed, but not part of any reading order
-	Lesson                 int  // 1–200 in a course, otherwise 0
-	Extra                  bool // supplementary reading beside a course
+	Tool                   bool   // the index itself: listed, but not part of any reading order
+	Lesson                 int    // 1–200 in a course, otherwise 0
+	Extra                  bool   // supplementary reading beside a course
+	Short                  string // the title without what its place already says
 }
 
 // Jump leads into the middle of an article.
@@ -45,9 +47,35 @@ type Chapter struct {
 	Lessons                 int
 }
 
+// Group holds the chapters of one field. "**课程 / 编程语言**" in the index puts
+// it into a division; a group without one stands on its own.
 type Group struct {
-	Title    string
-	Chapters []*Chapter
+	Division, Title string
+	Chapters        []*Chapter
+}
+
+const unitSize = 6 // a group with more chapters is a course of its own
+
+// Unit tells whether the group is shown as one thing with chapters of its own.
+func (g *Group) Unit() bool { return len(g.Chapters) > unitSize }
+
+type Division struct {
+	Title  string
+	Groups []*Group
+}
+
+// Divisions lists the largest parts of the space in the order of the index.
+func (c *Catalog) Divisions() []*Division {
+	var out []*Division
+	for _, g := range c.Groups {
+		at := slices.IndexFunc(out, func(d *Division) bool { return d.Title == g.Division })
+		if at < 0 {
+			out = append(out, &Division{Title: g.Division})
+			at = len(out) - 1
+		}
+		out[at].Groups = append(out[at].Groups, g)
+	}
+	return out
 }
 
 type Step struct{ Key, ID, Title, Note string }
@@ -75,6 +103,7 @@ type Catalog struct {
 	Trails    []*Trail
 	Problems  []Problem
 	indexes   map[string]bool
+	unused    map[string]string // guides the index leaves out, with their names
 	places    map[string]*Place
 	guides    map[string]*Chapter
 	sequences map[string][]string
@@ -106,7 +135,7 @@ func plain(text string) string { return strings.TrimSpace(markdown.ReplaceAllStr
 // leaves out (private ones, on the public site) disappear from every list,
 // count and neighbour.
 func Build(docs []Doc) *Catalog {
-	c := &Catalog{indexes: map[string]bool{}, places: map[string]*Place{}, guides: map[string]*Chapter{}, sequences: map[string][]string{}, articles: map[string]*Article{}}
+	c := &Catalog{indexes: map[string]bool{}, unused: map[string]string{}, places: map[string]*Place{}, guides: map[string]*Chapter{}, sequences: map[string][]string{}, articles: map[string]*Article{}}
 	known := make(map[string]*Doc, len(docs))
 	var guides []*Doc
 	var indexes []*Doc
@@ -142,10 +171,11 @@ func Build(docs []Doc) *Catalog {
 		c.readGuide(chapter, known)
 	}
 	c.order()
+	c.shorten()
 	c.readTrails(index, known)
 	for i := range docs {
 		d := &docs[i]
-		if c.places[d.ID] == nil && c.guides[d.ID] == nil && !c.indexes[d.ID] && len(c.Chapters) > 0 {
+		if c.places[d.ID] == nil && c.guides[d.ID] == nil && !c.indexes[d.ID] && c.unused[d.ID] == "" && len(c.Chapters) > 0 {
 			c.problem("没有归类", "《"+d.Title+"》不在任何一章里，读者只能从文章列表找到它。", d.ID)
 		}
 		seal.Write([]byte(d.ID + "\x00" + d.Title + "\x00"))
@@ -165,6 +195,42 @@ func (c *Catalog) problem(kind, text, id string) {
 }
 
 // readIndex takes the fields, short names and notes of the chapters.
+var countedTitle = regexp.MustCompile(`^\d{3}｜(.+)$`)
+
+// shorten drops from a title what its place says already: the running number of
+// a course that is arranged by subject here, and the name of the book the text
+// comes from, unless two titles of one section would then read the same.
+func (c *Catalog) shorten() {
+	for _, chapter := range c.Chapters {
+		for _, section := range chapter.Sections {
+			seen := map[string]int{}
+			bare := func(a *Article) string {
+				title := a.Title
+				if m := countedTitle.FindStringSubmatch(title); m != nil {
+					title = m[1]
+				}
+				for _, book := range c.unused {
+					if rest, ok := strings.CutPrefix(title, book+" · "); ok && rest != "" {
+						return rest
+					}
+				}
+				return title
+			}
+			for _, a := range section.Articles {
+				seen[bare(a)]++
+			}
+			for _, a := range section.Articles {
+				if a.Short = bare(a); seen[a.Short] > 1 {
+					a.Short = a.Title
+					if m := countedTitle.FindStringSubmatch(a.Title); m != nil {
+						a.Short = m[1]
+					}
+				}
+			}
+		}
+	}
+}
+
 // widest picks the index that lists the most chapters: a space may keep one for
 // visitors and a longer one for its members. The choice never depends on the
 // order the articles arrive in.
@@ -199,6 +265,11 @@ func (c *Catalog) readIndex(index *Doc) {
 			}
 			if m := groupLine.FindStringSubmatch(line); m != nil {
 				group = &Group{Title: plain(m[1])}
+				if division, title, ok := strings.Cut(group.Title, " / "); ok {
+					group.Division, group.Title = strings.TrimSpace(division), strings.TrimSpace(title)
+				} else {
+					group.Division = group.Title
+				}
 				continue
 			}
 			if group == nil || !itemLine.MatchString(line) {
@@ -225,16 +296,26 @@ func (c *Catalog) readIndex(index *Doc) {
 			group.Chapters = append(group.Chapters, chapter)
 		}
 	}
-	rest := &Group{Title: "其他章节"}
+	if len(placed) == 0 {
+		if len(c.Chapters) > 0 {
+			c.Groups = []*Group{{Division: "章节", Title: "章节", Chapters: c.Chapters}}
+		}
+		return
+	}
+	// The index decides which guides are chapters, and their order. A guide it
+	// leaves out stays an ordinary article, such as the outline of an older edition.
+	var listed []*Chapter
+	for _, group := range c.Groups {
+		listed = append(listed, group.Chapters...)
+	}
 	for _, chapter := range c.Chapters {
 		if !placed[chapter] {
-			rest.Chapters = append(rest.Chapters, chapter)
-			c.problem("总索引里没有这一章", "第 "+chapter.Key+" 章没有出现在总索引的分组里。", chapter.Guide)
+			c.unused[chapter.Guide] = chapter.Title
+			delete(c.guides, chapter.Guide)
+			c.problem("没有用到的导读", "第 "+chapter.Key+" 章没有出现在总索引里，它列出的文章不按这份导读归类。", chapter.Guide)
 		}
 	}
-	if len(rest.Chapters) > 0 {
-		c.Groups = append(c.Groups, rest)
-	}
+	c.Chapters = listed
 }
 
 func (c *Catalog) readGuide(chapter *Chapter, known map[string]*Doc) {

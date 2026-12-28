@@ -1,0 +1,274 @@
+/* The main navigation. Its entries are the classification itself: each opens a
+   panel with everything below it. Both sites use this file, so only variables
+   that both define appear here. --nav-* let an article's cover colour the bar. */
+.site-header {
+  --nav-ink: var(--text);
+  --nav-soft: var(--muted);
+  --nav-hover: var(--hover);
+}
+.site-nav,
+.nav-content {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.site-nav > a,
+.nav-content > a,
+.menu-item > summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: var(--nav-soft);
+  font: 500 max(12px, 0.9375rem) / 1.4 var(--font-sans);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  list-style: none;
+}
+.menu-item > summary::-webkit-details-marker {
+  display: none;
+}
+.menu-item > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0;
+  opacity: 0.7;
+  transform: rotate(45deg);
+}
+.menu-item[open] > summary::after {
+  margin-top: 3px;
+  transform: rotate(225deg);
+}
+.site-nav > a:hover,
+.nav-content > a:hover,
+.menu-item > summary:hover,
+.menu-item[open] > summary {
+  background: var(--nav-hover);
+  color: var(--nav-ink);
+}
+/* Where the reader is: the site's two rings, small, before the name. */
+.site-nav a[aria-current="page"]:not(.menu-panel a),
+.menu-item[data-current] > summary {
+  color: var(--nav-ink);
+  font-weight: 650;
+}
+.menu-item[data-current] > summary::before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: radial-gradient(circle, currentColor 0 2px, transparent 2.7px 4.4px, currentColor 5px 6px, transparent 6.5px);
+}
+.menu-panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  max-height: calc(100vh - 72px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+.menu-inner {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 28px 44px;
+  width: var(--header-width);
+  margin-inline: auto;
+  padding: 30px 0 22px;
+}
+.menu-group.is-unit {
+  grid-column: span 3;
+}
+.menu-group.is-unit ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 40px;
+}
+.menu-group h2 {
+  margin: 0 0 8px;
+  font-size: max(12px, 0.8125rem);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.menu-group h2,
+.menu-group h2 a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.menu-group h2 a {
+  display: inline-block;
+  padding-block: 3px;
+}
+.menu-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.menu-group li > :is(a, button) {
+  display: block;
+  width: calc(100% + 20px);
+  margin-left: -10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: max(12px, 0.9375rem) / 1.45 var(--font-sans);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.menu-group li > :is(a, button):hover,
+.menu-group li > a[aria-current] {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.menu-group h2 a:hover {
+  color: var(--accent);
+}
+.menu-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 26px;
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.menu-foot a {
+  padding-block: 4px;
+  color: var(--accent);
+  font-size: max(12px, 0.875rem);
+  text-decoration: none;
+}
+.menu-button {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--nav-ink);
+  cursor: pointer;
+}
+.menu-button[hidden] {
+  display: none !important;
+}
+.menu-button::before {
+  content: "";
+  width: 18px;
+  height: 12px;
+  border: solid currentColor;
+  border-width: 1.8px 0;
+  background: linear-gradient(currentColor, currentColor) center / 100% 1.8px no-repeat;
+}
+.is-open .menu-button::before {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  background:
+    linear-gradient(45deg, transparent 46%, currentColor 46% 54%, transparent 54%),
+    linear-gradient(-45deg, transparent 46%, currentColor 46% 54%, transparent 54%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .menu-item[open] > .menu-panel > .menu-inner {
+    animation: menu-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+}
+@media (max-width: 1100px) {
+  .menu-group.is-unit {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Without room for a bar the same entries become a page of their own. Until the
+   script has shown its button they stand below the name, so none is lost. */
+@media (max-width: 860px) {
+  .menu-button {
+    display: inline-flex;
+  }
+  .site-nav {
+    flex-wrap: wrap;
+  }
+  .has-menu .site-nav {
+    position: absolute;
+    z-index: 1;
+    top: 100%;
+    right: 0;
+    left: 0;
+    display: none;
+    height: calc(100dvh - var(--header-height, 56px) + 1px);
+    padding: 8px 20px 40px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--bg, var(--surface));
+  }
+  .has-menu.is-open .site-nav,
+  .has-menu .nav-content {
+    display: block;
+  }
+  .has-menu .site-nav > a,
+  .has-menu .nav-content > a,
+  .has-menu .menu-item > summary {
+    justify-content: flex-start;
+    min-height: 56px;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: none;
+    color: var(--text);
+    font-size: max(12px, 1.125rem);
+  }
+  .has-menu .menu-item > summary::after {
+    margin-right: 6px;
+    margin-left: auto;
+  }
+  .has-menu .menu-panel {
+    position: static;
+    max-height: none;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: none;
+    box-shadow: none;
+  }
+  .has-menu .menu-inner {
+    display: block;
+    width: 100%;
+    padding: 8px 4px 16px;
+  }
+  .has-menu .menu-group {
+    margin-top: 14px;
+  }
+  .has-menu .menu-group ul,
+  .has-menu .menu-group.is-unit ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+  .has-menu .menu-group li > :is(a, button) {
+    padding-block: 10px;
+  }
+  .has-menu .menu-foot {
+    margin-top: 16px;
+  }
+}

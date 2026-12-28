@@ -13,7 +13,7 @@ import (
 
 // The signed-in site shows the same directory as the public one, computed from
 // everything that is published rather than from what is public.
-var memberSite = catalog.Site{Article: "/articles/", Catalog: "/catalog/", Tree: "/api/catalog/tree/", List: "/articles/"}
+var memberSite = catalog.Site{Article: "/articles/", Catalog: "/catalog/", Tree: "/api/catalog/tree/", List: "/articles/", Topic: "/articles/?topic=", Latest: "/articles/?view=latest"}
 
 const directoryTTL = 10 * time.Second
 
@@ -84,7 +84,21 @@ func (d *directoryAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			respondCode(w, http.StatusNotFound, "", "没有这一章，可能已经改名。")
 			return
 		}
-		respond(w, 200, map[string]any{"ok": true, "data": map[string]any{"title": page.Title, "body": page.Body, "results": page.Results, "side": page.Side}})
+		respond(w, 200, map[string]any{"ok": true, "data": map[string]any{"title": page.Title, "body": page.Body, "results": page.Results, "side": page.Side, "division": page.Division}})
+	case path == "menu":
+		menu, err := c.Menu(memberSite)
+		if err != nil || c.Empty() {
+			respondCode(w, http.StatusNotFound, "", "还没有目录。")
+			return
+		}
+		respond(w, 200, map[string]any{"ok": true, "data": map[string]any{"menu": menu, "revision": c.Revision}})
+	case path == "browse":
+		page, found, err := c.Browse(memberSite, q.Get("topic"))
+		if err != nil || c.Empty() || !found {
+			respondCode(w, http.StatusNotFound, "", "没有这个分类，可能已经改名。")
+			return
+		}
+		respond(w, 200, map[string]any{"ok": true, "data": map[string]any{"title": page.Title, "division": page.Division, "head": page.Head, "body": page.Body, "leaf": page.Leaf}})
 	case path == "around":
 		around, err := c.Around(memberSite, q.Get("id"), q.Get("trail"), q.Get("step"))
 		if err != nil {
@@ -93,7 +107,7 @@ func (d *directoryAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		respond(w, 200, map[string]any{"ok": true, "data": map[string]any{"known": around.Known, "crumbs": around.Crumbs, "pager": around.Pager,
-			"side": around.Side, "defaults": append([]string{}, around.Defaults...), "following": around.Following}})
+			"side": around.Side, "defaults": append([]string{}, around.Defaults...), "following": around.Following, "division": around.Division, "unit": around.Unit}})
 	default:
 		respondCode(w, http.StatusNotFound, "", "页面不存在。")
 	}
@@ -114,22 +128,23 @@ func (d *directoryAPI) shelf() *content.Shelf {
 }
 
 func shelfOf(c *catalog.Catalog) *content.Shelf {
-	s := &content.Shelf{Places: map[string]content.Place{}}
+	s := &content.Shelf{Places: map[string]content.Place{}, Aside: map[string]bool{}}
+	for _, id := range c.Aside() {
+		s.Aside[id] = true
+	}
 	rank := 0
 	for _, group := range c.Groups {
-		topic := content.Topic{Title: group.Title}
 		for _, chapter := range group.Chapters {
-			topic.Chapters = append(topic.Chapters, content.TopicChapter{Key: chapter.Key, Title: chapter.Title})
 			for _, section := range chapter.Sections {
 				for _, article := range section.Articles {
 					rank++
 					if _, known := s.Places[article.ID]; !known && !article.Tool {
-						s.Places[article.ID] = content.Place{Rank: rank, Topic: group.Title, Chapter: chapter.Key, ChapterTitle: chapter.Title, Section: section.Key, SectionTitle: section.Title}
+						s.Places[article.ID] = content.Place{Rank: rank, Division: group.Division, Topic: group.Title, Chapter: chapter.Key, ChapterTitle: chapter.Title,
+							Section: section.Key, SectionTitle: section.Title, Short: article.Short}
 					}
 				}
 			}
 		}
-		s.Topics = append(s.Topics, topic)
 	}
 	return s
 }

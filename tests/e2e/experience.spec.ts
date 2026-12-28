@@ -176,7 +176,7 @@ test.describe('interactive reading and discovery', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     for (const path of ['/?examples=1', '/lab/', example]) {
       await page.goto(path);
-      await expect(page.getByRole('navigation', { name: '主导航', exact: true })).toBeVisible();
+      await expect(page.locator('.site-header .brand')).toBeVisible();
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), { message: `No horizontal overflow on ${path}` }).toBeLessThanOrEqual(1);
     }
     await page.goto('/lab/');
@@ -328,7 +328,7 @@ test("every page follows the browser's font size and none scrolls sideways", asy
   const doc = await content.action(await content.create(sampleContent("字号", "## 小节\n\n正文跟随浏览器字号。")), "publish");
   for (const path of [`/articles/${doc.id}/`, "/", "/articles/", "/library/", "/account/", `/manage/?id=${doc.id}`, "/blog/"]) {
     await page.goto(path);
-    const text = page.locator(path.startsWith("/articles/") && path.length > 12 ? "#article-body p" : path === "/blog/" ? ".site-header nav a" : "body").first();
+    const text = page.locator(path.startsWith("/articles/") && path.length > 12 ? "#article-body p" : path === "/blog/" ? ".site-header .brand" : "body").first();
     await expect(text).toBeVisible();
     const size = () => text.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
     const usual = await size();

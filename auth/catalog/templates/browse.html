@@ -1,0 +1,25 @@
+{{define "browse-head"}}{{$v := .}}{{with .Topic}}<nav class="crumbs" aria-label="位置"><a href="{{$v.Site.List}}">全部文章</a>{{if or .Chapter (and .Group (ne .Group.Title .Division.Title))}}<a href="{{topic $v.Site .Division.Title}}">{{.Division.Title}}</a>{{end}}{{if and .Chapter (ne .Group.Title .Division.Title)}}<a href="{{topic $v.Site .Group.Title}}">{{.Group.Title}}</a>{{end}}</nav>
+<h1>{{.Title}}</h1>{{with .Note}}<p>{{.}}</p>{{end}}
+{{if and .Chapter (gt (len .Group.Chapters) 1)}}{{$here := .Chapter}}<nav class="chapters" aria-label="{{.Group.Title}}">{{range .Group.Chapters}}<a href="{{topic $v.Site .Key}}"{{if eq . $here}} aria-current="page"{{end}}>{{.Title}}</a>{{end}}</nav>{{end}}{{end}}{{end}}
+
+{{define "browse"}}{{$v := .}}{{range .Bands}}<section class="band">
+{{if .Title}}<h2 class="band-title">{{if and $v.Topic (eq (len .Cards) 1) (index .Cards 0).Unit}}{{.Title}}{{else}}<a href="{{topic $v.Site .Topic}}">{{.Title}}</a>{{end}}</h2>{{end}}
+<div class="shelves">{{range .Cards}}{{$card := .}}<section class="shelf{{if .Unit}} is-unit{{end}}">
+  <h3><a href="{{topic $v.Site .Topic}}">{{.Title}}</a></h3>
+  {{with .Note}}<p class="shelf-note">{{.}}</p>{{end}}
+  {{if .Unit}}<ul class="unit-chapters">{{range .Links}}<li><a href="{{topic $v.Site .Key}}"><strong>{{.Title}}</strong><span>{{.Note}}</span></a></li>{{end}}</ul>
+  {{else}}{{with .Links}}<p class="shelf-chapters">{{range .}}<a href="{{topic $v.Site .Key}}">{{.Title}}</a>{{end}}</p>{{end}}
+  <ol>{{range .Articles}}<li><a href="{{article $v.Site .ID}}">{{short .}}</a></li>{{end}}</ol>
+  <a class="shelf-more" href="{{topic $v.Site .Topic}}" aria-label="{{.Title}}的全部文章">更多</a>{{end}}
+</section>{{end}}</div>
+</section>{{end}}{{end}}
+
+{{define "menu"}}{{$v := .}}{{range .Entries}}<details class="menu-item" data-division="{{.Title}}">
+<summary>{{.Title}}</summary>
+<div class="menu-panel"><div class="menu-inner">
+{{range .Groups}}{{$single := eq (len .Chapters) 1}}<section class="menu-group{{if .Unit}} is-unit{{end}}">
+  <h2>{{if $single}}{{with index .Chapters 0}}<a href="{{topic $v.Site .Key}}">{{.Title}}</a>{{end}}{{else}}<a href="{{topic $v.Site .Title}}">{{.Title}}</a>{{end}}</h2>
+  <ul>{{range .Chapters}}{{if $single}}{{range .Sections}}<li><a href="{{sectionURL $v.Site .Key}}">{{.Title}}</a></li>{{end}}{{else}}<li><a href="{{topic $v.Site .Key}}">{{.Title}}</a></li>{{end}}{{end}}</ul>
+</section>{{end}}
+<p class="menu-foot">{{if not $v.Whole}}<a href="{{topic $v.Site .Title}}">{{.Title}}总览</a>{{end}}<a href="{{$v.Site.List}}">全部文章</a><a href="{{$v.Site.Latest}}">最新文章</a><a href="{{$v.Site.Catalog}}">技术目录</a></p>
+</div></div></details>{{end}}{{end}}

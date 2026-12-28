@@ -3,12 +3,14 @@ import { displayMatches } from './search-highlight';
 import { currentUser } from '../lib/session';
 import { element, examplesRequested, makeCard, queryPublished, syncBookmarkButtons, usingExamples } from './shared';
 import { readPlace, restorePlace, returning, savePlace, type ListPlace } from './list-place';
-import type { DocumentList, DocumentSummary } from '../lib/documents';
+import { ApiError, requestJSON, type DocumentSummary } from '../lib/documents';
+import { setDivision } from './site-menu';
 
-type Topic = NonNullable<DocumentList['topics']>[number];
+interface Browse { title: string; division: string; head: string; body: string; leaf: boolean }
 
 const query = document.querySelector<HTMLInputElement>('#article-query');
-const topicsArea = document.getElementById('article-topics');
+const headArea = document.getElementById('article-head');
+const viewSwitch = document.getElementById('article-view');
 const chaptersArea = document.getElementById('article-chapters');
 const chip = document.getElementById('article-filter');
 const container = document.getElementById('article-results');
@@ -37,8 +39,6 @@ const cardName = (card: HTMLElement) => card.dataset.articleCard || '';
 /** The "返回文章" link returns to the list as well. */
 const cameBack = () => returning() || /^\/articles\/[^/]+\/$/.test(document.referrer.startsWith(location.origin) ? new URL(document.referrer).pathname : '');
 let tag = ''; let selectedCategory = ''; let series = ''; let topic = ''; let latest = false; let order = ''; let version = 0; let offset = 0; let total = 0;
-/** Known after the first answer; a space without a directory has none. */
-let topics: Topic[] = [];
 let lastSection = '';
 let failed = false;
 let request: AbortController | undefined; let searchTimer: ReturnType<typeof setTimeout>;
@@ -56,8 +56,17 @@ function readURL() {
 /** What the list does until another order is chosen. Only a choice that differs is kept in the address. */
 const defaultOrder = () => query?.value.trim() ? '' : series || topic ? 'chapter' : 'latest';
 const filtered = () => Boolean(query?.value.trim() || tag || selectedCategory || series);
-/** The front of the list: every topic with a few articles, instead of all of them in one row. */
-const atOverview = () => !filtered() && !topic && !latest && !examplesRequested();
+/** Pages of the classification; a space without a directory has none. */
+const pages = new Map<string, Promise<Browse | null>>();
+function browse(key: string): Promise<Browse | null> {
+  let page = pages.get(key);
+  if (!page) {
+    page = examplesRequested() ? Promise.resolve(null) : requestJSON<Browse>(`/api/catalog/browse?topic=${encodeURIComponent(key)}`)
+      .catch((error) => { if (error instanceof ApiError && error.status === 404) return null; pages.delete(key); throw error; });
+    pages.set(key, page);
+  }
+  return page;
+}
 function showOrder() {
   if (!sort) return;
   const relevance = sort.querySelector('option[value=""]');
@@ -78,34 +87,24 @@ function writeURL() {
   if (examplesRequested()) params.set('examples', '1');
   history.replaceState(null, '', `${location.pathname}${params.size ? `?${params}` : ''}`);
 }
-const groupOf = (key: string) => topics.find(item => item.title === key || item.chapters.some(chapter => chapter.key === key));
-function choice(label: string, current: boolean, choose: () => void) {
-  const button = element('button', '', label); button.type = 'button';
-  if (current) button.setAttribute('aria-current', 'true');
-  button.addEventListener('click', () => { choose(); void filter(); });
-  return button;
+function showHead(page: Browse | null) {
+  if (headArea) {
+    // Rendered by our own service from published titles, escaped by its templates.
+    if (page?.title && !filtered()) headArea.innerHTML = page.head;
+    else headArea.replaceChildren(element('h1', '', latest && !filtered() ? '最新文章' : '文章'));
+    const chapters = headArea.querySelector('.chapters');
+    if (chaptersArea) { chaptersArea.replaceChildren(...(chapters ? [chapters] : [])); chaptersArea.hidden = !chapters; }
+  }
+  setDivision(page && !filtered() ? page.division : '');
+  if (viewSwitch) {
+    viewSwitch.hidden = !page || filtered() || Boolean(topic);
+    viewSwitch.querySelectorAll('a').forEach((link, index) => { if ((index === 1) === latest) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); });
+  }
 }
-function showTopics() {
-  if (topicsArea) {
-    topicsArea.hidden = topics.length === 0;
-    const front = !topic && !latest;
-    const plain = () => { order = ''; tag = ''; selectedCategory = ''; series = ''; };
-    topicsArea.replaceChildren(...(topics.length ? [
-      choice('总览', front && !filtered(), () => { plain(); topic = ''; latest = false; if (query) query.value = ''; }),
-      ...topics.map(item => choice(item.title, groupOf(topic) === item, () => { plain(); topic = item.title; latest = false; })),
-      choice('最新', latest, () => { plain(); topic = ''; latest = true; }),
-    ] : []));
-  }
-  const group = topic ? groupOf(topic) : undefined;
-  if (chaptersArea) {
-    chaptersArea.hidden = !group || group.chapters.length < 2;
-    chaptersArea.replaceChildren(...(group ? group.chapters.map(chapter =>
-      choice(chapter.title, topic === chapter.key, () => { topic = topic === chapter.key ? group.title : chapter.key; order = ''; })) : []));
-  }
-  if (chip) {
-    const name = tag ? `标签：${tag}` : series ? `系列：${series}` : selectedCategory ? `分类：${selectedCategory}` : '';
-    chip.hidden = !name; chip.textContent = `${name} ×`; chip.setAttribute('aria-label', `去掉${name}`);
-  }
+function showChip() {
+  if (!chip) return;
+  const name = tag ? `标签：${tag}` : series ? `系列：${series}` : selectedCategory ? `分类：${selectedCategory}` : '';
+  chip.hidden = !name; chip.textContent = `${name} ×`; chip.setAttribute('aria-label', `去掉${name}`);
 }
 /** Rows in reading order stand under the section they belong to. */
 function rowsOf(documents: DocumentSummary[], term: string): Node[] {
@@ -119,30 +118,10 @@ function rowsOf(documents: DocumentSummary[], term: string): Node[] {
       if (preview) displayMatches(preview, resultExcerpt(article, term), term);
     }
     const place = article.place;
+    if (sectioned && place) card.querySelector('h3 a')!.textContent = place.short;
     if (!sectioned || !place || place.section === lastSection) return [card];
     lastSection = place.section;
     return [element('h2', 'list-section', topic === place.chapter ? place.sectionTitle : `${place.chapterTitle} · ${place.sectionTitle}`), card];
-  });
-}
-function shelvesOf(documents: DocumentSummary[]): Node[] {
-  return topics.map(item => {
-    const shelf = element('section', 'shelf'), heading = element('h2'), chapters = element('p', 'shelf-chapters'), list = element('ol');
-    const go = (key: string, label: string) => {
-      const link = element('a', '', label); link.href = `/articles/?topic=${encodeURIComponent(key)}`;
-      link.addEventListener('click', event => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-        event.preventDefault(); topic = key; order = ''; void filter(); scrollTo({ top: 0, behavior: 'instant' });
-      });
-      return link;
-    };
-    heading.append(go(item.title, item.title));
-    chapters.append(...item.chapters.map(chapter => go(chapter.key, chapter.title)));
-    list.append(...documents.filter(article => article.place?.topic === item.title).map(article => {
-      const row = element('li'), link = element('a', '', article.title); link.href = `/articles/${article.id}/`; row.append(link); return row;
-    }));
-    const more = go(item.title, '更多'); more.className = 'shelf-more'; more.setAttribute('aria-label', `${item.title}的更多文章`);
-    shelf.append(heading, chapters, list, more);
-    return shelf;
   });
 }
 function setEmpty(visible: boolean, error = false) {
@@ -161,7 +140,7 @@ function setEmpty(visible: boolean, error = false) {
 async function filter(write = true, append = false, place?: ListPlace) {
   if (write) writeURL();
   const term = query?.value.trim() || '';
-  showTopics(); showOrder();
+  showChip(); showOrder();
   const passages = document.querySelector<HTMLAnchorElement>('#find-passages');
   if (passages) { passages.hidden = !term; passages.href = `/search/?${new URLSearchParams({ q: term, ...(tag ? { tag } : {}), ...(selectedCategory ? { category: selectedCategory } : {}) })}`; }
   if (workingLink) { workingLink.hidden = !term; workingLink.href = draftSearchHref(term); }
@@ -171,17 +150,26 @@ async function filter(write = true, append = false, place?: ListPlace) {
   if (more) more.disabled = true;
   container?.setAttribute('aria-busy', 'true');
   try {
-    const front = atOverview();
-    const data = await queryPublished(term, tag, selectedCategory, offset, Math.max(24, place?.count ?? 0), request.signal, series, order || defaultOrder(), topic, front);
+    const page = append ? undefined : await browse(filtered() || latest ? '' : topic);
     if (current !== version) return;
-    topics = data.topics || [];
-    showTopics();
-    const shelves = front && topics.length > 0;
+    if (page !== undefined) showHead(page);
+    const summary = document.querySelector('.list-summary'), sortLabel = document.getElementById('sort-label');
+    const cardsOnly = Boolean(page) && !page!.leaf && !filtered() && !latest;
+    container?.classList.toggle('is-browse', cardsOnly); container?.classList.toggle('is-rows', !cardsOnly);
+    if (sortLabel) sortLabel.hidden = cardsOnly;
+    summary?.classList.toggle('is-quiet', cardsOnly);
+    if (cardsOnly) {
+      if (container) container.innerHTML = page!.body;
+      if (count) count.textContent = '';
+      setEmpty(false);
+      if (more) more.hidden = true;
+      container?.removeAttribute('aria-busy');
+      return;
+    }
+    const data = await queryPublished(term, tag, selectedCategory, offset, Math.max(24, place?.count ?? 0), request.signal, series, order || defaultOrder(), filtered() ? '' : topic, latest && Boolean(page) && !filtered());
+    if (current !== version) return;
     if (!append) { container?.replaceChildren(); lastSection = ''; }
-    container?.classList.toggle('shelves', shelves); container?.classList.toggle('is-rows', !shelves);
-    const sortLabel = document.getElementById('sort-label'); if (sortLabel) sortLabel.hidden = shelves;
-    document.querySelector('.list-summary')?.classList.toggle('is-quiet', shelves);
-    container?.append(...(shelves ? shelvesOf(data.documents) : rowsOf(data.documents, term)));
+    container?.append(...rowsOf(data.documents, term));
     offset += data.documents.length; total = data.total;
     // A number only answers a question the reader has asked.
     if (count) count.textContent = filtered() ? `共 ${total} 篇文章${term ? ` · “${term}”` : ''}` : '';

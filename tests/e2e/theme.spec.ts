@@ -37,7 +37,7 @@ test.describe('appearance', () => {
     await expect(menu).not.toHaveAttribute('open');
     await expect(opener).toBeFocused();
     await opener.click();
-    await page.locator('h1').click();
+    await page.locator('h1').click({ position: { x: 6, y: 6 } });
     await expect(menu).not.toHaveAttribute('open');
   });
 

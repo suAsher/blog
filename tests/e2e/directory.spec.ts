@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from "@playwright/test";
-import { test, expect, establishSession } from "./fixtures";
+import { test, expect, establishSession, openMenu } from "./fixtures";
 import { ContentHarness, sampleContent, unwrap } from "./content-helpers";
 import type { DocumentDetail, DocumentList } from "../../src/lib/documents";
 
@@ -17,7 +17,7 @@ async function shelve(content: ContentHarness): Promise<Shelf> {
   const guide = await publish("技术目录 01｜Kubernetes，读懂集群",
     `## 01.01 对象与流量\n\n从对象开始。\n\n- [对象](/articles/${first.id}/)\n- [Service](/articles/${second.id}/)\n- [网关](/articles/${third.id}/)\n\n**直达小节**　[EndpointSlice 怎么看](/articles/${first.id}/#heading)\n`);
   const index = await publish("技术栈索引｜都在这里",
-    `**平台**\n\n- [01　Kubernetes](/articles/${guide.id}/)　把应用部署到集群。\n\n---\n\n## 阅读路线\n\n### 1 · Service 从原理到排障\n\n1. [先看网关](/articles/${third.id}/)\n2. [再看端口](/articles/${second.id}/)\n`);
+    `**技术专题 / 平台**\n\n- [01　Kubernetes](/articles/${guide.id}/)　把应用部署到集群。\n\n---\n\n## 阅读路线\n\n### 1 · Service 从原理到排障\n\n1. [先看网关](/articles/${third.id}/)\n2. [再看端口](/articles/${second.id}/)\n`);
   return { content, first, second, third, index };
 }
 let shelf: Shelf;
@@ -33,6 +33,8 @@ test.beforeAll(async ({ browser, baseURL }) => {
 });
 test.afterAll(async () => {
   await shelf?.content.cleanup();
+  // The next file starts from a space without a directory.
+  await expect.poll(async () => (await owner.request.get("/api/catalog/menu")).status(), { timeout: 20000, intervals: [2000] }).toBe(404);
   await owner?.close();
 });
 const ready = (page: Page, address: string) => expect.poll(async () => (await page.goto(address))?.status(), { timeout: 40000, intervals: [3000] }).toBe(200);
@@ -76,7 +78,7 @@ test("a visitor finds an article through the directory and reads on in order", a
     await guest.goto("/blog/catalog/01/");
     await guest.locator("main").getByRole("link", { name: "QA 目录乙：Service 详解" }).first().click();
     await expect(guest).toHaveURL(new RegExp(shelf.second.id));
-    await expect(guest.locator(".place")).toContainText("01 Kubernetes");
+    await expect(guest.locator(".place")).toContainText("Kubernetes");
     await expect(guest.locator('a[rel="prev"]')).toHaveCount(1);
     await expect(guest.locator('a[rel="next"]')).toHaveCount(1);
     await expect(guest.getByText("上一节　对象")).toHaveCount(0);
@@ -199,31 +201,39 @@ test("a case is shown to visitors only after its author said so", async ({ page,
   }
 });
 
-test("the list stands by topic, and each topic by chapter", async ({ page, browser, baseURL }) => {
+test("the navigation is the classification, and every list stands by it", async ({ page, browser, baseURL }) => {
   test.slow();
   await page.goto("/articles/");
-  const topics = page.getByRole("navigation", { name: "主题" });
-  await expect(topics.getByRole("button")).toHaveText(["总览", "平台", "最新"], { timeout: 20000 });
-  await expect(page.locator(".shelf")).toHaveCount(1);
+  await openMenu(page, "技术专题");
+  const entries = page.locator(".site-header .menu-item[open]");
+  await expect(entries.getByRole("link", { name: "Kubernetes", exact: true })).toBeVisible({ timeout: 20000 });
+  await page.keyboard.press("Escape");
+  await expect(entries).toHaveCount(0);
+
+  await expect(page.locator(".band-title")).toHaveText(["技术专题"]);
   await expect(page.locator("#result-count")).toHaveText("");
-  await page.locator(".shelf").getByRole("link", { name: "Kubernetes", exact: true }).click();
+  await openMenu(page, "技术专题");
+  await entries.getByRole("link", { name: "Kubernetes", exact: true }).click();
   await expect(page).toHaveURL(/topic=01/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kubernetes");
   await expect(page.locator("#article-results h3")).toHaveText(["QA 目录甲：先认识对象", "QA 目录乙：Service 详解", "QA 目录丙：最后看网关"]);
   await expect(page.locator(".list-section")).toHaveText("对象与流量");
-  await page.reload();
-  await expect(page.locator("#article-results h3")).toHaveCount(3);
-  await topics.getByRole("button", { name: "最新" }).click();
+  await expect(page.locator('.menu-item[data-division="技术专题"]')).toHaveAttribute("data-current", "");
+  expect(await still(page)).toBeLessThanOrEqual(0);
+
+  await page.goto("/articles/");
+  await page.locator("#article-view").getByRole("link", { name: "最新" }).click();
   await expect(page).toHaveURL(/view=latest/);
   await expect(page.locator(".article-card").first()).toBeVisible();
-  await topics.getByRole("button", { name: "总览" }).click();
-  await expect(page.locator(".shelf")).toHaveCount(1);
-  expect(await still(page)).toBeLessThanOrEqual(0);
+  // Indexes and guides lead to articles; the latest list holds the articles.
+  await expect(page.locator("#article-results").getByRole("link", { name: /^技术(?:栈索引|目录)/ })).toHaveCount(0);
 
   const visitor = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: page.viewportSize()! });
   try {
     const guest = await visitor.newPage();
     await guest.goto("/blog/");
-    await guest.getByRole("navigation", { name: "主题" }).getByRole("link", { name: "平台" }).click();
+    await openMenu(guest, "技术专题");
+    await guest.locator(".menu-item[open]").getByRole("link", { name: "技术专题总览" }).click();
     await expect(guest.locator(".shelf li")).toHaveText(["QA 目录甲：先认识对象", "QA 目录乙：Service 详解", "QA 目录丙：最后看网关"]);
     expect(await still(guest)).toBeLessThanOrEqual(0);
   } finally {
@@ -241,6 +251,9 @@ test("without scripts the directory is a page of links", async ({ context, baseU
     await page.setViewportSize({ width: 390, height: 844 });
     await page.locator("[data-catalog-panel]").click();
     await expect(page).toHaveURL(/\/blog\/catalog\/01\//);
+    // The entries of the bar are plain disclosures, reachable on any window.
+    await page.locator(".menu-item > summary").first().click();
+    await expect(page.locator(".menu-item[open]").getByRole("link", { name: "Kubernetes", exact: true })).toBeVisible();
     await page.goto("/blog/catalog/?q=service");
     await expect(page.locator("main").getByRole("link", { name: /Service 详解/ }).first()).toBeVisible();
   } finally {

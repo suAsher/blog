@@ -12,7 +12,7 @@ import (
 
 const catalogPath = "/blog/catalog/"
 
-var site = catalog.Site{Article: "/blog/", Catalog: catalogPath, Paths: true, Tree: catalogPath + "tree/", List: "/blog/", Feed: "/feed.xml"}
+var site = catalog.Site{Article: "/blog/", Catalog: catalogPath, Paths: true, Tree: catalogPath + "tree/", List: "/blog/", Topic: "/blog/?topic=", Latest: "/blog/?view=latest", Feed: "/feed.xml"}
 
 func directoryDocs(documents []content.PublicSummary) []catalog.Doc {
 	docs := make([]catalog.Doc, 0, len(documents))
@@ -83,7 +83,7 @@ func (h *Handler) directory(w http.ResponseWriter, r *http.Request, rest string)
 		return
 	}
 	h.render(w, http.StatusOK, "directory", page{Site: h.site, Title: answer.Title + " · " + h.site.Title, Description: answer.Description,
-		Canonical: answer.Canonical, Type: "website", About: index.about, Directory: &answer, Section: "catalog"})
+		Canonical: answer.Canonical, Type: "website", About: index.about, Directory: &answer, Topic: answer.Division, Section: "catalog"})
 }
 
 // allowFetch lets a page ask this site for more of the tree, and nobody else.

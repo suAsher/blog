@@ -1,8 +1,9 @@
 import { isEditionNote, isNavigation, isRunLine, isWayBack } from '../lib/article-nav';
+import { setDivision } from './site-menu';
 import { requestJSON } from '../lib/documents';
 import { initLeaving, initPanel, initSharing, initTree } from '../reader-kit/nav';
 
-interface Around { known: boolean; crumbs: string; pager: string; side: string; defaults: string[]; following: boolean }
+interface Around { known: boolean; crumbs: string; pager: string; side: string; defaults: string[]; following: boolean; division: string; unit: boolean }
 
 const address = (id: string, trail = '', step = '') => {
   const params = new URLSearchParams({ id });
@@ -17,23 +18,28 @@ const linksOf = (block: Element) => [...block.querySelectorAll('a')].map((link) 
 
 /** Lines of the text that only repeat what stands around it are put out of
  * sight. They stay in the text: annotations are found by it. */
-function quietNav(body: HTMLElement, neighbours: string[]) {
+function quietNav(body: HTMLElement, neighbours: string[], unit: boolean) {
   const blocks = [...body.children].filter((block) => !block.matches('.passage-anchor'));
   const [first] = blocks;
   if (first instanceof HTMLParagraphElement) {
     if (isWayBack(first.textContent || '', linksOf(first))) first.classList.add('is-told-below');
-    else if (isNavigation(first.textContent || '', linksOf(first), neighbours)) first.classList.add('nav-line');
+    else if (isNavigation(first.textContent || '', linksOf(first), neighbours)) first.classList.add(unit ? 'is-told-below' : 'nav-line');
   }
   for (const quote of blocks.slice(0, 8)) {
     if (!quote.matches('blockquote')) continue;
     if (isEditionNote(quote.textContent || '')) quote.classList.add('is-told-below');
     else if (isRunLine(quote.textContent || '')) quote.classList.add('run-line');
   }
+  // A course arranged anew has whole rows of steps through the old book, some of
+  // them before an appendix rather than at the end.
+  if (unit) for (const block of blocks.slice(1)) {
+    if (block instanceof HTMLParagraphElement && linksOf(block).length > 2 && isNavigation(block.textContent || '', linksOf(block), neighbours, true)) block.classList.add('is-told-below');
+  }
   let rules: Element[] = [];
   for (const block of blocks.slice(1).reverse()) {
     if (block.tagName === 'HR') { rules.push(block); continue; }
     const links = linksOf(block);
-    if (!(block instanceof HTMLParagraphElement) || !isNavigation(block.textContent || '', links, neighbours) && !isWayBack(block.textContent || '', links)) break;
+    if (!(block instanceof HTMLParagraphElement) || !isNavigation(block.textContent || '', links, neighbours, unit) && !isWayBack(block.textContent || '', links)) break;
     [block, ...rules].forEach((node) => node.classList.add('is-told-below'));
     rules = [];
   }
@@ -52,6 +58,7 @@ export async function initPlace(id: string, body: HTMLElement): Promise<boolean>
   try { around = await requestJSON<Around>(address(id, params.get('trail') || '', params.get('step') || '')); }
   catch { return false; }
   if (!around.known) return false;
+  setDivision(around.division);
   const learning = params.has('path');
   // Rendered by our own service from published titles, escaped by its templates.
   place.innerHTML = around.crumbs;
@@ -66,7 +73,7 @@ export async function initPlace(id: string, body: HTMLElement): Promise<boolean>
   if (!learning) {
     pager.innerHTML = around.pager;
     side.hidden = false;
-    quietNav(body, around.defaults);
+    quietNav(body, around.defaults, around.unit);
     if (tree) initTree(tree);
   }
   dress();

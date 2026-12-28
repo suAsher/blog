@@ -2,9 +2,9 @@
    by both sites, so only variables that both define are used. */
 .cat-side {
   position: sticky;
-  top: var(--side-top, 57px);
+  top: var(--side-top, 61px);
   align-self: start;
-  max-height: calc(100vh - var(--side-top, 57px));
+  max-height: calc(100vh - var(--side-top, 61px));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 26px 10px 40px 2px;
@@ -31,7 +31,17 @@
   font-size: max(12px, 0.8125rem);
   font-weight: 600;
 }
-.cat-tree > .cat-field:first-child {
+.cat-division {
+  margin: 26px 0 -8px;
+  padding-left: 8px;
+  color: var(--text);
+  font-size: max(12px, 0.9375rem);
+  font-weight: 700;
+}
+.is-local .cat-division {
+  display: none;
+}
+.cat-tree > :first-child {
   margin-top: 0;
 }
 .cat-row {

@@ -23,7 +23,7 @@
 {{else}}{{template "groups" .}}{{end}}
 </div>{{end}}
 
-{{define "groups"}}{{$v := .}}{{range .Groups}}
+{{define "groups"}}{{$v := .}}{{range $i, $g := .Groups}}{{if and (ne .Division .Title) (or (eq $i 0) (ne .Division (index $v.Groups (prev $i)).Division))}}<h2 class="cat-part">{{.Division}}</h2>{{end}}
 <section class="cat-group"><h2>{{.Title}}</h2>
   <ol class="cat-chapters">{{range .Chapters}}
     <li><a class="cat-chapter" href="{{chapterURL $v.Site .Key}}">
@@ -36,7 +36,7 @@
 </section>{{end}}
 <section class="cat-group cat-other"><h2>其他入口</h2>
   <ul>
-    <li><a href="{{.Site.List}}">全部文章</a>，新文章在前，可以按标签筛选</li>
+    <li><a href="{{.Site.List}}">全部文章</a>，按主题看，或者看最新发布的</li>
     {{if .Index}}<li><a href="{{article .Site .Index}}">技术栈索引</a>，原来的总目录长文</li>{{end}}
     {{if .Site.Feed}}<li><a href="{{.Site.Feed}}">RSS</a>，用阅读器订阅更新</li>{{end}}
   </ul>
@@ -69,7 +69,7 @@
 {{define "hit"}}<li><a href="{{article .Site .Hit.Article.ID}}">{{.Hit.Article.Title}}</a><span class="cat-note">{{with .Hit.Place}}{{.Section.Key}} {{.Section.Title}}{{end}}{{with .Hit.Why}} · 按{{.}}找到{{end}}</span></li>{{end}}
 
 {{define "chapter"}}{{$v := .}}{{$ch := .Chapter}}<header class="cat-head">
-  <nav class="crumbs" aria-label="位置"><a href="{{.Site.Catalog}}">技术目录</a>{{with .Group}}<span>{{.Title}}</span>{{end}}</nav>
+  <nav class="crumbs" aria-label="位置"><a href="{{.Site.Catalog}}">技术目录</a>{{with .Group}}<a href="{{topic $v.Site .Title}}">{{.Title}}</a>{{end}}</nav>
   <h1><span class="cat-number">{{.Chapter.Key}}</span> {{.Chapter.Title}}</h1>
   {{with .Chapter.Note}}<p>{{.}}</p>{{end}}
   <p class="cat-size">{{len .Chapter.Sections}} 个小节 · {{.Chapter.Texts}} 篇{{if .Chapter.Lessons}}，其中正课 {{.Chapter.Lessons}} 节{{end}}{{if .Chapter.Tools}} · {{.Chapter.Tools}} 个工具{{end}}</p>

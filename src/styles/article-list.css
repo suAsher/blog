@@ -1,5 +1,5 @@
-/* The article list: one row of topics, then a shelf per topic or plain rows.
-   The public front page looks the same (auth/public/style.css). */
+/* The article list: cards of the classification (src/reader-kit/browse.css), or
+   plain rows for one chapter, a search and the latest articles. */
 .page-heading.list-heading {
   display: flex;
   max-width: none;
@@ -16,57 +16,33 @@
   flex: 0 1 420px;
   padding: 10px 16px;
 }
-.topics {
-  display: flex;
-  gap: 4px;
-  min-height: 46px;
-  overflow-x: auto;
-  border-bottom: 1px solid var(--line-strong);
-  scrollbar-width: none;
+.view-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
 }
-.topics[hidden] {
+.view-switch[hidden] {
   display: none;
 }
-.topics button {
-  flex: none;
-  padding: 10px 14px;
-  border-bottom: 2px solid transparent;
+.view-switch a {
+  padding: 5px 15px;
+  border-radius: var(--radius-pill);
   color: var(--muted);
-  font-size: 15px;
+  font-size: 14px;
 }
-.topics button:hover {
+.view-switch a[aria-current] {
+  background: var(--surface);
   color: var(--text);
-}
-.topics button[aria-current] {
-  border-color: var(--accent);
-  color: var(--accent);
   font-weight: 600;
 }
-.chapters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
-}
-.chapters[hidden] {
-  display: none;
-}
-.chapters button,
 .filter-chip {
   min-height: 34px;
   padding: 5px 15px;
   border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 14px;
-}
-.chapters button:hover {
-  color: var(--text);
-}
-.chapters button[aria-current],
-.filter-chip {
   background: var(--accent-bg);
   color: var(--accent);
+  font-size: 14px;
 }
 .filter-chip[hidden] {
   display: none;
@@ -78,8 +54,7 @@
 }
 /* The front has nothing to count or sort. */
 .collection-page .list-summary.is-quiet {
-  min-height: 0;
-  margin: 12px 0;
+  margin: 0 0 14px;
 }
 .list-tools {
   display: flex;
@@ -88,65 +63,9 @@
   gap: 6px 18px;
   margin-left: auto;
 }
-.shelves {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  gap: 20px;
-}
-.shelf {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 26px 28px 20px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--surface);
-}
-.shelf h2 {
-  font-size: 20px;
-  font-weight: 650;
-  line-height: 1.4;
-}
-.shelf h2 a {
-  display: inline-block;
-}
-.shelf a:hover {
-  color: var(--accent);
-}
-.shelf-chapters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 16px;
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: 14px;
-}
-.shelf-chapters a {
-  padding-block: 3px;
-}
-.shelf ol {
-  align-self: stretch;
-  margin: 14px 0 10px;
-  padding: 0;
-  border-top: 1px solid var(--line);
-  list-style: none;
-}
-.shelf li {
-  border-bottom: 1px solid var(--line);
-}
-.shelf li a {
+.collection-page .cards-grid.is-browse {
   display: block;
-  padding: 11px 0;
-  font-size: 15px;
-  line-height: 1.55;
 }
-.shelf-more {
-  margin-top: auto;
-  padding-block: 6px;
-  color: var(--accent);
-  font-size: 14px;
-}
-
 /* Rows on one sheet: the title leads, everything else keeps to its own column. */
 .collection-page .cards-grid.is-rows {
   display: flex;
@@ -250,13 +169,6 @@
   }
   .collection-search input {
     font-size: 16px;
-  }
-  .topics {
-    margin-inline: -20px;
-    padding-inline: 12px;
-  }
-  .shelf {
-    padding: 20px 20px 14px;
   }
   .collection-page .is-rows .card-content {
     grid-template-columns: minmax(0, 1fr) auto;
