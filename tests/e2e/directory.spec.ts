@@ -60,6 +60,19 @@ test("a visitor finds an article through the directory and reads on in order", a
     await expect(guest.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await still(guest)).toBeLessThanOrEqual(0);
 
+    // Enter works from any page, not only while results appear.
+    await guest.goto("/blog/catalog/");
+    await guest.locator(".cat-head input[type=search]").fill("Service");
+    await guest.keyboard.press("Enter");
+    await expect(guest).toHaveURL(/\/blog\/catalog\/\?q=Service$/);
+    if (await guest.locator(".header-search input").isVisible()) {
+      await guest.goto("/blog/");
+      await guest.locator(".header-search input").fill("网关");
+      await guest.keyboard.press("Enter");
+      await expect(guest).toHaveURL(/\/blog\/catalog\/\?q=/);
+    }
+    await guest.goto("/blog/catalog/");
+
     // Results while typing; an empty answer says so.
     const field = guest.locator(".cat-head input[type=search]");
     await field.fill("k8s svc");

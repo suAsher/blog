@@ -87,6 +87,10 @@ func TestDirectoryPolicyAndIndexing(t *testing.T) {
 	if !strings.Contains(policy, "connect-src 'self'") || !strings.Contains(policy, "default-src 'none'") || strings.Contains(policy, "unsafe") {
 		t.Errorf("policy %q", policy)
 	}
+	// The search fields are plain forms: they have to be allowed to reach this site.
+	if !strings.Contains(policy, "form-action 'self'") || !strings.Contains(get(t, s.handler, "/blog/").Header().Get("Content-Security-Policy"), "form-action 'self'") {
+		t.Error("searching with Enter is refused by the page's own policy")
+	}
 	if page.Header().Get("X-Robots-Tag") != "" || get(t, s.handler, "/blog/catalog/?q=x").Header().Get("X-Robots-Tag") == "" {
 		t.Error("the directory may be indexed, its search results may not")
 	}
