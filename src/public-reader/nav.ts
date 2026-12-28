@@ -2,11 +2,14 @@
 import '../reader-kit/menu.css';
 import '../reader-kit/nav.css';
 import '../reader-kit/browse.css';
-import { initMenu } from '../reader-kit/menu';
+import '../reader-kit/stage/stage.css';
+import { initMenu, markHere } from '../reader-kit/menu';
 import { initLeaving, initPanel, initSearch, initSharing, initTree } from '../reader-kit/nav';
 
 const header = document.querySelector<HTMLElement>('.site-header');
 if (header) initMenu(header);
+markHere();
+if (document.querySelector('main [data-stage]')) void import('../reader-kit/stage').then(({ initStages }) => initStages(document.querySelector('main')!)).catch(() => { /* The page is a list of links without it. */ });
 const tree = document.querySelector<HTMLElement>('.cat-tree');
 function around() {
   const opener = document.querySelector<HTMLAnchorElement>('[data-catalog-panel]');

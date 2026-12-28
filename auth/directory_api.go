@@ -84,7 +84,7 @@ func (d *directoryAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			respondCode(w, http.StatusNotFound, "", "没有这一章，可能已经改名。")
 			return
 		}
-		respond(w, 200, map[string]any{"ok": true, "data": map[string]any{"title": page.Title, "body": page.Body, "results": page.Results, "side": page.Side, "division": page.Division}})
+		respond(w, 200, map[string]any{"ok": true, "data": map[string]any{"title": page.Title, "body": page.Body, "results": page.Results, "side": page.Side}})
 	case path == "menu":
 		menu, err := c.Menu(memberSite)
 		if err != nil || c.Empty() {
@@ -98,7 +98,7 @@ func (d *directoryAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			respondCode(w, http.StatusNotFound, "", "没有这个分类，可能已经改名。")
 			return
 		}
-		respond(w, 200, map[string]any{"ok": true, "data": map[string]any{"title": page.Title, "division": page.Division, "head": page.Head, "body": page.Body, "leaf": page.Leaf}})
+		respond(w, 200, map[string]any{"ok": true, "data": map[string]any{"title": page.Title, "body": page.Body, "front": page.Front}})
 	case path == "around":
 		around, err := c.Around(memberSite, q.Get("id"), q.Get("trail"), q.Get("step"))
 		if err != nil {
@@ -107,7 +107,7 @@ func (d *directoryAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		respond(w, 200, map[string]any{"ok": true, "data": map[string]any{"known": around.Known, "crumbs": around.Crumbs, "pager": around.Pager,
-			"side": around.Side, "defaults": append([]string{}, around.Defaults...), "following": around.Following, "division": around.Division, "unit": around.Unit}})
+			"side": around.Side, "defaults": append([]string{}, around.Defaults...), "following": around.Following, "unit": around.Unit}})
 	default:
 		respondCode(w, http.StatusNotFound, "", "页面不存在。")
 	}

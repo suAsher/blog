@@ -13,6 +13,19 @@
     gap: 40px;
   }
 }
+/* One category takes the whole width and stands beside its own plan. */
+.cat-layout.is-whole {
+  display: block;
+  width: 100%;
+  max-width: none;
+}
+.is-whole .cat-side,
+.is-whole ~ .cat-check {
+  display: none;
+}
+.is-whole .cat-page {
+  padding: 0;
+}
 .cat-check {
   display: grid;
   gap: 8px;

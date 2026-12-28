@@ -1,9 +1,8 @@
 import { isEditionNote, isNavigation, isRunLine, isWayBack } from '../lib/article-nav';
-import { setDivision } from './site-menu';
 import { requestJSON } from '../lib/documents';
 import { initLeaving, initPanel, initSharing, initTree } from '../reader-kit/nav';
 
-interface Around { known: boolean; crumbs: string; pager: string; side: string; defaults: string[]; following: boolean; division: string; unit: boolean }
+interface Around { known: boolean; crumbs: string; pager: string; side: string; defaults: string[]; following: boolean; unit: boolean }
 
 const address = (id: string, trail = '', step = '') => {
   const params = new URLSearchParams({ id });
@@ -58,7 +57,6 @@ export async function initPlace(id: string, body: HTMLElement): Promise<boolean>
   try { around = await requestJSON<Around>(address(id, params.get('trail') || '', params.get('step') || '')); }
   catch { return false; }
   if (!around.known) return false;
-  setDivision(around.division);
   const learning = params.has('path');
   // Rendered by our own service from published titles, escaped by its templates.
   place.innerHTML = around.crumbs;

@@ -1,5 +1,5 @@
 {{define "tree"}}{{$v := .}}<nav class="cat-tree{{if and .Current .Place}} is-local{{end}}" aria-label="技术目录" data-revision="{{.Revision}}" data-branch="{{.Site.Tree}}" data-catalog="{{.Site.Catalog}}"{{with .Current}} data-current="{{.}}"{{end}}{{with .Place}} data-section="{{.Section.Key}}"{{end}}{{with .Chapter}} data-chapter="{{.Key}}"{{end}}>
-{{range $i, $g := .Groups}}{{if and (ne .Division .Title) (or (eq $i 0) (ne .Division (index $v.Groups (prev $i)).Division))}}<p class="cat-division">{{.Division}}</p>{{end}}<p class="cat-field">{{.Title}}</p>
+{{range .Groups}}<p class="cat-field">{{.Title}}</p>
 <ol>{{range .Chapters}}{{$open := within $v.Place .}}<li data-chapter="{{.Key}}"{{if or $open (and $v.Chapter (eq $v.Chapter.Key .Key))}} class="is-here"{{end}}>
 <div class="cat-row"><a href="{{chapterURL $v.Site .Key}}"{{if and $v.Chapter (eq $v.Mode "chapter") (eq $v.Chapter.Key .Key)}} aria-current="page"{{end}}><span class="cat-number">{{.Key}}</span>{{.Title}}</a><button type="button" class="cat-toggle" aria-expanded="{{$open}}" aria-label="展开 {{.Title}}" hidden></button></div>
 {{if $open}}{{template "branch" (branch $v .)}}{{end}}</li>{{end}}</ol>

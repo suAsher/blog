@@ -50,9 +50,8 @@ type view struct {
 	Current   string
 	Start     *Article
 	Topic     *Topic
-	Bands     []Band
-	Entries   []*Division
-	Whole     bool     // one entry holds the whole classification
+	Item      *Item
+	Some      []Item   // the part of the classification an old address asks for
 	Elsewhere []*Trail // other routes that pass through this article
 }
 
@@ -74,22 +73,23 @@ var pages = func() *template.Template {
 			}
 			return s.Topic + url.QueryEscape(key)
 		},
-		"mode":        func(s Site, name string) string { return s.Catalog + "?view=" + name },
-		"lessons":     lessonRange,
-		"short":       shortTitle,
-		"count":       func(s *Section) int { return len(s.Articles) },
-		"last":        func(i, n int) bool { return i == n-1 },
-		"prev":        func(i int) int { return i - 1 },
-		"inc":         func(i int) int { return i + 1 },
-		"holds":       func(p *Place, s *Section) bool { return p != nil && p.Section == s },
-		"within":      func(p *Place, ch *Chapter) bool { return p != nil && p.Chapter == ch },
-		"branch":      func(v view, ch *Chapter) branch { return branch{v, ch, false} },
-		"join":        strings.Join,
-		"stepOf":      stepOf,
-		"stepKey":     func(t *Trail, id string) string { return id[:8] },
-		"dictHit":     func(v view, h Hit) map[string]any { return map[string]any{"Site": v.Site, "Hit": h} },
-		"dictTo":      func(v view, n *Neighbour) map[string]any { return map[string]any{"Site": v.Site, "N": n} },
-		"supplements": func(ch *Chapter, i int) bool { return ch.Course != "" && startsExtra(ch, i) },
+		"mode":  func(s Site, name string) string { return s.Catalog + "?view=" + name },
+		"short": shortTitle,
+		"count": func(s *Section) int { return len(s.Articles) },
+		"items": func(v view) []Item {
+			if v.Some != nil {
+				return v.Some
+			}
+			return v.Catalog.Items()
+		},
+		"holds":   func(p *Place, s *Section) bool { return p != nil && p.Section == s },
+		"within":  func(p *Place, ch *Chapter) bool { return p != nil && p.Chapter == ch },
+		"branch":  func(v view, ch *Chapter) branch { return branch{v, ch, false} },
+		"join":    strings.Join,
+		"stepOf":  stepOf,
+		"stepKey": func(t *Trail, id string) string { return id[:8] },
+		"dictHit": func(v view, h Hit) map[string]any { return map[string]any{"Site": v.Site, "Hit": h} },
+		"dictTo":  func(v view, n *Neighbour) map[string]any { return map[string]any{"Site": v.Site, "N": n} },
 	}
 	return template.Must(template.New("").Funcs(funcs).ParseFS(templateFiles, "templates/*.html"))
 }()
@@ -112,25 +112,6 @@ func unescape(text string) string {
 		return plain
 	}
 	return text
-}
-
-func lessonRange(s *Section) string {
-	low, high := 0, 0
-	for _, a := range s.Articles {
-		if a.Lesson > 0 && (low == 0 || a.Lesson < low) {
-			low = a.Lesson
-		}
-		high = max(high, a.Lesson)
-	}
-	if low == 0 {
-		return ""
-	}
-	return fmt.Sprintf("%03d–%03d", low, high)
-}
-
-func startsExtra(ch *Chapter, i int) bool {
-	extra := func(s *Section) bool { return lessonRange(s) == "" }
-	return extra(ch.Sections[i]) && (i == 0 || !extra(ch.Sections[i-1]))
 }
 
 // shortTitle drops a course prefix that the row already shows as a number.
@@ -169,7 +150,6 @@ func render(name string, data any) (template.HTML, error) {
 type Page struct {
 	Title, Description string
 	Canonical          string
-	Division           string // the part of the space a chapter belongs to
 	Body               template.HTML
 	Side               template.HTML
 	Results            template.HTML // the results alone, for a page that is already open
@@ -197,9 +177,10 @@ func (c *Catalog) Page(site Site, ask Request) (Page, bool, error) {
 			return page, false, nil
 		}
 		v.Group = c.GroupOf(v.Chapter)
-		page.Division = v.Group.Division
-		v.Mode, v.Start, name = "chapter", c.First(v.Chapter), "chapter"
-		page.Title = v.Chapter.Key + " " + v.Chapter.Title + " · 技术目录"
+		v.Topic = c.Topic(v.Chapter.Key)
+		v.Item = c.Item(v.Topic)
+		v.Mode, name = "chapter", "split"
+		page.Title = v.Chapter.Title
 		page.Description, page.Canonical = v.Chapter.Note, site.chapter(v.Chapter.Key)
 	case query != "":
 		v.Mode, v.Results, name = "search", c.Search(query), "home"
@@ -218,7 +199,10 @@ func (c *Catalog) Page(site Site, ask Request) (Page, bool, error) {
 			return page, true, err
 		}
 	}
-	page.Side, err = render("tree", v)
+	// The page of one chapter is the whole width: its own plan stands beside it.
+	if v.Mode != "chapter" {
+		page.Side, err = render("tree", v)
+	}
 	return page, true, err
 }
 
@@ -226,7 +210,6 @@ func (c *Catalog) Page(site Site, ask Request) (Page, bool, error) {
 type Around struct {
 	Crumbs, Pager, Side template.HTML
 	Known               bool
-	Division            string
 	Unit                bool     // the article is part of a course that is arranged anew here
 	Defaults            []string // the article's own neighbours, whatever route is followed
 	Following           bool
@@ -252,7 +235,7 @@ func (c *Catalog) Around(site Site, id, trail, step string) (Around, error) {
 	out.Known = v.Chapter != nil
 	if v.Chapter != nil {
 		if v.Group = c.GroupOf(v.Chapter); v.Group != nil {
-			out.Division, out.Unit = v.Group.Division, v.Group.Unit()
+			out.Unit = v.Group.Unit()
 		}
 	}
 	out.Following = v.Way != nil && v.Way.Kind == "trail"

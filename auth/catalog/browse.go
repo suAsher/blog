@@ -3,6 +3,8 @@ package catalog
 import (
 	"html/template"
 	"slices"
+	"strconv"
+	"strings"
 )
 
 // GroupOf finds the group a chapter stands in.
@@ -15,19 +17,100 @@ func (c *Catalog) GroupOf(chapter *Chapter) *Group {
 	return nil
 }
 
-// Card introduces a chapter, or a whole group, with a way in and a few titles.
-type Card struct {
+// Item is one entry of the classification as readers see it: a chapter, or a
+// whole course. Its rings are drawn from what it holds, one for each part and
+// as wide as that part is rich, so the picture changes with the articles.
+type Item struct {
 	Title, Note, Topic string
-	Chapter            string // its number, when the card is one chapter
-	Unit               bool
-	Links              []*Chapter
-	Articles           []*Article
+	Tone               int
+	Parts              []Part
+	Peek               []*Article // a few articles to begin with
 }
 
-// Band is a row of cards under one heading.
-type Band struct {
-	Title, Topic string
-	Cards        []Card
+// Part is a section of a chapter, or a chapter of a course.
+type Part struct {
+	Key, Title, Note string
+	Course           bool // the part is a chapter with a page of its own
+	Articles         []*Article
+	Jumps            []Jump
+	Sections         []*Section
+}
+
+const tones = 6
+
+func chapterItem(ch *Chapter, at int) Item {
+	item := Item{Title: ch.Title, Note: ch.Note, Topic: ch.Key, Tone: at % tones, Peek: opening([]*Chapter{ch}, peekSize)}
+	for _, s := range ch.Sections {
+		item.Parts = append(item.Parts, Part{Key: s.Key, Title: s.Title, Note: s.Question, Articles: s.Articles, Jumps: s.Jumps})
+	}
+	return item
+}
+
+func unitItem(g *Group, at int) Item {
+	item := Item{Title: g.Title, Topic: g.Title, Tone: at % tones, Peek: opening(g.Chapters, 1)}
+	for _, ch := range g.Chapters {
+		part := Part{Key: ch.Key, Title: ch.Title, Note: ch.Note, Course: true, Sections: ch.Sections}
+		for _, s := range ch.Sections {
+			part.Articles = append(part.Articles, s.Articles...)
+		}
+		item.Parts = append(item.Parts, part)
+	}
+	return item
+}
+
+// Items lists the whole classification in the order of the index.
+func (c *Catalog) Items() []Item {
+	var out []Item
+	for _, g := range c.Groups {
+		if g.Unit() {
+			out = append(out, unitItem(g, len(out)))
+			continue
+		}
+		for _, ch := range g.Chapters {
+			out = append(out, chapterItem(ch, len(out)))
+		}
+	}
+	return out
+}
+
+// Item finds the entry a topic stands for; nil for a division or a small group.
+func (c *Catalog) Item(t *Topic) *Item {
+	if t == nil || t.Group == nil {
+		return nil
+	}
+	if t.Chapter == nil {
+		if !t.Group.Unit() {
+			return nil
+		}
+		for _, item := range c.Items() {
+			if item.Topic == t.Group.Title {
+				return &item
+			}
+		}
+		return nil
+	}
+	if t.Group.Unit() {
+		item := chapterItem(t.Chapter, slices.Index(t.Group.Chapters, t.Chapter))
+		return &item
+	}
+	for _, item := range c.Items() {
+		if item.Topic == t.Chapter.Key {
+			return &item
+		}
+	}
+	return nil
+}
+
+// Rings writes the sizes of the parts for the drawing: "6,5,4".
+func (i Item) Rings() string {
+	var b strings.Builder
+	for n, p := range i.Parts {
+		if n > 0 {
+			b.WriteByte(',')
+		}
+		b.WriteString(strconv.Itoa(len(p.Articles)))
+	}
+	return b.String()
 }
 
 // Topic is one place of the classification: a division, a group or a chapter.
@@ -44,7 +127,7 @@ func (c *Catalog) Topic(key string) *Topic {
 		if d.Title == key {
 			t := &Topic{Title: d.Title, Division: d}
 			if len(d.Groups) == 1 && (d.Groups[0].Title == key || d.Groups[0].Unit()) {
-				t.Group = d.Groups[0]
+				t.Group, t.Title = d.Groups[0], d.Groups[0].Title
 			}
 			return t
 		}
@@ -62,7 +145,7 @@ func (c *Catalog) Topic(key string) *Topic {
 	return nil
 }
 
-const cardSize = 4
+const peekSize = 3
 
 func opening(chapters []*Chapter, each int) []*Article {
 	var out []*Article
@@ -70,7 +153,7 @@ func opening(chapters []*Chapter, each int) []*Article {
 		n := 0
 		for _, s := range ch.Sections {
 			for _, a := range s.Articles {
-				if !a.Tool && n < each && len(out) < cardSize {
+				if !a.Tool && n < each && len(out) < peekSize {
 					out = append(out, a)
 					n++
 				}
@@ -80,111 +163,44 @@ func opening(chapters []*Chapter, each int) []*Article {
 	return out
 }
 
-func groupCard(g *Group) Card {
-	card := Card{Title: g.Title, Topic: g.Title, Links: g.Chapters, Unit: g.Unit()}
-	if len(g.Chapters) == 1 {
-		card.Links, card.Note = nil, g.Chapters[0].Note
-	}
-	if !card.Unit {
-		card.Articles = opening(g.Chapters, max(1, cardSize/len(g.Chapters)))
-	}
-	return card
-}
-
-func chapterCards(g *Group) []Card {
-	var out []Card
-	for _, ch := range g.Chapters {
-		out = append(out, Card{Title: ch.Title, Note: ch.Note, Topic: ch.Key, Chapter: ch.Key, Articles: opening([]*Chapter{ch}, cardSize)})
-	}
-	return out
-}
-
-func (c *Catalog) bands(t *Topic) []Band {
-	var out []Band
-	if t == nil {
-		for _, d := range c.Divisions() {
-			band := Band{Title: d.Title, Topic: d.Title}
-			for _, g := range d.Groups {
-				band.Cards = append(band.Cards, groupCard(g))
-			}
-			// A division that is nothing but one group of the same name needs no
-			// heading above it; such groups share one row.
-			if len(d.Groups) == 1 && d.Groups[0].Title == d.Title {
-				if n := len(out); n > 0 && out[n-1].Title == "" {
-					out[n-1].Cards = append(out[n-1].Cards, band.Cards...)
-					continue
-				}
-				band.Title = ""
-			}
-			out = append(out, band)
-		}
-		return out
-	}
-	if t.Group != nil {
-		return []Band{{Cards: chapterCards(t.Group)}}
-	}
-	for _, g := range t.Division.Groups {
-		if g.Unit() {
-			out = append(out, Band{Title: g.Title, Topic: g.Title, Cards: []Card{groupCard(g)}})
-			continue
-		}
-		out = append(out, Band{Title: g.Title, Topic: g.Title, Cards: chapterCards(g)})
-	}
-	return out
-}
-
-// Browse is a list page: where it stands, and either cards or, for one chapter,
-// nothing but its name, because the page then lists the articles themselves.
+// Browse is a list page: the whole classification, or one entry of it.
 type Browse struct {
 	Title, Note string
-	Division    string
-	Head, Body  template.HTML
-	Leaf        bool
+	Body        template.HTML
+	Front       bool
 }
 
 func (c *Catalog) Browse(site Site, key string) (Browse, bool, error) {
 	v := c.view(site)
-	out := Browse{}
-	if key != "" {
-		if v.Topic = c.Topic(key); v.Topic == nil {
-			return out, false, nil
-		}
-		out.Title, out.Note, out.Division, out.Leaf = v.Topic.Title, v.Topic.Note, v.Topic.Division.Title, v.Topic.Chapter != nil
+	if key == "" {
+		body, err := render("stage", v)
+		return Browse{Body: body, Front: true}, true, err
 	}
+	v.Topic = c.Topic(key)
+	if v.Topic == nil {
+		return Browse{}, false, nil
+	}
+	out := Browse{Title: v.Topic.Title, Note: v.Topic.Note}
 	var err error
-	if out.Head, err = render("browse-head", v); err != nil || out.Leaf {
+	if v.Item = c.Item(v.Topic); v.Item == nil {
+		// A division or a small group is no page of its own any more; old
+		// addresses still show what belongs to it.
+		for _, item := range c.Items() {
+			t := c.Topic(item.Topic)
+			if t != nil && t.Division.Title == v.Topic.Division.Title && (v.Topic.Group == nil || t.Group == v.Topic.Group) {
+				v.Some = append(v.Some, item)
+			}
+		}
+		out.Body, err = render("stage", v)
+		out.Front = true
 		return out, true, err
 	}
-	v.Bands = c.bands(v.Topic)
-	out.Body, err = render("browse", v)
+	out.Body, err = render("split", v)
 	return out, true, err
 }
 
-const menuSize = 5 // more entries than this do not fit beside the name
-
-// Menu is the classification as the site's main navigation. An index without
-// divisions may have many groups; they then share one entry.
-func (c *Catalog) Menu(site Site) (template.HTML, error) {
-	v := c.view(site)
-	v.Entries = c.Divisions()
-	if len(v.Entries) > menuSize {
-		v.Entries = []*Division{{Title: "全部分类", Groups: c.Groups}}
-		v.Whole = true
-	}
-	return render("menu", v)
-}
-
-// DivisionOf names the part of the space an article belongs to.
-func (c *Catalog) DivisionOf(id string) string {
-	chapter := c.guides[id]
-	if p := c.places[id]; p != nil {
-		chapter = p.Chapter
-	}
-	if g := c.GroupOf(chapter); chapter != nil && g != nil {
-		return g.Division
-	}
-	return ""
-}
+// Menu is the classification as the site's main navigation.
+func (c *Catalog) Menu(site Site) (template.HTML, error) { return render("menu", c.view(site)) }
 
 // Aside lists the articles that only lead to others: indexes and guides.
 func (c *Catalog) Aside() []string {

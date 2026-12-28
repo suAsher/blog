@@ -26,7 +26,11 @@ export function initMenu(header: HTMLElement) {
   }
   nav.addEventListener('toggle', (event) => {
     const item = event.target;
-    if (item instanceof HTMLDetailsElement && item.open && !small()) closeAll(item);
+    if (!(item instanceof HTMLDetailsElement) || !item.open || small()) return;
+    closeAll(item);
+    // The drawing is only fetched by readers who open it, and have room for it.
+    const stage = item.querySelector<HTMLElement>('[data-stage]');
+    if (stage) void import('./stage').then(({ initList }) => initList(stage)).catch(() => { /* The names are links without it. */ });
   }, true);
   document.addEventListener('click', (event) => {
     if (!small() && event.target instanceof Element && !event.target.closest('.menu-item')) closeAll();
@@ -49,10 +53,9 @@ export function initMenu(header: HTMLElement) {
   matchMedia('(max-width: 860px)').addEventListener('change', () => { if (header.classList.contains('is-open')) sheet(false); closeAll(); });
 }
 
-/** Marks the part of the space that the open page belongs to. */
-export function markDivision(name: string) {
-  document.querySelectorAll<HTMLElement>('.menu-item[data-division]').forEach((item) => {
-    if (name && item.dataset.division === name) item.dataset.current = '';
-    else delete item.dataset.current;
+/** Marks the entry whose page is open. */
+export function markHere(nav: ParentNode = document) {
+  nav.querySelectorAll<HTMLAnchorElement>('.site-nav a').forEach((link) => {
+    if (link.pathname + link.search === location.pathname + location.search) link.setAttribute('aria-current', 'page');
   });
 }

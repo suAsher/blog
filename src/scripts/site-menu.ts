@@ -1,16 +1,14 @@
 import { ApiError, requestJSON } from '../lib/documents';
-import { initMenu, markDivision } from '../reader-kit/menu';
+import { initMenu, markHere } from '../reader-kit/menu';
 
 /** The classification comes from the directory. It is kept for this tab only, so
  * the next page shows it at once; signing out removes it. */
 const KEPT = 'asher-menu-v1';
 const place = document.getElementById('nav-content');
 const header = document.querySelector<HTMLElement>('.site-header');
-let division = '';
-
-export function setDivision(name: string) { division = name; markDivision(name); }
 
 if (header) initMenu(header);
+markHere();
 document.addEventListener('auth:clear', () => { try { sessionStorage.removeItem(KEPT); } catch { /* Nothing was kept. */ } });
 
 if (place) {
@@ -20,7 +18,7 @@ if (place) {
       // Rendered by our own service from published titles, escaped by its templates.
       place.innerHTML = fresh.menu;
       place.dataset.revision = fresh.revision;
-      markDivision(division);
+      markHere();
     }
     try { sessionStorage.setItem(KEPT, JSON.stringify(fresh)); } catch { /* The menu loads again on the next page. */ }
   }).catch((error) => {

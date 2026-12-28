@@ -1,6 +1,7 @@
 import { ApiError, requestJSON } from '../lib/documents';
 import { control, make } from '../reader-kit/dom';
 import { initSearch, initTree } from '../reader-kit/nav';
+import { restoreScroll, showCategory } from './category';
 
 interface Page { title: string; body: string; results: string; side: string }
 const shell = document.getElementById('catalog')!, page = document.getElementById('catalog-page')!, side = document.getElementById('catalog-side')!;
@@ -10,15 +11,14 @@ async function show() {
   try {
     const answer = await load(new URLSearchParams(location.search));
     document.title = `${answer.title} · asher 知识空间`;
-    page.innerHTML = answer.body;
+    showCategory(page, answer.body);
     side.innerHTML = answer.side;
+    shell.classList.toggle('is-whole', !answer.side);
     const tree = side.querySelector<HTMLElement>('.cat-tree');
     if (tree) initTree(tree);
     initSearch(page, (query) => (query ? `/catalog/?q=${encodeURIComponent(query)}` : location.pathname + location.search),
       async (query, signal) => (await load(new URLSearchParams({ q: query }), signal)).results);
-    // The section named in the address did not exist when the browser looked for it.
-    if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
-    else restoreScroll();
+    restoreScroll();
   } catch (error) {
     const missing = error instanceof ApiError && error.status === 404;
     const back = make('a', 'cat-start', missing ? '全部章节' : '到文章列表'); back.href = missing ? '/catalog/' : '/articles/';
@@ -26,16 +26,6 @@ async function show() {
       ...(missing ? [] : [control('重试', 'cat-start', () => void show()), ' ']), back);
   } finally { shell.removeAttribute('aria-busy'); }
 }
-// The page is filled after it opens, so coming back has to find the row itself.
-const KEY = `asher-catalog-scroll:${location.search}`;
-function restoreScroll() {
-  try {
-    const kept = Number(sessionStorage.getItem(KEY));
-    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-    if (kept && navigation?.type === 'back_forward') scrollTo({ top: kept, behavior: 'instant' });
-  } catch { /* Opens at the top. */ }
-}
-addEventListener('pagehide', () => { try { sessionStorage.setItem(KEY, String(scrollY)); } catch { /* Not needed to read. */ } });
 void show();
 
 interface Check {

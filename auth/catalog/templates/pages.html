@@ -23,7 +23,7 @@
 {{else}}{{template "groups" .}}{{end}}
 </div>{{end}}
 
-{{define "groups"}}{{$v := .}}{{range $i, $g := .Groups}}{{if and (ne .Division .Title) (or (eq $i 0) (ne .Division (index $v.Groups (prev $i)).Division))}}<h2 class="cat-part">{{.Division}}</h2>{{end}}
+{{define "groups"}}{{$v := .}}{{range .Groups}}
 <section class="cat-group"><h2>{{.Title}}</h2>
   <ol class="cat-chapters">{{range .Chapters}}
     <li><a class="cat-chapter" href="{{chapterURL $v.Site .Key}}">
@@ -67,22 +67,3 @@
 {{end}}{{end}}
 
 {{define "hit"}}<li><a href="{{article .Site .Hit.Article.ID}}">{{.Hit.Article.Title}}</a><span class="cat-note">{{with .Hit.Place}}{{.Section.Key}} {{.Section.Title}}{{end}}{{with .Hit.Why}} · 按{{.}}找到{{end}}</span></li>{{end}}
-
-{{define "chapter"}}{{$v := .}}{{$ch := .Chapter}}<header class="cat-head">
-  <nav class="crumbs" aria-label="位置"><a href="{{.Site.Catalog}}">技术目录</a>{{with .Group}}<a href="{{topic $v.Site .Title}}">{{.Title}}</a>{{end}}</nav>
-  <h1><span class="cat-number">{{.Chapter.Key}}</span> {{.Chapter.Title}}</h1>
-  {{with .Chapter.Note}}<p>{{.}}</p>{{end}}
-  <p class="cat-size">{{len .Chapter.Sections}} 个小节 · {{.Chapter.Texts}} 篇{{if .Chapter.Lessons}}，其中正课 {{.Chapter.Lessons}} 节{{end}}{{if .Chapter.Tools}} · {{.Chapter.Tools}} 个工具{{end}}</p>
-  <p class="cat-actions">{{with .Start}}<a class="cat-start" href="{{article $v.Site .ID}}">从第一篇读</a>{{end}}<a href="{{article .Site .Chapter.Guide}}">打开本章导读</a></p>
-</header>
-<div class="cat-body">
-<details class="cat-outline"><summary>本章小节（{{len .Chapter.Sections}}）</summary><ol>{{range .Chapter.Sections}}<li><a href="#{{.Key}}">{{.Key}} {{.Title}}</a></li>{{end}}</ol></details>
-{{range $i, $s := .Chapter.Sections}}
-{{if supplements $ch $i}}<h2 class="cat-part">补充阅读</h2>{{end}}
-<section class="cat-section" id="{{.Key}}" tabindex="-1">
-  <h3><span class="cat-number">{{.Key}}</span> {{.Title}}{{with lessons .}} <small>{{$ch.Course}} {{.}}</small>{{end}}</h3>
-  {{with .Question}}<p>{{.}}</p>{{end}}
-  <ol class="cat-articles">{{range .Articles}}<li id="a-{{.ID}}">{{if .Lesson}}<span class="cat-lesson">{{printf "%03d" .Lesson}}</span>{{end}}<a href="{{article $v.Site .ID}}">{{short .}}</a>{{if .Tool}} <small>工具</small>{{end}}</li>{{end}}</ol>
-  {{if .Jumps}}<p class="cat-direct"><span>直达段落</span>{{range .Jumps}} <a href="{{fragment $v.Site .ID .Fragment}}">{{.Title}}</a>{{end}}</p>{{end}}
-</section>{{end}}
-</div>{{end}}

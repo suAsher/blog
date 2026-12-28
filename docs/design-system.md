@@ -36,9 +36,19 @@ Nothing in the directory may change the order or wording inside `#article-body`,
 
 ## Lists and the header
 
-One classification is shown to readers: divisions, groups and chapters of the directory. Its divisions are the entries of the main navigation, and each opens a panel with everything below it. The front of the list, a division and a group are pages of cards; one chapter is rows under its sections, in reading order; 最新 is the only list by time and leaves indexes and guides out. A group with more than six chapters is a course: it keeps a card of its own and shows its chapters inside. Categories, series and tags stay in the data and in addresses, and appear as one removable chip when a link used them. Counts are shown only as the answer to a search or a filter.
+One classification is shown to readers: the chapters of the directory, in the order of its index. The names of its divisions are never shown. The front of the list is the stage described below, with the newest articles under it; a category has a page of its own; 最新 is the only list by time and leaves indexes and guides out. A group with more than six chapters is a course: it is one entry and shows its chapters inside. Categories, series and tags stay in the data and in addresses, and appear as one removable chip when a link used them. Counts are shown only as the answer to a search or a filter.
 
-`src/reader-kit/menu.css`, `menu.ts` and `browse.css` serve both sites; the HTML comes from `auth/catalog/templates/browse.html`. The entries are `<details>`, so they open without a script. Below 860 px they become one full page behind the menu button. The current division carries the two rings of the site's mark. On an article the bar takes the cover's colour.
+`src/reader-kit/menu.css`, `menu.ts` and `stage/` serve both sites; the HTML comes from `auth/catalog/templates/browse.html`. The bar holds 分类, 最新 and, signed in, 工作台. The entries are `<details>`, so they open without a script. Below 860 px they become one full page behind the menu button. On an article the bar takes the cover's colour; above a stage it is as dark as the stage.
+
+### The stage
+
+A category is drawn as rings of metal, one for each of its sections (for a course, one for each chapter), as wide and as tall as that section is rich. The title seeds the outline, so a category always looks the same. `stage/shape.ts` holds the numbers, `shaders.ts` the material, `stage.ts` the drawing in plain WebGL 2 without a library, and `index.ts` the behaviour.
+
+- **Front:** all names are visible at once on the left; the one pointed at stands on the stage with its first articles. Nothing changes by itself. On a phone the sculpture stays at the top and follows the name being scrolled to.
+- **One category:** the plan of its rings on the left, its sections and articles on the right. The ring of the section being read stands up; a ring can be pressed to go to its section.
+- **Rules:** the stage is dark in both appearances. Names of divisions from the index are not shown. Everything is a link in the HTML; the drawing is `aria-hidden` and loads as its own file (about 7 KB compressed).
+- **Fallbacks:** `prefers-reduced-motion` gives a still picture. A slow machine first gets fewer pixels, then no shadows; below nine frames a second, or without WebGL, the rings are drawn flat. Drawing stops when the canvas is out of sight.
+- Use `data-hue` on ring elements. `data-tone` belongs to article covers and changes `--tone`.
 
 The signed-in bar adds 工作台, which holds everything that is not reading by subject, a search field, a new note, and one menu for appearance, account and signing out. The classification it last showed is kept in the tab's session storage and removed when signing out.
 

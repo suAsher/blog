@@ -2,16 +2,16 @@ import { draftSearchHref, resultExcerpt, withoutQuotes } from '../lib/search-pre
 import { displayMatches } from './search-highlight';
 import { currentUser } from '../lib/session';
 import { element, examplesRequested, makeCard, queryPublished, syncBookmarkButtons, usingExamples } from './shared';
-import { readPlace, restorePlace, returning, savePlace, type ListPlace } from './list-place';
+import { readPlace, restorePlace, savePlace, type ListPlace } from './list-place';
 import { ApiError, requestJSON, type DocumentSummary } from '../lib/documents';
-import { setDivision } from './site-menu';
+import { cameBack, restoreScroll, showCategory } from './category';
 
-interface Browse { title: string; division: string; head: string; body: string; leaf: boolean }
+interface Browse { title: string; body: string; front: boolean }
 
 const query = document.querySelector<HTMLInputElement>('#article-query');
 const headArea = document.getElementById('article-head');
-const viewSwitch = document.getElementById('article-view');
-const chaptersArea = document.getElementById('article-chapters');
+const stage = document.getElementById('article-stage');
+const list = document.getElementById('article-list');
 const chip = document.getElementById('article-filter');
 const container = document.getElementById('article-results');
 const count = document.getElementById('result-count');
@@ -36,8 +36,6 @@ const ORDERS = ['latest', 'chapter', 'chapter-desc'];
 const PLACE = 'asher-list-place-v1';
 const cards = () => [...(container?.querySelectorAll<HTMLElement>('[data-article-card]') ?? [])];
 const cardName = (card: HTMLElement) => card.dataset.articleCard || '';
-/** The "返回文章" link returns to the list as well. */
-const cameBack = () => returning() || /^\/articles\/[^/]+\/$/.test(document.referrer.startsWith(location.origin) ? new URL(document.referrer).pathname : '');
 let tag = ''; let selectedCategory = ''; let series = ''; let topic = ''; let latest = false; let order = ''; let version = 0; let offset = 0; let total = 0;
 let lastSection = '';
 let failed = false;
@@ -87,19 +85,25 @@ function writeURL() {
   if (examplesRequested()) params.set('examples', '1');
   history.replaceState(null, '', `${location.pathname}${params.size ? `?${params}` : ''}`);
 }
-function showHead(page: Browse | null) {
-  if (headArea) {
-    // Rendered by our own service from published titles, escaped by its templates.
-    if (page?.title && !filtered()) headArea.innerHTML = page.head;
-    else headArea.replaceChildren(element('h1', '', latest && !filtered() ? '最新文章' : '文章'));
-    const chapters = headArea.querySelector('.chapters');
-    if (chaptersArea) { chaptersArea.replaceChildren(...(chapters ? [chapters] : [])); chaptersArea.hidden = !chapters; }
+/** The classification, or one category, stands where nothing else was asked for. */
+const pictured = () => !filtered() && !latest && !order;
+let drawn: Browse | undefined, shown = false;
+/** A search takes the picture down; the same one is put back afterwards. */
+let picture: Node[] = [];
+function showStage(page: Browse | null) {
+  const wanted = page && pictured() ? page : null;
+  stage?.classList.remove('is-coming', 'is-known');
+  if (list) list.hidden = Boolean(wanted && !wanted.front);
+  headArea?.replaceChildren(element('h1', '', filtered() || !page ? '文章' : page.title || '最新文章'));
+  document.title = `${wanted?.title || '全部文章'} · asher 知识空间`;
+  if (!stage || shown && drawn === wanted) return;
+  if (!wanted) {
+    if (shown) { picture = [...stage.childNodes]; stage.replaceChildren(); shown = false; }
+    return;
   }
-  setDivision(page && !filtered() ? page.division : '');
-  if (viewSwitch) {
-    viewSwitch.hidden = !page || filtered() || Boolean(topic);
-    viewSwitch.querySelectorAll('a').forEach((link, index) => { if ((index === 1) === latest) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); });
-  }
+  if (drawn === wanted) stage.replaceChildren(...picture);
+  else showCategory(stage, wanted.body);
+  drawn = wanted; shown = true;
 }
 function showChip() {
   if (!chip) return;
@@ -152,21 +156,16 @@ async function filter(write = true, append = false, place?: ListPlace) {
   try {
     const page = append ? undefined : await browse(filtered() || latest ? '' : topic);
     if (current !== version) return;
-    if (page !== undefined) showHead(page);
-    const summary = document.querySelector('.list-summary'), sortLabel = document.getElementById('sort-label');
-    const cardsOnly = Boolean(page) && !page!.leaf && !filtered() && !latest;
-    container?.classList.toggle('is-browse', cardsOnly); container?.classList.toggle('is-rows', !cardsOnly);
-    if (sortLabel) sortLabel.hidden = cardsOnly;
-    summary?.classList.toggle('is-quiet', cardsOnly);
-    if (cardsOnly) {
-      if (container) container.innerHTML = page!.body;
-      if (count) count.textContent = '';
-      setEmpty(false);
-      if (more) more.hidden = true;
-      container?.removeAttribute('aria-busy');
+    if (page !== undefined) showStage(page);
+    const front = Boolean(page) && pictured();
+    if (front && !page!.front) {
+      container?.replaceChildren(); container?.removeAttribute('aria-busy');
+      setEmpty(false); restoreScroll();
       return;
     }
-    const data = await queryPublished(term, tag, selectedCategory, offset, Math.max(24, place?.count ?? 0), request.signal, series, order || defaultOrder(), filtered() ? '' : topic, latest && Boolean(page) && !filtered());
+    const sortLabel = document.getElementById('sort-label');
+    if (sortLabel && page !== undefined) sortLabel.hidden = front;
+    const data = await queryPublished(term, tag, selectedCategory, offset, Math.max(24, place?.count ?? 0), request.signal, series, order || defaultOrder(), filtered() || front ? '' : topic, !filtered() && !topic);
     if (current !== version) return;
     if (!append) { container?.replaceChildren(); lastSection = ''; }
     container?.append(...rowsOf(data.documents, term));
@@ -186,6 +185,7 @@ async function filter(write = true, append = false, place?: ListPlace) {
   } catch (error) {
     if (current !== version || error instanceof DOMException && error.name === 'AbortError') return;
     if (!append) container?.replaceChildren();
+    stage?.classList.remove('is-coming', 'is-known'); if (list) list.hidden = false;
     if (count) count.textContent = '读取失败，请重试。';
     if (more) { more.disabled = false; more.hidden = true; }
     setEmpty(true, true);

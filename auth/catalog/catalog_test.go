@@ -211,24 +211,29 @@ func TestDivisionsUnitsAndCards(t *testing.T) {
 		t.Error("a course does not run into another field")
 	}
 	site := Site{Article: "/articles/", Catalog: "/catalog/", List: "/articles/", Topic: "/articles/?topic=", Latest: "/articles/?view=latest"}
-	for key, want := range map[string]string{"": "unit-chapters", "课程": "第 28 类", "研习室": "第 28 类", "平台": "对象"} {
+	// The course is one entry, drawn with a ring for each of its chapters.
+	items := c.Items()
+	if len(items) != 2 || items[0].Title != "研习室" || len(items[0].Parts) != 8 || items[0].Rings() != "2,2,2,2,2,2,2,2" || items[1].Title != "Kubernetes" {
+		t.Fatalf("items %+v", items)
+	}
+	for key, want := range map[string]string{"": `data-rings="2,2,2,2,2,2,2,2"`, "课程": "第 28 类", "研习室": "第 28 类", "平台": "Kubernetes", "22": "从这里开始"} {
 		page, ok, err := c.Browse(site, key)
-		if err != nil || !ok || page.Leaf || !strings.Contains(string(page.Body), want) {
+		if err != nil || !ok || page.Front != (key == "" || key == "平台") || page.Title == "课程" || !strings.Contains(string(page.Body), want) {
 			t.Errorf("%q: %v %v without %q", key, ok, err, want)
 		}
+		if strings.Contains(string(page.Body), ">课程<") {
+			t.Errorf("%q shows the name of a division", key)
+		}
 	}
-	if page, ok, _ := c.Browse(site, "22"); !ok || !page.Leaf || page.Division != "课程" || !strings.Contains(string(page.Head), `aria-current="page"`) {
-		t.Errorf("one chapter is a list of its articles: %+v", page)
+	if page, _, _ := c.Browse(site, "平台"); strings.Contains(string(page.Body), "研习室") {
+		t.Error("an old address shows more than it names")
 	}
 	if _, ok, _ := c.Browse(site, "没有"); ok {
 		t.Error("an unknown topic was found")
 	}
 	menu, err := c.Menu(site)
-	if err != nil || strings.Count(string(menu), "<details") != 2 || !strings.Contains(string(menu), `href="/articles/?topic=28"`) || !strings.Contains(string(menu), `data-division="技术专题"`) {
+	if err != nil || strings.Count(string(menu), "<details") != 1 || !strings.Contains(string(menu), `data-hue="0">研习室<`) || !strings.Contains(string(menu), `href="/articles/?topic=02"`) || strings.Contains(string(menu), ">课程<") {
 		t.Errorf("menu %v %s", err, menu)
-	}
-	if c.DivisionOf(id(211)) != "课程" || c.DivisionOf(id(3)) != "技术专题" || c.DivisionOf(id(901)) != "" {
-		t.Error("division of an article, a guide, and one outside")
 	}
 }
 
@@ -241,10 +246,7 @@ func TestAnIndexWithoutDivisionsStaysReadable(t *testing.T) {
 	c := Build(append(docs, Doc{ID: id(900), Title: "技术栈索引｜全部", Source: index}))
 	site := Site{Article: "/a/", Catalog: "/c/", List: "/a/", Topic: "/a/?topic=", Latest: "/a/?view=latest"}
 	menu, _ := c.Menu(site)
-	if strings.Count(string(menu), "<details") != 1 || strings.Count(string(menu), `class="menu-group"`) != 7 {
-		t.Errorf("seven groups need one entry: %s", menu)
-	}
-	if page, _, _ := c.Browse(site, ""); strings.Count(string(page.Body), `class="band"`) != 1 || strings.Contains(string(page.Body), "band-title") {
-		t.Error("groups of their own share one row of cards")
+	if strings.Count(string(menu), "data-rings=") != 7 {
+		t.Errorf("seven chapters are seven entries: %s", menu)
 	}
 }

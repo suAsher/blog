@@ -1,0 +1,483 @@
+/* The stage: every category as rings of metal on a dark floor, and the page of
+   one category beside the plan of its rings. Dark in both appearances. Shared
+   by both sites; without scripts the same pages are lists of links. */
+.stage,
+.split-art {
+  --stage-bg: #04060f;
+  --tone: #8ea2f5;
+  background: var(--stage-bg);
+  color: #fff;
+}
+.stage {
+  position: relative;
+  display: flex;
+  min-height: 620px;
+  height: calc(100svh - var(--bar, 64px));
+  overflow: clip;
+}
+.stage-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: grab;
+}
+/* The floor fades out under the names, so nothing runs through them. */
+.stage::before,
+.menu-all > .menu-panel::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 0;
+  width: 46%;
+  background: linear-gradient(90deg, #04060f 25%, #04060f00);
+  pointer-events: none;
+}
+/* And under the first articles, for the same reason. */
+.stage::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  height: 32%;
+  background: linear-gradient(#04060f00, #04060fbf 60%);
+  pointer-events: none;
+}
+.stage-art[data-ready] {
+  opacity: 1;
+}
+.stage-art:active {
+  cursor: grabbing;
+}
+.stage-list {
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  padding: 24px 0 24px clamp(24px, 5.5vw, 96px);
+  pointer-events: none;
+}
+.stage-list ol,
+.stage-peek ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stage-list ol > li > a {
+  position: relative;
+  display: block;
+  width: fit-content;
+  padding-right: 20px;
+  color: #ffffffa6;
+  font-size: clamp(max(12px, 1rem), 2.6svh, max(12px, 1.75rem));
+  font-weight: 500;
+  line-height: 1.8;
+  text-decoration: none;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.stage-list ol > li > a::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 0.5em;
+  height: 0.5em;
+  margin-top: -0.25em;
+  border: 2px solid var(--tone);
+  border-radius: 50%;
+  opacity: 0;
+}
+.stage-list li.is-on > a {
+  color: #fff;
+  font-weight: 700;
+  translate: 1.1em 0;
+}
+.stage-list li.is-on > a::before {
+  left: -1.1em;
+  opacity: 1;
+}
+.stage a:focus-visible,
+.split-art a:focus-visible {
+  outline-color: #fff;
+}
+/* Something to read straight away: the category on the stage names its first articles. */
+.stage-peek {
+  position: absolute;
+  bottom: clamp(18px, 4svh, 40px);
+  left: calc(69vw - 210px);
+  display: none;
+  width: 420px;
+  pointer-events: auto;
+}
+.is-on > .stage-peek {
+  display: block;
+}
+.stage-peek p {
+  margin: 0 0 6px;
+  color: #ffffffb3;
+  font-size: max(12px, 0.875rem);
+}
+.stage-peek a {
+  display: block;
+  overflow: hidden;
+  padding: 7px 0;
+  border-top: 1px solid #ffffff24;
+  color: #fff;
+  font-size: max(12px, 0.9375rem);
+  line-height: 1.6;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stage-peek a:hover {
+  border-color: var(--tone);
+}
+.front {
+  position: relative;
+  background: #04060f;
+}
+.front-head {
+  position: absolute;
+  z-index: 1;
+  top: clamp(16px, 4svh, 40px);
+  right: clamp(24px, 5.5vw, 96px);
+  max-width: 420px;
+  color: #ffffffb3;
+  text-align: right;
+}
+.front-head h1 {
+  margin: 0;
+  color: #fff;
+  font-size: max(12px, 1.5rem);
+  font-weight: 700;
+}
+.front-head p {
+  margin: 2px 0 0;
+  font-size: max(12px, 0.875rem);
+}
+.front-head a {
+  color: #fff;
+}
+
+/* One category: its plan stays in place while the sections pass beside it. */
+.split {
+  display: grid;
+  grid-template-columns: 42% minmax(0, 1fr);
+  background: linear-gradient(90deg, #04060f 42%, transparent 42%);
+}
+.split-art {
+  --tone: var(--stage-tone, #8ea2f5);
+  position: sticky;
+  top: var(--split-top, 0px);
+  /* Where the bar scrolls away, the plan fills the window it leaves behind. */
+  height: calc(100svh - var(--split-top, 0px));
+  min-height: 420px;
+  overflow: hidden;
+}
+.split-art header {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 90px 32px calc(clamp(24px, 6svh, 60px) + var(--bar, 64px) - var(--split-top, 0px)) clamp(24px, 5.5vw, 96px);
+  background: linear-gradient(#04060f00, #04060fd9 45%);
+  pointer-events: none;
+}
+.split-art :is(h1, p) {
+  margin: 0;
+}
+.split-art h1 {
+  font-size: clamp(max(12px, 1.75rem), 3.4vw, max(12px, 3rem));
+  font-weight: 720;
+  line-height: 1.2;
+}
+.split-art p {
+  max-width: 30em;
+  margin-top: 10px;
+  color: #ffffffb8;
+}
+.split-art header a {
+  display: inline-block;
+  padding-block: 6px;
+  color: #ffffffcc;
+  font-size: max(12px, 0.875rem);
+  pointer-events: auto;
+}
+.split-label {
+  position: absolute;
+  z-index: 1;
+  max-width: 260px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: #ffffffeb;
+  color: #10152b;
+  font-size: max(12px, 0.875rem);
+  pointer-events: none;
+}
+.split-label[hidden] {
+  display: none;
+}
+.split-text {
+  box-sizing: border-box;
+  max-width: 880px;
+  padding: 28px clamp(24px, 5vw, 88px) 28svh;
+}
+.part {
+  position: relative;
+  padding: 30px 0 14px;
+  scroll-margin-top: 76px;
+}
+.part:focus {
+  outline: none;
+}
+.part h2 {
+  margin: 0;
+  font-size: max(12px, 1.375rem);
+  font-weight: 680;
+  line-height: 1.4;
+}
+.part h2::before {
+  content: "";
+  position: absolute;
+  top: 42px;
+  left: -26px;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 3px solid color-mix(in srgb, var(--ring, var(--accent)) 72%, var(--text));
+  border-radius: 50%;
+}
+.part.is-read h2::before {
+  background: color-mix(in srgb, var(--ring, var(--accent)) 72%, var(--text));
+}
+.part h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+.part h2 a:hover {
+  color: var(--accent);
+}
+.part > p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+.part :is(ol, ul) {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.part ol a {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  line-height: 1.6;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.part ol a:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.part-number {
+  flex: none;
+  color: var(--muted);
+  font-size: max(12px, 0.875rem);
+  font-variant-numeric: tabular-nums;
+}
+.part-state {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: max(12px, 0.8125rem);
+}
+.part-links,
+.part-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+}
+.part > .part-jumps {
+  margin-top: 12px;
+  font-size: max(12px, 0.875rem);
+}
+.part :is(.part-links, .part-jumps) a {
+  display: inline-block;
+  padding-block: 5px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.part :is(.part-links, .part-jumps) a:hover {
+  color: var(--accent);
+}
+
+body:has(main :is(.stage, .split, .is-known)) .page-backdrop {
+  display: none;
+}
+/* The bar belongs to the picture below it. */
+body:has(main :is(.stage, .split, .is-known)) .site-header,
+.site-header:has(.menu-all[open]) {
+  --nav-ink: #fff;
+  --nav-soft: #c3cbe6;
+  --nav-hover: #ffffff1f;
+  --header-width: calc(100% - 2 * clamp(24px, 5.5vw, 96px));
+  border-color: transparent;
+  background: #04060f;
+}
+body:has(main :is(.stage, .split, .is-known)) :is(.header-search, .search-trigger),
+.site-header:has(.menu-all[open]) :is(.header-search, .search-trigger) {
+  border-color: #ffffff24;
+  background: #ffffff14;
+}
+@media (min-width: 861px) {
+  .menu-all > .menu-panel {
+    display: flex;
+    height: calc(100svh - var(--bar, 64px));
+    max-height: none;
+    border: 0;
+    background: #04060f;
+    color: #fff;
+  }
+  .menu-all .menu-foot {
+    position: absolute;
+    right: clamp(24px, 5.5vw, 96px);
+    bottom: 32px;
+    padding: 0;
+    border: 0;
+  }
+  .menu-all .menu-foot a {
+    color: #ffffffcc;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage-art {
+    transition: opacity 0.7s;
+  }
+  .stage-list ol > li > a {
+    transition:
+      translate 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+      color 0.2s;
+  }
+  .is-on > .stage-peek {
+    animation: peek-in 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes peek-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+}
+@media (min-width: 861px) and (max-width: 1180px) {
+  .stage-peek {
+    left: calc(100vw - 362px);
+    width: 330px;
+  }
+}
+@media (max-height: 740px) {
+  .stage-peek :is(p, li:nth-child(n + 3)) {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  body:has(main :is(.stage, .split, .is-known)) .site-header {
+    --header-width: calc(100% - 32px);
+  }
+  /* The sculpture stays at the top while the names pass beneath it. */
+  .stage {
+    display: block;
+    height: auto;
+    min-height: 0;
+  }
+  .stage > .stage-art {
+    position: sticky;
+    z-index: 3;
+    top: var(--split-top, 0px);
+    height: 40svh;
+    touch-action: pan-y;
+  }
+  .stage::before,
+  .stage::after {
+    display: none;
+  }
+  .stage-list {
+    padding: 4px 24px 40px;
+  }
+  .stage-list ol > li > a {
+    width: auto;
+    padding: 9px 0;
+    font-size: max(12px, 1.25rem);
+    line-height: 1.5;
+    white-space: normal;
+  }
+  .is-on > .stage-peek {
+    display: none;
+  }
+  .front-head {
+    position: static;
+    max-width: none;
+    text-align: left;
+  }
+  .front-head > :not(.cat-label) {
+    padding: 16px 24px 0;
+  }
+  .split {
+    display: block;
+    background: none;
+  }
+  .split-art {
+    position: relative;
+    top: 0;
+    height: 300px;
+    min-height: 0;
+  }
+  .split-art header {
+    padding: 60px 24px 22px 20px;
+  }
+  .split-text {
+    padding: 8px 20px 64px 40px;
+  }
+  .part h2::before {
+    left: -22px;
+  }
+  .menu-all .stage-art {
+    display: none;
+  }
+  .menu-all .stage-list {
+    padding: 4px 4px 8px;
+  }
+  .menu-all .stage-list ol {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+  .menu-all .stage-list ol > li > a {
+    padding-block: 10px;
+    color: var(--text);
+    font-size: max(12px, 0.9375rem);
+    font-weight: 400;
+  }
+}
+@media print {
+  .stage-art,
+  .split-label {
+    display: none;
+  }
+  .stage,
+  .split,
+  .split-art {
+    display: block;
+    position: static;
+    height: auto;
+    min-height: 0;
+    background: none;
+    color: inherit;
+  }
+  .stage-list ol > li > a,
+  .split-art header {
+    position: static;
+    color: inherit;
+  }
+}

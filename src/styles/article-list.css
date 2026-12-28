@@ -1,5 +1,5 @@
-/* The article list: cards of the classification (src/reader-kit/browse.css), or
-   plain rows for one chapter, a search and the latest articles. */
+/* The article list: plain rows. The classification above it is in
+   src/reader-kit/stage/. */
 .page-heading.list-heading {
   display: flex;
   max-width: none;
@@ -15,26 +15,6 @@
 .list-heading .collection-search {
   flex: 0 1 420px;
   padding: 10px 16px;
-}
-.view-switch {
-  display: inline-flex;
-  padding: 3px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-}
-.view-switch[hidden] {
-  display: none;
-}
-.view-switch a {
-  padding: 5px 15px;
-  border-radius: var(--radius-pill);
-  color: var(--muted);
-  font-size: 14px;
-}
-.view-switch a[aria-current] {
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 600;
 }
 .filter-chip {
   min-height: 34px;
@@ -52,19 +32,12 @@
   min-height: 36px;
   margin: 16px 0 12px;
 }
-/* The front has nothing to count or sort. */
-.collection-page .list-summary.is-quiet {
-  margin: 0 0 14px;
-}
 .list-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 18px;
   margin-left: auto;
-}
-.collection-page .cards-grid.is-browse {
-  display: block;
 }
 /* Rows on one sheet: the title leads, everything else keeps to its own column. */
 .collection-page .cards-grid.is-rows {
@@ -194,4 +167,13 @@
   .collection-page .is-rows .card-cover {
     display: none;
   }
+}
+/* Until it is known what stands above the list, the list keeps its place unseen. */
+#article-stage.is-coming ~ .collection-page,
+body:has(#article-stage.is-coming) .site-footer {
+  visibility: hidden;
+}
+#article-stage.is-known {
+  min-height: calc(100svh - 64px);
+  background: #04060f;
 }

@@ -83,7 +83,7 @@ func (h *Handler) directory(w http.ResponseWriter, r *http.Request, rest string)
 		return
 	}
 	h.render(w, http.StatusOK, "directory", page{Site: h.site, Title: answer.Title + " · " + h.site.Title, Description: answer.Description,
-		Canonical: answer.Canonical, Type: "website", About: index.about, Directory: &answer, Topic: answer.Division, Section: "catalog"})
+		Canonical: answer.Canonical, Type: "website", About: index.about, Directory: &answer, Section: "catalog"})
 }
 
 // allowFetch lets a page ask this site for more of the tree, and nobody else.

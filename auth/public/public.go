@@ -244,7 +244,6 @@ type page struct {
 	HasDirectory bool
 	HasField     bool
 	Field        *fieldPage
-	Topic        string        // the division being read
 	Menu         template.HTML // the classification, for the header
 	Section      string        // articles or catalog: the current entry of the navigation
 }
@@ -255,13 +254,6 @@ func (h *Handler) render(w http.ResponseWriter, status int, name string, data pa
 	data.HasField = h.valid && len(h.cached.field) > 0
 	if h.valid {
 		data.Menu = h.cached.menu
-	}
-	if data.Topic == "" && data.Article != nil {
-		data.Topic = data.Around.Division
-	}
-	if data.Topic != "" {
-		mark := `data-division="` + template.HTMLEscapeString(data.Topic) + `"`
-		data.Menu = template.HTML(strings.Replace(string(data.Menu), mark, mark+" data-current", 1))
 	}
 	h.mu.Unlock()
 	var buffer bytes.Buffer

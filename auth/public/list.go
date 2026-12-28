@@ -11,13 +11,17 @@ import (
 	"asher.space/auth/content"
 )
 
-const pageSize = 40 // articles on one page of a plain list
+const (
+	pageSize  = 40 // articles on one page of a plain list
+	freshSize = 9
+)
 
 type listPage struct {
 	Tag          string
 	Latest       bool
 	Browse       *catalog.Browse
 	Documents    []content.PublicSummary
+	Fresh        []content.PublicSummary // the newest articles, below the classification
 	Older, Newer string
 }
 
@@ -60,11 +64,18 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 			h.notFound(w, index.about)
 			return
 		}
-		if browse.Leaf {
+		if t := index.directory.Topic(topic); t != nil && t.Chapter != nil {
 			http.Redirect(w, r, catalogPath+topic+"/", http.StatusMovedPermanently)
 			return
 		}
 		view.Browse = &browse
+		if browse.Front && topic == "" {
+			for _, d := range index.Documents {
+				if !index.aside[d.ID] && len(view.Fresh) < freshSize {
+					view.Fresh = append(view.Fresh, d)
+				}
+			}
+		}
 		if topic != "" {
 			canonical, title = "/blog/?topic="+url.QueryEscape(topic), browse.Title+" · "+h.site.Title
 		}
@@ -96,14 +107,10 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		}
 		view.Documents = view.Documents[(n-1)*pageSize : min(n*pageSize, len(view.Documents))]
 	}
-	division := ""
-	if view.Browse != nil {
-		division = view.Browse.Division
-	}
 	description := h.site.Description
 	if description == "" && index.about != nil {
 		description = index.about.Description
 	}
 	h.render(w, http.StatusOK, "list", page{Site: h.site, Title: title, Description: description, Section: "articles",
-		Canonical: canonical, Type: "website", List: view, About: index.about, Topic: division})
+		Canonical: canonical, Type: "website", List: view, About: index.about})
 }

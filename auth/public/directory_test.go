@@ -179,13 +179,13 @@ func TestTotalsHoldNamesAndNothingElse(t *testing.T) {
 func TestFrontPageStandsByTopic(t *testing.T) {
 	s := shelve(t, nil)
 	front := get(t, s.handler, "/blog/").Body.String()
-	for _, want := range []string{"总览", "平台", "最新", `<section class="shelf">`, "先认识对象"} {
+	for _, want := range []string{`data-stage`, `data-rings=`, "Kubernetes", "最新文章", "先认识对象"} {
 		if !strings.Contains(front, want) {
 			t.Errorf("front page misses %q", want)
 		}
 	}
-	if strings.Contains(front, `class="post"`) || strings.Contains(front, "私密笔记") {
-		t.Error("the front page repeats the plain list or shows a private article")
+	if strings.Contains(front, "私密笔记") || strings.Contains(front, s.secret) || strings.Contains(front, "技术栈索引") {
+		t.Error("the front page shows a private article or an index among the newest")
 	}
 	topic := get(t, s.handler, "/blog/?topic=平台").Body.String()
 	if !strings.Contains(topic, `href="/blog/catalog/01/"`) || strings.Index(topic, "先认识对象") > strings.Index(topic, "最后看网关") {

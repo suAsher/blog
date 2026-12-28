@@ -143,6 +143,7 @@ a:hover { text-decoration-thickness: 2px; }
 .lede { color: var(--muted); font-size: max(12px, 1.0625rem); margin: 0; max-width: 680px; }
 
 /* Lists: cards of the classification (src/reader-kit/browse.css) or plain rows. */
+.stage, .split, .menu-panel { --split-top: 60px; --bar: 61px; }
 .list-page { padding-block: 36px 80px; }
 .browse-head { margin-bottom: 24px; }
 .pages { display: flex; margin-top: 24px; }

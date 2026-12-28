@@ -87,14 +87,6 @@
   margin-inline: auto;
   padding: 30px 0 22px;
 }
-.menu-group.is-unit {
-  grid-column: span 3;
-}
-.menu-group.is-unit ul {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: 40px;
-}
 .menu-group h2 {
   margin: 0 0 8px;
   font-size: max(12px, 0.8125rem);
@@ -195,11 +187,6 @@
     }
   }
 }
-@media (max-width: 1100px) {
-  .menu-group.is-unit {
-    grid-column: 1 / -1;
-  }
-}
 
 /* Without room for a bar the same entries become a page of their own. Until the
    script has shown its button they stand below the name, so none is lost. */
@@ -259,8 +246,7 @@
   .has-menu .menu-group {
     margin-top: 14px;
   }
-  .has-menu .menu-group ul,
-  .has-menu .menu-group.is-unit ul {
+  .has-menu .menu-group ul {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 24px;

@@ -214,41 +214,133 @@ test("a case is shown to visitors only after its author said so", async ({ page,
   }
 });
 
-test("the navigation is the classification, and every list stands by it", async ({ page, browser, baseURL }) => {
+test("every category stands on the front, and opens beside its own plan", async ({ page, browser, baseURL }) => {
   test.slow();
+  const titles = ["QA 目录甲：先认识对象", "QA 目录乙：Service 详解", "QA 目录丙：最后看网关"];
+  const category = (at: Page) => at.locator("main .stage-list ol > li > a").filter({ hasText: "Kubernetes" });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => { if (!/Transition was aborted/.test(error.message)) errors.push(error.message); });
+
+  // The menu holds the same names, and gives the page back.
   await page.goto("/articles/");
-  await openMenu(page, "技术专题");
+  await openMenu(page, "分类");
   const entries = page.locator(".site-header .menu-item[open]");
   await expect(entries.getByRole("link", { name: "Kubernetes", exact: true })).toBeVisible({ timeout: 20000 });
   await page.keyboard.press("Escape");
   await expect(entries).toHaveCount(0);
 
-  await expect(page.locator(".band-title")).toHaveText(["技术专题"]);
-  await expect(page.locator("#result-count")).toHaveText("");
-  await openMenu(page, "技术专题");
-  await entries.getByRole("link", { name: "Kubernetes", exact: true }).click();
-  await expect(page).toHaveURL(/topic=01/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kubernetes");
-  await expect(page.locator("#article-results h3")).toHaveText(["QA 目录甲：先认识对象", "QA 目录乙：Service 详解", "QA 目录丙：最后看网关"]);
-  await expect(page.locator(".list-section")).toHaveText("对象与流量");
-  await expect(page.locator('.menu-item[data-division="技术专题"]')).toHaveAttribute("data-current", "");
+  // No name of a division, and the newest articles below without the indexes.
+  await expect(category(page)).toBeVisible();
+  await expect(page.locator("main .stage canvas")).toHaveAttribute("data-ready", "", { timeout: 20000 });
+  await expect(page.locator("main .stage")).not.toContainText("技术专题");
+  await expect(page.locator("#article-results .article-card").first()).toBeVisible();
+  await expect(page.locator("#article-results").getByRole("link", { name: /^技术(?:栈索引|目录)/ })).toHaveCount(0);
   expect(await still(page)).toBeLessThanOrEqual(0);
 
-  await page.goto("/articles/");
-  await page.locator("#article-view").getByRole("link", { name: "最新" }).click();
-  await expect(page).toHaveURL(/view=latest/);
-  await expect(page.locator(".article-card").first()).toBeVisible();
-  // Indexes and guides lead to articles; the latest list holds the articles.
-  await expect(page.locator("#article-results").getByRole("link", { name: /^技术(?:栈索引|目录)/ })).toHaveCount(0);
+  await category(page).click();
+  await expect(page).toHaveURL(/topic=01/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kubernetes");
+  await expect(page.locator(".part h2")).toHaveText(["对象与流量"]);
+  await expect(page.locator(".part ol a")).toHaveText(titles);
+  await expect(page.locator("#article-list")).toBeHidden();
+  expect(await still(page)).toBeLessThanOrEqual(0);
 
+  // Another order is a plain list, and the usual order leads back.
+  await page.getByRole("link", { name: "按发布时间排" }).click();
+  await expect(page.locator("#article-results h3")).toHaveCount(3);
+  await expect(page.locator(".split")).toHaveCount(0);
+  await page.locator("#article-sort").selectOption("chapter");
+  await expect(page.locator(".part ol a")).toHaveText(titles);
+
+  // A search leaves the picture, and clearing it brings the picture back.
+  await page.goto("/articles/");
+  await expect(category(page)).toBeVisible();
+  await page.locator("#article-query").fill("QA 目录乙");
+  await expect(page.locator("main .stage")).toHaveCount(0);
+  await expect(page.locator("#article-results h3").filter({ hasText: "Service 详解" })).toBeVisible();
+  await page.locator("#article-query").fill("");
+  await expect(category(page)).toBeVisible();
+  // The list says so when it cannot be read, instead of an empty stage.
+  await page.route("**/api/catalog/browse?**", (route) => route.abort());
+  await page.goto("/articles/");
+  await expect(page.locator("#article-empty h2")).toHaveText("暂时无法读取文章");
+  expect((await page.locator("#article-stage").boundingBox())?.height ?? 0).toBe(0);
+  await page.unroute("**/api/catalog/browse?**");
+  await page.locator("#reset-filters").click();
+  await expect(category(page)).toBeVisible();
+  expect(errors).toEqual([]);
+
+  const visitor = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: page.viewportSize()!, reducedMotion: "reduce" });
+  try {
+    const guest = await visitor.newPage();
+    guest.on("console", (message) => { if (/Content Security Policy|Refused/.test(message.text())) errors.push(message.text()); });
+    await ready(guest, "/blog/");
+    const canvas = guest.locator("main .stage canvas");
+    await expect(canvas).toHaveAttribute("data-ready", "", { timeout: 20000 });
+    expect(await still(guest)).toBeLessThanOrEqual(0);
+    // On a small window the names pass beneath the picture, not across it.
+    if (guest.viewportSize()!.width <= 860) {
+      await guest.evaluate(() => {
+        const names = document.querySelector<HTMLElement>("main .stage-list ol")!;
+        names.append(...Array.from({ length: 30 }, () => names.lastElementChild!.cloneNode(true)));
+        scrollTo({ top: 500, behavior: "instant" });
+      });
+      const covered = await canvas.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        return [0.3, 0.5, 0.7, 0.9].map((part) => document.elementFromPoint(40, box.top + box.height * part) === node);
+      });
+      expect(covered).toEqual([true, true, true, true]);
+      await ready(guest, "/blog/");
+    }
+    // The picture does not vanish when the graphics card takes its context back.
+    await canvas.evaluate((node: HTMLCanvasElement) => node.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext());
+    await expect.poll(() => canvas.evaluate((node: HTMLCanvasElement) => Boolean(node.getContext("2d")) && node.dataset.ready === "")).toBe(true);
+    await category(guest).click();
+    await expect(guest).toHaveURL(/\/blog\/catalog\/01\/$/);
+    await expect(guest.locator(".part ol a")).toHaveText(titles);
+    await guest.goto("/blog/?topic=" + encodeURIComponent("技术专题"));
+    await expect(category(guest)).toBeVisible();
+    expect(errors).toEqual([]);
+  } finally {
+    await visitor.close();
+  }
+});
+
+test("the front does not jump while the classification loads", async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { shifts: number[] }).shifts = [];
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) (window as unknown as { shifts: number[] }).shifts.push((entry as unknown as { value: number }).value);
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  await page.route("**/api/**", async (route) => { await new Promise((resolve) => setTimeout(resolve, 250)); await route.continue(); });
+  // The first page of a tab knows nothing yet; the second one keeps the place.
+  for (const path of ["/articles/", "/articles/", "/articles/?topic=01"]) {
+    await page.goto(path);
+    await expect(page.locator("main .stage-art")).toHaveAttribute("data-ready", "", { timeout: 20000 });
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => (window as unknown as { shifts: number[] }).shifts.reduce((sum, value) => sum + value, 0)), path).toBeLessThan(0.1);
+  }
+});
+
+test("without WebGL the same rings are drawn flat", async ({ page, browser, baseURL }) => {
+  test.slow();
   const visitor = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: page.viewportSize()! });
   try {
     const guest = await visitor.newPage();
-    await guest.goto("/blog/");
-    await openMenu(guest, "技术专题");
-    await guest.locator(".menu-item[open]").getByRole("link", { name: "技术专题总览" }).click();
-    await expect(guest.locator(".shelf li")).toHaveText(["QA 目录甲：先认识对象", "QA 目录乙：Service 详解", "QA 目录丙：最后看网关"]);
-    expect(await still(guest)).toBeLessThanOrEqual(0);
+    await guest.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+        return kind === "webgl2" ? null : Reflect.apply(real, this, [kind, ...rest]);
+      } as typeof real;
+    });
+    for (const address of ["/blog/", "/blog/catalog/01/"]) {
+      await ready(guest, address);
+      const canvas = guest.locator("main canvas.stage-art");
+      await expect(canvas).toHaveAttribute("data-ready", "", { timeout: 20000 });
+      expect(await canvas.evaluate((node: HTMLCanvasElement) => new Set(node.getContext("2d")!.getImageData(0, 0, node.width, node.height).data).size)).toBeGreaterThan(4);
+    }
   } finally {
     await visitor.close();
   }

@@ -2,17 +2,21 @@
   <li class="post"><a class="post-link" href="/blog/{{.ID}}/"><span class="post-title">{{.Title}}</span>{{with lead .Description}}<span class="post-desc">{{.}}</span>{{end}}</a></li>{{end}}
 </ol>{{end}}
 
-{{define "list"}}{{template "head" .}}{{$front := and (not .List.Tag) (or .List.Latest (and .List.Browse (not .List.Browse.Title)))}}
-{{if $front}}<section class="wrap hero">
+{{define "list"}}{{template "head" .}}
+{{with .List.Browse}}{{if .Front}}<div class="front">
+<header class="front-head"><h1{{if not .Title}} class="cat-label"{{end}}>{{or .Title $.Site.Title}}</h1>{{if and $.Description (not .Title)}}<p>{{$.Description}}{{if $.About}} <a href="/blog/about/">关于作者</a>{{end}}</p>{{end}}</header>
+{{.Body}}
+</div>{{else}}{{.Body}}{{end}}{{else}}{{if .List.Latest}}<section class="wrap hero">
   {{template "rings"}}
   <h1>{{.Site.Title}}</h1>
   {{if .Description}}<p class="lede">{{.Description}}{{if .About}} <a href="/blog/about/">关于作者</a>{{end}}</p>{{end}}
-</section>{{end}}
-<div class="wrap list-page">
+</section>{{end}}{{end}}
+{{if .List.Browse}}{{with .List.Fresh}}<section class="wrap list-page"><h2 class="band-title">最新文章</h2>{{template "rows" .}}
+<nav class="pages" aria-label="更多"><a class="is-older" href="/blog/?view=latest">更早的文章 →</a></nav></section>{{end}}
+{{else}}<div class="wrap list-page">
 {{if .List.Tag}}<header class="browse-head"><nav class="crumbs" aria-label="位置"><a href="/blog/">全部文章</a></nav><h1>{{.List.Tag}}</h1></header>{{end}}
-{{with .List.Browse}}{{with .Head}}<header class="browse-head">{{.}}</header>{{end}}{{.Body}}
-{{else}}{{if .List.Documents}}{{if .List.Latest}}<h2 class="band-title">最新文章</h2>{{end}}{{template "rows" .List.Documents}}
+{{if .List.Documents}}{{if .List.Latest}}<h2 class="band-title">最新文章</h2>{{end}}{{template "rows" .List.Documents}}
 {{if or .List.Newer .List.Older}}<nav class="pages" aria-label="翻页">{{with .List.Newer}}<a rel="prev" href="{{.}}">← 较新的文章</a>{{end}}{{with .List.Older}}<a class="is-older" rel="next" href="{{.}}">更早的文章 →</a>{{end}}</nav>{{end}}
-{{else}}<section class="empty"><p>还没有公开的文章。</p></section>{{end}}{{end}}
-</div>
+{{else}}<section class="empty"><p>还没有公开的文章。</p></section>{{end}}
+</div>{{end}}
 {{template "foot" .}}{{end}}
