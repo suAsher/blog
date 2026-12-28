@@ -28,6 +28,18 @@ Growth rings are the site's one illustration, taken from its own line 让知识�
 - New elements inside the text are buttons, `aria-hidden`, or marked `data-reader-tools`, so saved annotations keep their place.
 - `kit.css` may use only variables that both sites define.
 
+## Directory and reading order
+
+`auth/catalog` reads the structure out of the index and the chapter guides and renders the tree, the directory pages and the one pair of reading links. The public site and the signed-in reader use the same HTML; `src/reader-kit/nav.ts` only adds what a page of links cannot do. The tree stands beside the text from 1400 px and shows only the section being read until 展开全部章节 is pressed; below that width a 章节 button opens the same directory as a panel. The panel has one step in the history: Back and Esc close it, and choosing an article replaces that step.
+
+Nothing in the directory may change the order or wording inside `#article-body`, because annotations are found by the text around them. A hand-written pager that repeats the page's own links is hidden there with `.is-told-below`, not removed.
+
+## Lists and the header
+
+One classification is shown to readers: the topics and chapters of the directory. Categories, series and tags stay in the data and in addresses, and appear as one removable chip when a link used them. Counts are shown only as the answer to a search or a filter. The front of the list is a shelf per topic, a topic is rows under section headings in reading order, and 最新 is the only list by time.
+
+The header holds four destinations and 更多. Appearance, account and signing out share one menu. On an article the cover says where the text belongs, its title and its length; tags follow the text, and the toolbar keeps the rarer actions under 更多.
+
 ## Tokens and ownership
 
 `src/styles/tokens.css` is the single source for theme colors, type scale, spacing, corner radii, shadows, content widths, motion timing and layer levels. `data-theme` on the root is always the resolved `light` or `dark`; `data-theme-mode` also records `system`.

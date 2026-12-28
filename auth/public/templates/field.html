@@ -1,0 +1,34 @@
+{{define "field"}}{{template "head" .}}{{with .Field}}
+<div class="wrap field">
+<header class="cat-head">
+  <h1>工程现场</h1>
+  <p>在机器前量过、查过、判断过的事。每条都写明条件、代价和没有测到的部分，点进去是原文。</p>
+  <ul class="field-intents">{{range .Intents}}<li><a href="/blog/field/?kind={{.Name}}"><strong>{{.Name}}</strong><span>{{.About}}</span><small>{{.Count}} 篇</small></a></li>{{end}}</ul>
+</header>
+<div class="field-layout">
+  <details class="field-filters" {{if .Chosen}}open{{end}}><summary>筛选{{with .Chosen}}（{{len .}}）{{end}}</summary>
+    <form action="/blog/field/" method="get">
+      {{range .Filters}}{{$key := .Key}}<fieldset><legend>{{.Title}}</legend>{{range .Options}}<label><input type="checkbox" name="{{$key}}" value="{{.Name}}"{{if .Checked}} checked{{end}}> {{.Name}} <small>{{.Count}}</small></label>{{end}}</fieldset>{{end}}
+      <fieldset><legend>排序</legend><label><input type="radio" name="sort" value=""{{if not .Recent}} checked{{end}}> 编辑精选在前</label><label><input type="radio" name="sort" value="recent"{{if .Recent}} checked{{end}}> 按记录时间</label></fieldset>
+      <p><button type="submit" class="cat-go">查看结果</button> <a href="/blog/field/">清空</a></p>
+    </form>
+  </details>
+  <section class="field-list" aria-label="案例">
+    <p class="cat-lead" role="status">{{if .Chosen}}符合条件的 {{.Found}} 篇，共 {{.Total}} 篇{{else}}共 {{.Total}} 篇{{end}}</p>
+    {{if .Chosen}}<p class="field-chosen">{{range .Chosen}}<a href="{{.Without}}" aria-label="去掉条件 {{.Name}}">{{.Name}} ×</a>{{end}}</p>{{end}}
+    {{range .Cards}}<article class="field-card" id="c-{{.ID}}">
+      <p class="field-labels">{{range .Kinds}}<span>{{.}}</span>{{end}}{{range .Evidence}}<span class="is-evidence">{{.}}</span>{{end}}{{with .Status}}<span class="is-status">{{.}}</span>{{end}}</p>
+      <h2><a href="/blog/{{.ID}}/">{{.Title}}</a></h2>
+      <dl>
+        <div><dt>结果</dt><dd>{{.Result}}</dd></div>
+        {{with .Cost}}<div><dt>代价</dt><dd>{{.}}</dd></div>{{end}}
+        <div><dt>条件</dt><dd>{{.Conditions}}</dd></div>
+        <div><dt>没有覆盖</dt><dd>{{.Limits}}</dd></div>
+      </dl>
+      <p class="field-facts">{{with .Project}}<span>{{.}}</span>{{end}}<span>记录时间：{{with .Date}}{{.}}{{else}}未注明{{end}}</span><span>来源：{{.Origin}}</span></p>
+      <p class="field-links"><a href="{{fieldURL .ID .Anchor}}">核对原始记录</a>{{if .Chapter}}<a href="{{.ChapterURL}}">{{.Chapter}}</a>{{end}}{{if .Related}}<a href="/blog/{{.Related}}/">{{if eq .Status "已被新结论替代"}}替代它的结论{{else}}相关判断{{end}}：{{.RelatedTitle}}</a>{{end}}</p>
+    </article>{{else}}<p>没有同时符合这些条件的案例。<a href="/blog/field/">清空筛选</a></p>{{end}}
+  </section>
+</div>
+</div>{{end}}
+{{template "foot" .}}{{end}}

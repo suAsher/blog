@@ -46,6 +46,14 @@ func (s *authServer) serveContent(w http.ResponseWriter, r *http.Request) {
 		s.ai.ServeHTTP(w, r)
 		return
 	}
+	if s.field != nil && (r.URL.Path == "/api/field" || strings.HasPrefix(r.URL.Path, "/api/field/")) {
+		s.field.ServeHTTP(w, r)
+		return
+	}
+	if s.directory != nil && strings.HasPrefix(r.URL.Path, "/api/catalog/") {
+		s.directory.ServeHTTP(w, r)
+		return
+	}
 	s.api.ServeHTTP(w, r)
 }
 

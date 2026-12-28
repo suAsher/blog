@@ -19,15 +19,15 @@ export async function buildPublicReader() {
     build: {
       outDir: out, emptyOutDir: false, modulePreload: { polyfill: false }, chunkSizeWarningLimit: 2000,
       rollupOptions: {
-        input: { reader: file('../public-reader/main.ts'), diagram: file('../public-reader/diagram-frame.ts') },
+        input: { reader: file('../public-reader/main.ts'), nav: file('../public-reader/nav.ts'), diagram: file('../public-reader/diagram-frame.ts') },
         output: { entryFileNames: '[name]-[hash].js', chunkFileNames: '[name]-[hash].js', assetFileNames: '[name]-[hash][extname]' },
       },
     },
   });
   const files = (Array.isArray(result) ? result : [result]).flatMap(({ output }) => output);
   const entry = (name) => files.find((item) => item.type === 'chunk' && item.isEntry && item.name === name).fileName;
-  const style = files.find((item) => item.type === 'asset' && item.fileName.endsWith('.css')).fileName;
-  await writeFile(out + 'manifest.json', JSON.stringify({ script: entry('reader'), style, diagram: entry('diagram') }) + '\n');
+  const style = (name) => [...files.find((item) => item.type === 'chunk' && item.isEntry && item.name === name).viteMetadata.importedCss][0];
+  await writeFile(out + 'manifest.json', JSON.stringify({ script: entry('reader'), style: style('reader'), diagram: entry('diagram'), nav: entry('nav'), navStyle: style('nav') }) + '\n');
 }
 
 export const publicReader = {

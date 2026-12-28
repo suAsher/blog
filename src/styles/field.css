@@ -1,0 +1,191 @@
+/* The desk where an editor turns articles into approved cases. */
+.field-desk {
+  padding-block: 40px 96px;
+}
+.field-desk .page-heading a {
+  color: var(--accent);
+}
+.field-bar,
+.field-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.field-bar form,
+.field-bar > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.field-bar input {
+  width: min(320px, 60vw);
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+}
+.field-tab {
+  min-height: 40px;
+  padding: 7px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font-size: 14px;
+}
+.field-tab[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.field-bulk {
+  position: sticky;
+  z-index: 5;
+  top: 8px;
+  justify-content: flex-start;
+  margin-top: 18px;
+  padding: 14px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow);
+}
+.field-bulk[hidden] {
+  display: none;
+}
+.field-bulk p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.field-desk select,
+.field-form :is(input[type="text"], textarea) {
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--input);
+  color: var(--text);
+  font: 14px / 1.7 var(--font-sans);
+}
+#field-status {
+  min-height: 24px;
+  margin: 14px 0 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+#field-cases {
+  display: grid;
+  gap: 14px;
+  padding: 0;
+  list-style: none;
+}
+.field-item {
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.field-item > header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.field-item input[type="checkbox"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 4px;
+}
+.field-item h2 {
+  flex: 1;
+  font-size: 17px;
+  font-weight: 620;
+  line-height: 1.5;
+}
+.field-item h2 a:hover {
+  color: var(--accent);
+}
+.field-state {
+  flex: none;
+  padding: 3px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 13px;
+}
+.field-state.is-shown {
+  background: var(--green-bg);
+  color: var(--green);
+}
+.field-item dl {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  font-size: 14px;
+  line-height: 1.75;
+}
+.field-item dl > div {
+  display: grid;
+  grid-template-columns: 5.5em 1fr;
+}
+.field-item dt {
+  color: var(--muted);
+}
+.field-doubt {
+  margin: 10px 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--warm-bg);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.field-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.field-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.field-form > label,
+.field-form fieldset {
+  display: grid;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.field-form fieldset > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.field-form fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-size: 14px;
+}
+.field-form fieldset input {
+  width: 17px !important;
+  height: 17px !important;
+  margin: 0 !important;
+}
+@media (max-width: 600px) {
+  .field-item {
+    padding: 16px;
+  }
+  .field-item dl > div {
+    grid-template-columns: 1fr;
+  }
+  .field-item > header {
+    flex-wrap: wrap;
+  }
+}

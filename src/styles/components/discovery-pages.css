@@ -9,9 +9,6 @@
   font-size: 14px;
   line-height: 1.9;
 }
-.collection-actions {
-  margin-top: 17px;
-}
 .collection-search {
   padding: 18px 20px;
   border-radius: var(--radius-md);
@@ -21,22 +18,9 @@
 .collection-search input {
   font-size: 15px;
 }
-.search-scope,
 .category-filter,
 .category-filter select {
   font-size: 14px;
-}
-.filter-panel {
-  margin-top: 20px;
-}
-.tag-filter {
-  min-height: 40px;
-  padding: 8px 16px;
-  border-radius: var(--radius-pill);
-}
-.tag-filter.active {
-  background: var(--accent-bg);
-  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 .list-summary {
   margin-top: 28px;

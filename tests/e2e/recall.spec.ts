@@ -1,4 +1,4 @@
-import { test as authenticatedTest, expect, setTheme } from "./fixtures";
+import { test as authenticatedTest, expect, setTheme, moreOnArticle } from "./fixtures";
 import { ContentHarness, sampleContent, unwrap } from "./content-helpers";
 import type { Annotation } from "../../src/lib/annotations";
 import type { DocumentDetail } from "../../src/lib/documents";
@@ -49,6 +49,7 @@ test("an annotation becomes a draft question card with a citation and existing r
   await expect(widget.locator(".recall-answer-text")).toHaveText("已有请求占用槽位。<script>alert(1)</script>");
   await expect(widget.locator("script")).toHaveCount(0);
   await expect(widget.getByRole("link", { name: "回到原文批注 ↗" })).toHaveAttribute("href", `/articles/${article.id}/#annotation-${annotation.id}`);
+  await moreOnArticle(page);
   await page.getByRole("button", { name: "加入回顾", exact: true }).click();
   await expect.poll(async () => (await unwrap<ReadingSnapshot>(await context.request.get("/api/reading-state"))).entries[card.id]?.review?.step).toBe(0);
   for (const theme of ["dark", "light"] as const) {

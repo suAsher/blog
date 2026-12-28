@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { establishSession, submitRealLogin, chooseTheme } from './fixtures';
+import { establishSession, submitRealLogin, chooseTheme, openAccountMenu } from './fixtures';
 
 const article = '/articles/build-a-learning-system/';
 const title = '把碎片知识，连成自己的系统';
@@ -89,6 +89,7 @@ test.describe('deployed cookie login', () => {
     }, localEntryKey);
     expect(await page.evaluate(key => JSON.parse(localStorage.getItem('asher-reading-v1') || '{}')[key]?.bookmarked, localEntryKey)).toBe(true);
     const logoutResponse = page.waitForResponse(response => response.url().endsWith('/auth/logout') && response.request().method() === 'POST');
+    await openAccountMenu(page);
     await page.getByRole('button', { name: '退出登录', exact: true }).click();
     const logoutHeaders = await (await logoutResponse).allHeaders();
     expect(logoutHeaders['cache-control']).toContain('no-store');

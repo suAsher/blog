@@ -29,9 +29,10 @@ test("article discovery retains full article search and offers passage search", 
   page,
 }) => {
   await page.goto("/articles/");
+  await page.locator("#article-query").fill("关键词");
   await expect(
     page.getByRole("link", { name: "按段落检索", exact: true }),
-  ).toHaveAttribute("href", "/search/");
+  ).toHaveAttribute("href", "/search/?q=" + encodeURIComponent("关键词"));
   await page.getByRole("button", { name: "搜索文章", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "在知识里，找一点灵感" });
   await dialog

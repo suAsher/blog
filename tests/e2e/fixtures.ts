@@ -118,3 +118,14 @@ export async function setTheme(page: Page, theme: string) {
   await page.evaluate(mode => document.dispatchEvent(new CustomEvent('asher:choose-theme', { detail: mode })), theme);
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 }
+
+/** The article toolbar keeps the less common actions in its own menu. */
+export async function moreOnArticle(page: Page) {
+  const menu = page.locator('details.reader-more');
+  if (!await menu.evaluate((node: HTMLDetailsElement) => node.open)) await menu.locator('summary').click();
+}
+
+/** Signing out sits in the account menu. */
+export async function openAccountMenu(page: Page) {
+  await page.locator('[data-theme-menu] > summary').click();
+}

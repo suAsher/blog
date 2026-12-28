@@ -1,4 +1,4 @@
-import { test as authenticatedTest, expect, establishSession, submitRealLogin, setTheme } from './fixtures';
+import { test as authenticatedTest, expect, establishSession, submitRealLogin, setTheme, moreOnArticle, openAccountMenu } from './fixtures';
 import { ContentHarness, sampleContent, unwrap } from './content-helpers';
 import type { ReadingSnapshot } from '../../src/lib/reading-sync';
 import AxeBuilder from '@axe-core/playwright';
@@ -26,6 +26,7 @@ test.describe('cross-device reading state and spaced review', () => {
       return state.entries[document.id]?.bookmarked;
     }).toBe(true);
 
+    await moreOnArticle(page);
     await page.getByRole('button', { name: '加入回顾', exact: true }).click();
     await expect.poll(async () => {
       const state = await unwrap<ReadingSnapshot>(await context.request.get('/api/reading-state'));
@@ -53,6 +54,7 @@ test.describe('cross-device reading state and spaced review', () => {
       const otherPage = await other.newPage();
       await otherPage.goto(`/articles/${document.id}/`);
       await expect(otherPage.getByRole('button', { name: `取消收藏：${document.title}`, exact: true })).toHaveAttribute('aria-pressed', 'true');
+      await moreOnArticle(otherPage);
       await expect(otherPage.getByRole('button', { name: '停止回顾', exact: true })).toHaveAttribute('aria-pressed', 'true');
       await expect(otherPage.getByRole('button', { name: '已读 · 撤销', exact: true })).toHaveAttribute('aria-pressed', 'true');
     } finally {
@@ -86,6 +88,7 @@ test.describe('cross-device reading state and spaced review', () => {
     article = await content.action(article, 'publish');
     await page.goto(`/articles/${article.id}/`);
     const note = page.locator('#review-note');
+    await moreOnArticle(page);
     await page.getByRole('button', { name: '加入回顾', exact: true }).click();
     await expect(note).toHaveText(/^下次 \d+月\d+日$/);
     const planned = await note.textContent();
@@ -129,6 +132,7 @@ test.describe('cross-device reading state and spaced review', () => {
       await page.goto(`/articles/${article.id}/`);
       await expect(status).toHaveAttribute('data-sync-phase', 'synced');
       let stored = answered();
+      await moreOnArticle(page);
       await page.getByRole('button', { name: '加入回顾', exact: true }).click();
       const planned = await note.textContent();
       await stored;
@@ -307,6 +311,7 @@ test.describe('cross-device reading state and spaced review', () => {
     await page.evaluate(() => {
       localStorage.setItem('asher-reading-sync-v1', JSON.stringify({ private: 'queue' }));
     });
+    await openAccountMenu(page);
     await page.getByRole('button', { name: '退出登录', exact: true }).click();
     await expect(page).toHaveURL(/\/login\/\?reason=logout/);
     await expect.poll(() => page.evaluate(storageKey => ({
@@ -356,6 +361,7 @@ test.describe('cross-device reading state and spaced review', () => {
       await expect.poll(() => other.evaluate(() => (window as unknown as { dataLockHeld: boolean }).dataLockHeld)).toBe(true);
 
       const response = page.waitForResponse(value => value.url().endsWith('/auth/logout'));
+      await openAccountMenu(page);
       logout = page.getByRole('button', { name: '退出登录', exact: true }).click();
       await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { authClearSeen?: boolean }).authClearSeen))).toBe(true);
       await expect.poll(() => logoutRequestSeen).toBe(true);

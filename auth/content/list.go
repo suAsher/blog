@@ -266,6 +266,9 @@ func (s *Store) List(options ListOptions) (ListData, error) {
 		if options.Category != "" && normalized(c.Category) != normalized(options.Category) {
 			continue
 		}
+		if options.Topic != "" && !options.Shelf.holds(c.ID, options.Topic) {
+			continue
+		}
 		if options.Series != "" && normalized(c.Series) != normalized(options.Series) {
 			continue
 		}
@@ -280,6 +283,10 @@ func (s *Store) List(options ListOptions) (ListData, error) {
 		matches = append(matches, item)
 	}
 	sort.SliceStable(matches, func(i, j int) bool {
+		if byChapter && options.Topic != "" {
+			a, b := options.Shelf.Places[matches[i].summary.ID].Rank, options.Shelf.Places[matches[j].summary.ID].Rank
+			return a < b == (options.Order == orderChapter)
+		}
 		if byChapter {
 			return compareChapters(matches[i].chapter, matches[j].chapter, options.Order == orderChapterDesc) < 0
 		}
@@ -294,6 +301,17 @@ func (s *Store) List(options ListOptions) (ListData, error) {
 		}
 		return matches[i].summary.ID < matches[j].summary.ID
 	})
+	if options.Overview && options.Shelf != nil {
+		sorted := make([]Summary, len(matches))
+		for i, m := range matches {
+			sorted[i] = m.summary
+		}
+		matches = matches[:0]
+		for _, item := range overview(sorted, options.Shelf) {
+			matches = append(matches, match{summary: item})
+		}
+		options.Offset, options.Limit = 0, max(len(matches), 1)
+	}
 	total := len(matches)
 	start := options.Offset
 	if start > total {
@@ -308,6 +326,11 @@ func (s *Store) List(options ListOptions) (ListData, error) {
 		summary := item.summary
 		summary.Tags = append([]string{}, summary.Tags...)
 		summary.Related = append([]string{}, summary.Related...)
+		if options.Shelf != nil {
+			if p, ok := options.Shelf.Places[summary.ID]; ok {
+				summary.Place = &p
+			}
+		}
 		if len(tokens) > 0 {
 			record, err := s.searchRecordLocked(summary.ID, options.Status == "published", true)
 			if err != nil {
@@ -328,5 +351,9 @@ func (s *Store) List(options ListOptions) (ListData, error) {
 		}
 		documents = append(documents, summary)
 	}
-	return ListData{Documents: documents, Total: total, Tags: facetList(tags), Categories: facetList(categories), Series: facetList(series), Stats: stats, Quota: s.quota()}, nil
+	var topics []Topic
+	if options.Shelf != nil {
+		topics = options.Shelf.Topics
+	}
+	return ListData{Documents: documents, Total: total, Topics: topics, Tags: facetList(tags), Categories: facetList(categories), Series: facetList(series), Stats: stats, Quota: s.quota()}, nil
 }

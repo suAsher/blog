@@ -46,6 +46,7 @@ type Summary struct {
 	Series                string   `json:"series"`
 	Related               []string `json:"related"`
 	Visibility            string   `json:"visibility"`
+	Place                 *Place   `json:"place,omitempty"`
 }
 type Heading struct {
 	Depth int    `json:"depth"`
@@ -83,11 +84,15 @@ type ListData struct {
 	Tags       []Facet   `json:"tags"`
 	Categories []Facet   `json:"categories"`
 	Series     []Facet   `json:"series"`
+	Topics     []Topic   `json:"topics,omitempty"`
 	Stats      Stats     `json:"stats"`
 	Quota      Quota     `json:"quota"`
 }
 type ListOptions struct {
 	Status, Query, Tag, Category, Series, Order string
+	Topic                                       string // a topic's title or a chapter's number
+	Overview                                    bool
+	Shelf                                       *Shelf
 	Limit, Offset                               int
 }
 type record struct {

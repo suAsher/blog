@@ -18,7 +18,7 @@ import (
 //go:embed all:reader
 var readerFiles embed.FS
 
-type readerBuild struct{ Script, Style, Diagram string }
+type readerBuild struct{ Script, Style, Diagram, Nav, NavStyle string }
 
 var reader = func() readerBuild {
 	var build readerBuild

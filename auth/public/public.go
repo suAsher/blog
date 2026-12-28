@@ -15,11 +15,12 @@ import (
 	"log"
 	"net/http"
 	"net/url"
-	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"asher.space/auth/catalog"
 	"asher.space/auth/content"
 )
 
@@ -28,10 +29,8 @@ var files embed.FS
 
 const (
 	cacheTTL    = 30 * time.Second
-	visibleTags = 8  // the next ones fold into a disclosure
-	listedTags  = 30 // rarer ones are reached from their articles
-	shownTags   = 3  // on an article's cover
-	minContents = 3  // shorter articles need no table of contents
+	shownTags   = 3 // on an article's cover
+	minContents = 3 // shorter articles need no table of contents
 )
 
 // Site describes the public identity used in pages, feeds and share cards.
@@ -41,25 +40,30 @@ type Site struct {
 	Description string
 	Author      string
 	Language    string
+	// Off names features to leave out: catalog, trails or field.
+	Off func(string) bool
 }
 
 type Handler struct {
-	store *content.Store
-	site  Site
-	pages *template.Template
-	css   []byte
-	theme []byte
-	now   func() time.Time
+	store   *content.Store
+	site    Site
+	pages   *template.Template
+	css     []byte
+	theme   []byte
+	now     func() time.Time
+	counter Counter
 
 	mu     sync.Mutex
-	cached catalog
+	cached library
 	valid  bool
 }
 
-// catalog is the public index with the author's page set apart.
-type catalog struct {
+// library is the public index with the author's page set apart.
+type library struct {
 	content.PublicIndex
-	about *content.PublicSummary
+	about     *content.PublicSummary
+	directory *catalog.Catalog
+	field     []fieldCard
 }
 
 func New(store *content.Store, site Site) *Handler {
@@ -88,7 +92,16 @@ func New(store *content.Store, site Site) *Handler {
 		"tagURL": func(tag string) string {
 			return "/blog/?tag=" + url.QueryEscape(tag)
 		},
-		"top": func(tags []string) []string { return tags[:min(len(tags), shownTags)] },
+		"number": func(kicker string) bool { _, err := strconv.Atoi(kicker); return err == nil && len(kicker) <= 3 },
+		"brand":  func(title string) string { name, _, _ := strings.Cut(title, " · "); return name },
+		"brandRest": func(title string) string {
+			if _, rest, ok := strings.Cut(title, " · "); ok {
+				return " · " + rest
+			}
+			return ""
+		},
+		"fieldURL": func(id, anchor string) template.URL { return template.URL(fieldAddress(id, anchor)) },
+		"top":      func(tags []string) []string { return tags[:min(len(tags), shownTags)] },
 	}
 	pages := template.Must(template.New("").Funcs(funcs).ParseFS(files, "templates/*.html"))
 	return &Handler{store: store, site: site, pages: pages, css: css, theme: theme, now: time.Now}
@@ -100,7 +113,7 @@ func Matches(path string) bool {
 		path == "/sitemap.xml" || path == "/robots.txt"
 }
 
-func (h *Handler) index() (catalog, error) {
+func (h *Handler) index() (library, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.valid && h.now().Sub(h.cached.Built) < cacheTTL {
@@ -108,13 +121,20 @@ func (h *Handler) index() (catalog, error) {
 	}
 	built, err := h.store.BuildPublicIndex()
 	if err != nil {
-		return catalog{}, err
+		return library{}, err
 	}
-	index := catalog{PublicIndex: built}
+	index := library{PublicIndex: built}
 	index.about, index.Documents = takeAbout(built.Documents)
+	index.directory = catalog.Build(directoryDocs(index.Documents)).Without(h.site.Off)
+	if h.site.Off == nil || !h.site.Off("field") {
+		index.field = h.fieldCards(index)
+	}
 	h.cached, h.valid = index, true
 	return index, nil
 }
+
+// Warm reads every document once, so that no visitor waits for it after a start.
+func (h *Handler) Warm() { _, _ = h.index() }
 
 // Invalidate drops the cached index, e.g. right after a publish.
 func (h *Handler) Invalidate() {
@@ -123,7 +143,7 @@ func (h *Handler) Invalidate() {
 	h.mu.Unlock()
 }
 
-func publicSet(index catalog) map[string]bool {
+func publicSet(index library) map[string]bool {
 	set := make(map[string]bool, len(index.Documents)+1)
 	if index.about != nil {
 		set[index.about.ID] = true
@@ -164,6 +184,14 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.readerAsset(w, path)
 	case path == diagramPath && reader.Diagram != "":
 		h.diagramPage(w)
+	case path == "/blog/field":
+		http.Redirect(w, r, fieldPath, http.StatusMovedPermanently)
+	case path == fieldPath:
+		h.field(w, r)
+	case path == "/blog/catalog":
+		http.Redirect(w, r, catalogPath, http.StatusMovedPermanently)
+	case strings.HasPrefix(path, catalogPath):
+		h.directory(w, r, strings.TrimPrefix(path, catalogPath))
 	case path == "/blog/":
 		h.list(w, r)
 	case path == "/blog/about":
@@ -187,34 +215,34 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 type page struct {
-	Site        Site
-	Title       string
-	Description string
-	Canonical   string
-	Image       string
-	Type        string
-	Published   string
-	Modified    string
-	Tag         string
-	Documents   []content.PublicSummary
-	Tags        []tagCount // most used first
-	MoreTags    []tagCount
-	MoreOpen    bool // the current tag is among MoreTags
-	Article     *content.PublicArticle
-	Lead        string
-	Cover       cover
-	Contents    []content.Heading
-	About       *content.PublicSummary
-	IsAbout     bool
-	Total       int
-}
-
-type tagCount struct {
-	Name  string
-	Count int
+	Site         Site
+	Title        string
+	Description  string
+	Canonical    string
+	Image        string
+	Type         string
+	Published    string
+	Modified     string
+	List         *listPage
+	Article      *content.PublicArticle
+	Lead         string
+	Cover        cover
+	Contents     []content.Heading
+	About        *content.PublicSummary
+	IsAbout      bool
+	Directory    *catalog.Page
+	Around       catalog.Around
+	HasDirectory bool
+	HasField     bool
+	Field        *fieldPage
+	Section      string // articles or catalog: the current entry of the navigation
 }
 
 func (h *Handler) render(w http.ResponseWriter, status int, name string, data page) {
+	h.mu.Lock()
+	data.HasDirectory = h.valid && !h.cached.directory.Empty()
+	data.HasField = h.valid && len(h.cached.field) > 0
+	h.mu.Unlock()
 	var buffer bytes.Buffer
 	if err := h.pages.ExecuteTemplate(&buffer, name, data); err != nil {
 		log.Printf("public page %s failed: %v", name, err)
@@ -238,77 +266,6 @@ func (h *Handler) unavailable(w http.ResponseWriter) {
 
 func (h *Handler) notFound(w http.ResponseWriter, about *content.PublicSummary) {
 	h.render(w, http.StatusNotFound, "notfound", page{Site: h.site, Title: "页面不存在", About: about})
-}
-
-func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
-	index, err := h.index()
-	if err != nil {
-		h.unavailable(w)
-		return
-	}
-	tag := strings.TrimSpace(r.URL.Query().Get("tag"))
-	if len([]rune(tag)) > 64 {
-		tag = ""
-	}
-	counts := map[string]int{}
-	order := []string{}
-	documents := []content.PublicSummary{}
-	total := 0
-	for _, d := range index.Documents {
-		matched := tag == ""
-		for _, t := range d.Tags {
-			if counts[t] == 0 {
-				order = append(order, t)
-			}
-			counts[t]++
-			if strings.EqualFold(t, tag) {
-				matched = true
-			}
-		}
-		if !matched {
-			continue
-		}
-		total++
-		documents = append(documents, d)
-	}
-	tags := make([]tagCount, 0, len(order))
-	for _, name := range order {
-		tags = append(tags, tagCount{name, counts[name]})
-	}
-	sort.SliceStable(tags, func(i, j int) bool { return tags[i].Count > tags[j].Count })
-	more, moreOpen := []tagCount{}, false
-	if len(tags) > visibleTags+1 {
-		tags, more = tags[:visibleTags], tags[visibleTags:]
-		if limit := listedTags - visibleTags; len(more) > limit {
-			rest := more[limit:]
-			more = more[:limit:limit]
-			for _, t := range rest {
-				if strings.EqualFold(t.Name, tag) {
-					more = append(more, t) // the one being read stays in the list
-				}
-			}
-		}
-		for _, t := range more {
-			moreOpen = moreOpen || strings.EqualFold(t.Name, tag)
-		}
-	}
-	if tag != "" && total == 0 {
-		h.notFound(w, index.about)
-		return
-	}
-	canonical := "/blog/"
-	title := h.site.Title
-	if tag != "" {
-		canonical = "/blog/?tag=" + url.QueryEscape(tag)
-		title = "标签：" + tag + " · " + h.site.Title
-	}
-	description := h.site.Description
-	if description == "" && index.about != nil {
-		description = index.about.Description
-	}
-	h.render(w, http.StatusOK, "list", page{Site: h.site, Title: title, Description: description,
-		Canonical: canonical, Type: "website", Tag: tag, Documents: documents, Tags: tags, MoreTags: more, MoreOpen: moreOpen,
-		Total: total, About: index.about})
 }
 
 func (h *Handler) aboutPage(w http.ResponseWriter) {
@@ -362,8 +319,19 @@ func (h *Handler) article(w http.ResponseWriter, r *http.Request, id string) {
 	if len(contents) < minContents {
 		contents = nil
 	}
+	around, err := index.directory.Around(site, id, r.URL.Query().Get("trail"), r.URL.Query().Get("step"))
+	if err != nil {
+		log.Printf("place of %s: %v", id, err) // the article itself is complete without it
+	}
+	if around.Known {
+		allowFetch(w)
+	}
+	h.countArticle(r, around)
 	article.HTML = h.prepare(w, article.HTML)
-	h.render(w, http.StatusOK, "article", page{Site: h.site, Title: article.Title + " · " + h.site.Title,
+	if around.Known {
+		article.HTML = quietNav(dropOwnPager(quietNav(article.HTML), around.Defaults))
+	}
+	h.render(w, http.StatusOK, "article", page{Site: h.site, Around: around, Section: "articles", Title: article.Title + " · " + h.site.Title,
 		Description: article.Description, Canonical: "/blog/" + id + "/", Image: article.Cover, Type: "article",
 		Published: article.Date, Modified: article.UpdatedAt, Article: &article,
 		Lead: summary, Contents: contents, About: index.about,

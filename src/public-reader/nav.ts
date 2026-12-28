@@ -1,0 +1,27 @@
+/** The directory on public pages. The server has already sent every link. */
+import '../reader-kit/nav.css';
+import { initLeaving, initPanel, initSearch, initSharing, initTree } from '../reader-kit/nav';
+
+const tree = document.querySelector<HTMLElement>('.cat-tree');
+function around() {
+  const opener = document.querySelector<HTMLAnchorElement>('[data-catalog-panel]');
+  if (tree && opener) initPanel(tree, opener);
+  const pager = document.querySelector<HTMLElement>('.pager');
+  if (pager) initSharing(pager);
+}
+if (tree) initTree(tree);
+around();
+const page = document.querySelector<HTMLElement>('.cat-page');
+if (page) initSearch(page, (query) => (query ? `?q=${encodeURIComponent(query)}` : location.pathname), async (query, signal) => {
+  const response = await fetch(`/blog/catalog/?part=body&q=${encodeURIComponent(query)}`, { signal });
+  if (!response.ok) throw new Error(String(response.status));
+  return response.text();
+});
+// Filters stand open where there is room beside the list.
+const filters = document.querySelector<HTMLDetailsElement>('.field-filters');
+if (filters && matchMedia('(min-width: 900px)').matches) filters.open = true;
+initLeaving(async (href) => {
+  const response = await fetch(href);
+  if (!response.ok) throw new Error(String(response.status));
+  return new DOMParser().parseFromString(await response.text(), 'text/html');
+}, around);

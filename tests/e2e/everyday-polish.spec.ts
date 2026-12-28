@@ -19,7 +19,7 @@ test("a printed article is its text in dark ink, without controls", async ({ pag
   await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
   await page.emulateMedia({ media: "print", colorScheme: "dark" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  for (const part of [".skip-link", ".site-header", ".site-footer", ".reader-toolbar", ".quick-capture-fab", ".code-copy", ".article-end", ".next-article", ".toc-sidebar", ".mobile-toc"])
+  for (const part of [".skip-link", ".site-header", ".site-footer", ".reader-toolbar", ".quick-capture-fab", ".code-copy", ".article-end", ".toc-sidebar", ".mobile-toc"])
     for (const element of await page.locator(part).all()) await expect(element, part).toBeHidden();
   await expect(page.locator("#live-title")).toBeVisible();
   await expect(page.locator("#article-body")).toContainText("第 39 行输出");

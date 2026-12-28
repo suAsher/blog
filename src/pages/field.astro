@@ -1,0 +1,22 @@
+---
+import Layout from '../layouts/Layout.astro';
+import '../styles/field.css';
+---
+<Layout title="工程现场 · 整理" active="field">
+  <div class="shell field-desk">
+    <div class="page-heading"><h1>工程现场</h1><p>给实测、复盘和手记配一张说明卡：条件、结果、代价、没有测到的部分。你确认过的才会出现在<a href="/blog/field/" id="field-public">公开页</a>。</p></div>
+    <div class="field-bar">
+      <div role="group" aria-label="按状态查看" id="field-tabs"></div>
+      <form id="field-add"><label class="sr-only" for="field-article">文章链接</label><input id="field-article" type="text" placeholder="加入其他文章：粘贴文章链接" maxlength="300" autocomplete="off"><button class="button" type="submit">加入</button></form>
+    </div>
+    <form class="field-bulk" id="field-bulk" hidden>
+      <strong id="field-selected"></strong>
+      <label>来源 <select id="field-origin"><option value="">请选择</option></select></label>
+      <button class="button button-primary" type="submit">确认来源并公开</button>
+      <p>选“作者亲历”，表示你确认这些是你自己做过的工作。</p>
+    </form>
+    <p id="field-status" role="status"></p>
+    <ol id="field-cases" aria-busy="true"></ol>
+  </div>
+  <script>import '../scripts/field';</script>
+</Layout>

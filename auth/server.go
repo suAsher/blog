@@ -26,6 +26,8 @@ type authServer struct {
 	// Anonymous public pages use their own limiter so crawler traffic can never
 	// exhaust the owner's API budget.
 	public         http.Handler
+	directory      http.Handler
+	field          http.Handler
 	ai             http.Handler
 	publicRequests map[string]attempt
 }

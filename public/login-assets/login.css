@@ -591,3 +591,20 @@ svg {
     border: 1px solid ButtonText;
   }
 }
+
+/* Public pages need no account; these links never submit the form. */
+.open-reading {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin: 16px 0 0;
+}
+.open-reading a {
+  padding: 6px 4px;
+  color: var(--accent);
+  font-size: max(12px, 0.875rem);
+  text-decoration: none;
+}
+.open-reading a:hover {
+  text-decoration: underline;
+}

@@ -1,0 +1,32 @@
+{{define "tree"}}{{$v := .}}<nav class="cat-tree{{if and .Current .Place}} is-local{{end}}" aria-label="技术目录" data-revision="{{.Revision}}" data-branch="{{.Site.Tree}}" data-catalog="{{.Site.Catalog}}"{{with .Current}} data-current="{{.}}"{{end}}{{with .Place}} data-section="{{.Section.Key}}"{{end}}{{with .Chapter}} data-chapter="{{.Key}}"{{end}}>
+{{range .Groups}}<p class="cat-field">{{.Title}}</p>
+<ol>{{range .Chapters}}{{$open := within $v.Place .}}<li data-chapter="{{.Key}}"{{if or $open (and $v.Chapter (eq $v.Chapter.Key .Key))}} class="is-here"{{end}}>
+<div class="cat-row"><a href="{{chapterURL $v.Site .Key}}"{{if and $v.Chapter (eq $v.Mode "chapter") (eq $v.Chapter.Key .Key)}} aria-current="page"{{end}}><span class="cat-number">{{.Key}}</span>{{.Title}}</a><button type="button" class="cat-toggle" aria-expanded="{{$open}}" aria-label="展开 {{.Title}}" hidden></button></div>
+{{if $open}}{{template "branch" (branch $v .)}}{{end}}</li>{{end}}</ol>
+{{end}}</nav>{{end}}
+
+{{define "branch"}}{{$v := .View}}<ol class="cat-branch">{{range .Chapter.Sections}}{{$here := holds $v.Place .}}<li data-section="{{.Key}}"{{if $here}} class="is-here"{{end}}>
+<div class="cat-row"><a href="{{sectionURL $v.Site .Key}}"><span class="cat-number">{{.Key}}</span>{{.Title}}</a><button type="button" class="cat-toggle" aria-expanded="{{$here}}" aria-label="展开 {{.Key}} {{.Title}}" hidden></button></div>
+<ol class="cat-leaves"{{if not $here}} hidden{{end}}{{if not (or $here $.Full)}} data-empty{{end}}>{{if or $here $.Full}}{{range .Articles}}<li><a href="{{article $v.Site .ID}}" title="{{.Title}}"{{if eq .ID $v.Current}} aria-current="page"{{end}}>{{if .Lesson}}<span class="cat-number">{{printf "%03d" .Lesson}}</span>{{end}}{{short .}}</a></li>{{end}}{{end}}</ol></li>{{end}}</ol>{{end}}
+
+{{define "crumbs"}}{{$v := .}}{{if .Chapter}}<div class="place">
+<nav class="crumbs" aria-label="位置"><a href="{{.Site.Catalog}}">技术目录</a><a href="{{chapterURL .Site .Chapter.Key}}">{{.Chapter.Key}} {{.Chapter.Title}}</a></nav>
+<a class="cat-open" href="{{chapterURL .Site .Chapter.Key}}{{with .Place}}#{{.Section.Key}}{{end}}" data-catalog-panel>章节</a>
+{{with .Way}}{{if eq .Kind "trail"}}<p class="on-trail">按「{{.Name}}」阅读 · 第 {{.At}} / {{.Of}} 步 <a href="{{article $v.Site $v.Current}}" data-leave-trail>退出路线</a></p>{{end}}{{end}}
+</div>{{end}}{{end}}
+
+{{define "pager"}}{{$v := .}}{{if .Way}}{{with .Way}}<nav class="pager" aria-label="阅读顺序：{{.Name}}">
+<p class="pager-order">{{if eq .Kind "trail"}}正在按「{{.Name}}」阅读 · 第 {{.At}} / {{.Of}} 步 <a href="{{article $v.Site $v.Current}}" data-leave-trail>退出路线</a>{{else}}按 {{.Name}}{{if eq .Kind "chapter"}} 的章节{{end}}顺序 · 第 {{.At}} / {{.Of}} 篇{{end}}</p>
+<div class="pager-links">
+{{with .Prev}}<a class="pager-link" rel="prev" href="{{template "to" (dictTo $v .)}}"><small>上一篇{{template "where" .}}</small><span>{{short .Article}}</span></a>{{end}}
+{{if .Next}}{{with .Next}}<a class="pager-link is-next" rel="next" href="{{template "to" (dictTo $v .)}}"><small>下一篇{{template "where" .}}</small><span>{{short .Article}}</span></a>{{end}}
+{{else}}<div class="pager-end"><strong>{{if eq .Kind "trail"}}这条路线读完了{{else if eq .Kind "course"}}正课结束{{else}}本章读到这里{{end}}</strong>
+<span>{{if eq .Kind "trail"}}<a href="{{mode $v.Site "trails"}}#trail-{{.Trail.Key}}">回到路线</a><a href="{{article $v.Site $v.Current}}" data-leave-trail>改按本章顺序</a>{{else}}<a href="{{chapterURL $v.Site .Chapter.Key}}">{{if eq .Kind "course"}}回课表{{else}}回本章{{end}}</a>{{with .NextChapter}}<a href="{{chapterURL $v.Site .Key}}">下一章：{{.Key}} {{.Title}}</a>{{end}}{{end}}</span></div>{{end}}
+</div>
+{{with $v.Elsewhere}}<p class="pager-more"><span>这篇也在路线里：</span>{{range .}}<a href="{{step $v.Site $v.Current .Key (stepKey . $v.Current)}}">{{.Title}}（第 {{stepOf . $v.Current}} 步）</a>{{end}}</p>{{end}}
+</nav>{{end}}
+{{else if and .Chapter (not .Place)}}<nav class="pager" aria-label="第 {{.Chapter.Key}} 章"><div class="pager-links">{{with .Start}}<a class="pager-link is-next" href="{{article $v.Site .ID}}"><small>从第一篇读</small><span>{{.Title}}</span></a>{{end}}<div class="pager-end"><span><a href="{{chapterURL .Site .Chapter.Key}}">本章目录</a><a href="{{.Site.Catalog}}">全部章节</a></span></div></div></nav>
+{{else}}<nav class="pager" aria-label="继续阅读"><div class="pager-end"><span><a href="{{.Site.Catalog}}">返回技术目录</a><a href="{{.Site.List}}">全部文章</a></span></div></nav>{{end}}{{end}}
+
+{{define "to"}}{{with .N.Trail}}{{step $.Site $.N.Article.ID .Key $.N.Step}}{{else}}{{article .Site .N.Article.ID}}{{end}}{{end}}
+{{define "where"}}{{if .Article.Lesson}} · {{printf "%03d" .Article.Lesson}}{{end}}{{with .Section}} · {{.Key}} {{.Title}}{{end}}{{end}}

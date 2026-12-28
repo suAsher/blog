@@ -51,17 +51,14 @@ test('full-text search finds code in the body and handles zero results', async (
   await expect(page.locator('#article-results .article-card:visible')).toHaveCount(6);
 });
 
-test('tags and content-generated categories combine with search', async ({ page }) => {
-  await page.goto('/articles/?examples=1');
-  await page.getByRole('button', { name: /^知识管理 / }).click();
-  await expect(page).toHaveURL(/tag=/);
-  await expect(page.getByRole('button', { name: /^知识管理 / })).toHaveAttribute('aria-pressed', 'true');
+test('a tag and a category in the address combine with search', async ({ page }) => {
+  await page.goto('/articles/?examples=1&tag=知识管理&category=思考与方法');
   await page.getByRole('searchbox', { name: '搜索文章全文' }).fill('createSingleFlight');
-  await page.getByRole('combobox', { name: '分类', exact: true }).selectOption('思考与方法');
   await expect(page.locator('#article-results .article-card:visible')).toHaveCount(1);
+  await expect(page).toHaveURL(/tag=.*category=/);
   await page.reload();
   await expect(page.getByRole('searchbox', { name: '搜索文章全文' })).toHaveValue('createSingleFlight');
-  await expect(page.getByRole('combobox', { name: '分类', exact: true })).toHaveValue('思考与方法');
+  await expect(page.getByRole('button', { name: '去掉标签：知识管理' })).toBeVisible();
   await expect(page.locator('#article-results .article-card:visible')).toHaveCount(1);
 });
 

@@ -23,9 +23,12 @@ var documentID = regexp.MustCompile(`^[a-f0-9]{32}$`)
 var assetURL = regexp.MustCompile(`^/api/assets/[a-f0-9]{64}\.(png|jpe?g|gif|webp)$`)
 
 type Store struct {
+	// Shelf tells how published articles are grouped; nil without a directory.
+	Shelf         func() *Shelf
 	root          string
 	mu            sync.RWMutex
 	capacityMu    sync.Mutex
+	published     publishedNotes
 	reservedBytes int64
 	search        *searchCache
 	passages      *passageCache

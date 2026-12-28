@@ -49,6 +49,11 @@
 .action-menu-panel > .danger {
   color: var(--danger, #e5484d);
 }
+.menu-group {
+  padding: 8px 12px 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
 .action-menu-panel > hr {
   margin: 4px 6px;
   border: 0;
@@ -112,7 +117,7 @@
 
 /* Make narrow navigation and capture usable without covering the page. */
 .site-header .nav-more .action-menu-panel { max-height: calc(100dvh - 128px); overflow-y: auto; }
-.site-header .nav-more .action-menu-panel button { font-size: 13px; }
+.site-header nav .nav-more .action-menu-panel :is(a, button) { justify-content: flex-start; padding: 9px 12px; font-size: 14px; text-align: left; }
 body:not(.article-page) .quick-capture-fab { display: none; }
 @media (max-width: 700px) {
   .site-header .header-inner { row-gap: 0; }

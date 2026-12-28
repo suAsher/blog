@@ -1,0 +1,284 @@
+package catalog
+
+import (
+	"bytes"
+	"embed"
+	"fmt"
+	"html"
+	"html/template"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+//go:embed templates/*.html
+var templateFiles embed.FS
+
+// Site says how one of the two sites writes its addresses. The pages are the
+// same; only the links differ.
+type Site struct {
+	Article string // address of an article up to its ID
+	Catalog string // the directory page
+	Paths   bool   // chapters are paths (public pages) rather than a query (the private shell)
+	Tree    string // address of one chapter's branch, up to its number
+	List    string // all articles
+	Feed    string
+}
+
+func (s Site) article(id string) string { return s.Article + id + "/" }
+
+func (s Site) chapter(key string) string {
+	if s.Paths {
+		return s.Catalog + key + "/"
+	}
+	return s.Catalog + "?chapter=" + key
+}
+
+type view struct {
+	*Catalog
+	Site      Site
+	Counts    Counts
+	Mode      string // chapters, components, trails, search or chapter
+	Chapter   *Chapter
+	Group     *Group
+	Results   *Results
+	Place     *Place
+	Way       *Way
+	Current   string
+	Start     *Article
+	Elsewhere []*Trail // other routes that pass through this article
+}
+
+var pages = func() *template.Template {
+	funcs := template.FuncMap{
+		"article": func(s Site, id string) string { return s.article(id) },
+		"step": func(s Site, id, trail, key string) string {
+			return s.article(id) + "?trail=" + url.QueryEscape(trail) + "&step=" + url.QueryEscape(key)
+		},
+		"fragment": func(s Site, id, fragment string) template.URL {
+			return template.URL(s.article(id) + safeFragment(fragment))
+		},
+		"chapterURL":  func(s Site, key string) string { return s.chapter(key) },
+		"sectionURL":  func(s Site, key string) string { return s.chapter(key[:2]) + "#" + key },
+		"mode":        func(s Site, name string) string { return s.Catalog + "?view=" + name },
+		"lessons":     lessonRange,
+		"short":       shortTitle,
+		"count":       func(s *Section) int { return len(s.Articles) },
+		"last":        func(i, n int) bool { return i == n-1 },
+		"inc":         func(i int) int { return i + 1 },
+		"holds":       func(p *Place, s *Section) bool { return p != nil && p.Section == s },
+		"within":      func(p *Place, ch *Chapter) bool { return p != nil && p.Chapter == ch },
+		"branch":      func(v view, ch *Chapter) branch { return branch{v, ch, false} },
+		"join":        strings.Join,
+		"stepOf":      stepOf,
+		"stepKey":     func(t *Trail, id string) string { return id[:8] },
+		"dictHit":     func(v view, h Hit) map[string]any { return map[string]any{"Site": v.Site, "Hit": h} },
+		"dictTo":      func(v view, n *Neighbour) map[string]any { return map[string]any{"Site": v.Site, "N": n} },
+		"supplements": func(ch *Chapter, i int) bool { return ch.Course != "" && startsExtra(ch, i) },
+	}
+	return template.Must(template.New("").Funcs(funcs).ParseFS(templateFiles, "templates/*.html"))
+}()
+
+type branch struct {
+	View    view
+	Chapter *Chapter
+	Full    bool // every section with its articles, not just the one being read
+}
+
+// safeFragment keeps an anchor an anchor whatever an article contains.
+func safeFragment(fragment string) string {
+	if fragment == "" || fragment[0] != '#' {
+		return ""
+	}
+	return "#" + url.PathEscape(strings.TrimPrefix(unescape(fragment), "#"))
+}
+func unescape(text string) string {
+	if plain, err := url.PathUnescape(text); err == nil {
+		return plain
+	}
+	return text
+}
+
+func lessonRange(s *Section) string {
+	low, high := 0, 0
+	for _, a := range s.Articles {
+		if a.Lesson > 0 && (low == 0 || a.Lesson < low) {
+			low = a.Lesson
+		}
+		high = max(high, a.Lesson)
+	}
+	if low == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%03d–%03d", low, high)
+}
+
+func startsExtra(ch *Chapter, i int) bool {
+	extra := func(s *Section) bool { return lessonRange(s) == "" }
+	return extra(ch.Sections[i]) && (i == 0 || !extra(ch.Sections[i-1]))
+}
+
+// shortTitle drops a course prefix that the row already shows as a number.
+func shortTitle(a *Article) string {
+	if a.Lesson > 0 {
+		if _, rest, ok := strings.Cut(a.Title, "｜"); ok {
+			return rest
+		}
+	}
+	return a.Title
+}
+
+func stepOf(t *Trail, id string) string {
+	for i, s := range t.Steps {
+		if s.ID == id {
+			return strconv.Itoa(i + 1)
+		}
+	}
+	return ""
+}
+
+func (c *Catalog) view(site Site) view { return view{Catalog: c, Site: site, Counts: c.Counts()} }
+
+func render(name string, data any) (template.HTML, error) {
+	var b bytes.Buffer
+	if err := pages.ExecuteTemplate(&b, name, data); err != nil {
+		return "", err
+	}
+	return template.HTML(b.String()), nil
+}
+
+// Page is one rendered directory page.
+type Page struct {
+	Title, Description string
+	Canonical          string
+	Body               template.HTML
+	Side               template.HTML
+	Results            template.HTML // the results alone, for a page that is already open
+	Found              int           // search hits; -1 on other pages
+}
+
+// Request is what an address of the directory asks for.
+type Request struct{ Chapter, View, Query string }
+
+// Page renders the directory, one chapter, or the results of a search. The
+// second value is false for a chapter that does not exist.
+func (c *Catalog) Page(site Site, ask Request) (Page, bool, error) {
+	v := c.view(site)
+	page := Page{Title: "技术目录", Found: -1, Canonical: site.Catalog,
+		Description: fmt.Sprintf("%d 章、%d 个小节，按章学习，或按组件直接查到一段原文。", v.Counts.Chapters, v.Counts.Sections)}
+	name := "home"
+	query := strings.TrimSpace(ask.Query)
+	if r := []rune(query); len(r) > 100 {
+		query = string(r[:100])
+	}
+	switch {
+	case ask.Chapter != "":
+		v.Chapter = c.Chapter(ask.Chapter)
+		if v.Chapter == nil {
+			return page, false, nil
+		}
+		for _, g := range c.Groups {
+			for _, ch := range g.Chapters {
+				if ch == v.Chapter {
+					v.Group = g
+				}
+			}
+		}
+		v.Mode, v.Start, name = "chapter", c.First(v.Chapter), "chapter"
+		page.Title = v.Chapter.Key + " " + v.Chapter.Title + " · 技术目录"
+		page.Description, page.Canonical = v.Chapter.Note, site.chapter(v.Chapter.Key)
+	case query != "":
+		v.Mode, v.Results, name = "search", c.Search(query), "home"
+		page.Title, page.Found = "搜索："+query+" · 技术目录", v.Results.Total()
+	case ask.View == "components" || ask.View == "trails":
+		v.Mode = ask.View
+	default:
+		v.Mode = "chapters"
+	}
+	var err error
+	if page.Body, err = render(name, v); err != nil {
+		return page, true, err
+	}
+	if v.Results != nil {
+		if page.Results, err = render("results", v); err != nil {
+			return page, true, err
+		}
+	}
+	page.Side, err = render("tree", v)
+	return page, true, err
+}
+
+// Around is everything a page of one article shows about its place.
+type Around struct {
+	Crumbs, Pager, Side template.HTML
+	Known               bool
+	Defaults            []string // the article's own neighbours, whatever route is followed
+	Following           bool
+}
+
+func (c *Catalog) Around(site Site, id, trail, step string) (Around, error) {
+	var out Around
+	if c.Empty() {
+		return out, nil
+	}
+	v := c.view(site)
+	v.Current, v.Place = id, c.Place(id)
+	v.Way = c.Way(id, trail, step)
+	if v.Place == nil {
+		// A chapter guide belongs to its chapter; anything else has no place yet.
+		v.Chapter = c.Guide(id)
+		if v.Chapter != nil {
+			v.Start = c.First(v.Chapter)
+		}
+	} else {
+		v.Chapter = v.Place.Chapter
+	}
+	out.Known = v.Chapter != nil
+	out.Following = v.Way != nil && v.Way.Kind == "trail"
+	for _, t := range c.TrailsWith(id) {
+		if v.Way == nil || v.Way.Trail != t {
+			v.Elsewhere = append(v.Elsewhere, t)
+		}
+	}
+	if own := c.Way(id, "", ""); own != nil {
+		for _, n := range []*Neighbour{own.Prev, own.Next} {
+			if n != nil {
+				out.Defaults = append(out.Defaults, n.Article.ID)
+			}
+		}
+	}
+	var err error
+	if out.Crumbs, err = render("crumbs", v); err != nil {
+		return out, err
+	}
+	if out.Pager, err = render("pager", v); err != nil {
+		return out, err
+	}
+	out.Side, err = render("tree", v)
+	return out, err
+}
+
+// Branch renders the sections and articles of one chapter for the tree.
+func (c *Catalog) Branch(site Site, key string) (template.HTML, bool, error) {
+	chapter := c.Chapter(key)
+	if chapter == nil {
+		return "", false, nil
+	}
+	body, err := render("branch", branch{View: c.view(site), Chapter: chapter, Full: true})
+	return body, true, err
+}
+
+var anchorID = regexp.MustCompile(` id="([^"]+)"`)
+
+// Anchors lists the places inside a rendered article that a link can reach.
+func Anchors(body string) []string {
+	var ids []string
+	for _, m := range anchorID.FindAllStringSubmatch(body, -1) {
+		ids = append(ids, html.UnescapeString(m[1]))
+	}
+	return ids
+}
+
+// AnchorName is the anchor a link's fragment asks for.
+func AnchorName(fragment string) string { return unescape(strings.TrimPrefix(fragment, "#")) }

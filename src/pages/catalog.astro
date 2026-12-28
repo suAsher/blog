@@ -1,0 +1,13 @@
+---
+import Layout from '../layouts/Layout.astro';
+import '../reader-kit/nav.css';
+import '../styles/catalog.css';
+---
+<Layout title="技术目录" active="catalog">
+  <div class="shell cat-layout" id="catalog" aria-busy="true">
+    <aside class="cat-side" id="catalog-side"></aside>
+    <div class="cat-page" id="catalog-page"><p class="cat-lead" role="status">正在读取目录…</p></div>
+  </div>
+  <section class="shell cat-check" id="catalog-check" data-requires="editor" aria-label="目录检查"><button type="button" class="button" id="catalog-check-run">检查目录</button><p class="cat-size">找出没有归类、重复或失效的条目；正在改的导读，会列出发布后哪些上下篇会变。</p><div id="catalog-check-result" role="status"></div></section>
+  <script>import '../scripts/catalog';</script>
+</Layout>

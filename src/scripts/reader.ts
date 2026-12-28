@@ -81,7 +81,6 @@ const toolbar = document.querySelector<HTMLElement>('.reader-toolbar > div');
 const reviewToggle = document.createElement('button');
 reviewToggle.type = 'button';
 reviewToggle.id = 'review-toggle';
-reviewToggle.className = 'reader-tool';
 reviewToggle.setAttribute('aria-pressed', 'false');
 const reviewToggleLabel = document.createElement('span');
 reviewToggleLabel.textContent = '加入回顾';
@@ -105,7 +104,10 @@ reviewUndo.textContent = '撤销';
 reviewUndo.setAttribute('aria-label', '撤销今天的回顾');
 reviewUndo.hidden = true;
 reviewPlan.append(reviewNote, reviewUndo);
-toolbar?.append(reviewToggle, reviewComplete, reviewPlan);
+const more = document.getElementById('reader-more');
+if (more) more.prepend(reviewToggle);
+else { reviewToggle.className = 'reader-tool'; toolbar?.append(reviewToggle); }
+toolbar?.append(reviewComplete, reviewPlan);
 // Kept for this page only: the stored plan has no room for the one before it.
 let undoReview: ReadingReviewAction | undefined;
 const reviewDate = (value: string) =>

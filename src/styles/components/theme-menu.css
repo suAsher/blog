@@ -31,7 +31,7 @@
   background: var(--surface);
   box-shadow: var(--shadow);
 }
-.theme-panel > button {
+.theme-panel > :is(button, a) {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -46,7 +46,7 @@
   text-align: left;
   cursor: pointer;
 }
-.theme-panel > button:hover {
+.theme-panel > :is(button, a):hover {
   background: var(--hover);
 }
 .theme-panel > button > svg:first-child {
@@ -59,4 +59,9 @@
 }
 .theme-panel [aria-pressed="true"] .theme-check {
   visibility: visible;
+}
+.theme-panel > hr {
+  margin: 4px 6px;
+  border: 0;
+  border-top: 1px solid var(--line);
 }

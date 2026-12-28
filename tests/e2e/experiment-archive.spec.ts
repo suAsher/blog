@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, openAccountMenu } from "./fixtures";
 import { ContentHarness, unwrap, uniqueName } from "./content-helpers";
 import { experimentDraft } from "../../src/lib/experiment";
 import type { DocumentDetail } from "../../src/lib/documents";
@@ -147,6 +147,7 @@ test("declining logout keeps unsaved measurements", async ({ page }) => {
   test.skip(process.env.BLOG_TEST_LOCAL_AUTH !== "1", "Use local auth only");
   await page.goto("/lab/#compare");
   await page.locator("#run-data").fill("延迟,ms,6,5");
+  await openAccountMenu(page);
   const dialog = page.waitForEvent("dialog");
   const click = page
     .getByRole("button", { name: "退出登录", exact: true })

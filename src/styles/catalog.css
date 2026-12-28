@@ -1,0 +1,42 @@
+/* The directory inside the signed-in shell, where the header scrolls away. */
+.cat-side {
+  --side-top: 0px;
+}
+.cat-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 70vh;
+}
+@media (min-width: 1024px) {
+  .cat-layout {
+    grid-template-columns: 264px minmax(0, 1fr);
+    gap: 40px;
+  }
+}
+.cat-check {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-bottom: 72px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.cat-check[hidden] {
+  display: none;
+}
+.cat-check h2 {
+  margin-top: 18px;
+  font-size: 16px;
+}
+.cat-check li {
+  margin-block: 8px;
+  line-height: 1.7;
+}
+.cat-check a {
+  color: var(--accent);
+}
+.cat-check td,
+.cat-check th {
+  padding: 6px 18px 6px 0;
+  text-align: left;
+}

@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, moreOnArticle } from "./fixtures";
 import { ContentHarness, sampleContent } from "./content-helpers";
 
 test("editorial code keeps exact copy text, offers line cues and folds matching output", async ({
@@ -65,6 +65,7 @@ test("editorial code keeps exact copy text, offers line cues and folds matching 
         .poll(() => plain.evaluate((node) => node.scrollLeft))
         .toBeGreaterThan(0);
     }
+    await moreOnArticle(page);
     await page.getByRole("button", { name: "专注阅读", exact: false }).click();
     await expect(page.locator("#live-rings")).toBeHidden();
     await expect(page.locator("#article-body")).toBeVisible();

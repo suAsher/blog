@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, openAccountMenu } from './fixtures';
 
 test('a failed device purge remains visible after the session has ended', async ({ page }) => {
   test.skip(!process.env.BLOG_TEST_SSH_TARGET && process.env.BLOG_TEST_LOCAL_AUTH !== '1', 'Requires the private session service.');
@@ -9,6 +9,7 @@ test('a failed device purge remains visible after the session has ended', async 
       cleanup.waitUntil(Promise.reject(new Error('QA device storage unavailable')));
     }, { once: true });
   });
+  await openAccountMenu(page);
   await page.getByRole('button', { name: '退出登录', exact: true }).click();
   await expect(page).toHaveURL(/\/login\/\?reason=logout&cleanup=incomplete/);
   await expect(page.locator('#cleanup-warning')).toBeVisible();
@@ -34,8 +35,9 @@ test('logout locks the device even when its server response is lost', async ({ p
     }, { once: true });
   });
   await page.route('**/auth/logout', route => route.abort('connectionfailed'));
+  await openAccountMenu(page);
   await page.getByRole('button', { name: '退出登录', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-qa-device-locked', 'true');
   await expect(page.locator('#toast')).toContainText('服务器尚未确认退出');
-  await expect(page.getByRole('button', { name: '退出登录', exact: true })).toBeEnabled();
+  await expect(page.locator('[data-logout]')).toBeEnabled();
 });

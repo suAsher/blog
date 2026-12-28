@@ -44,6 +44,7 @@ export interface DocumentList {
   tags: ContentFacet[];
   categories: ContentFacet[];
   series: ContentFacet[];
+  topics?: { title: string; chapters: { key: string; title: string }[] }[];
   stats: { draft: number; published: number; trash: number };
   quota: Quota;
 }

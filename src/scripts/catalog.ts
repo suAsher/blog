@@ -1,0 +1,70 @@
+import { ApiError, requestJSON } from '../lib/documents';
+import { control, make } from '../reader-kit/dom';
+import { initSearch, initTree } from '../reader-kit/nav';
+
+interface Page { title: string; body: string; results: string; side: string }
+const shell = document.getElementById('catalog')!, page = document.getElementById('catalog-page')!, side = document.getElementById('catalog-side')!;
+const load = (params: URLSearchParams, signal?: AbortSignal) => requestJSON<Page>(`/api/catalog/page?${params}`, { signal });
+
+async function show() {
+  try {
+    const answer = await load(new URLSearchParams(location.search));
+    document.title = `${answer.title} · asher 知识空间`;
+    page.innerHTML = answer.body;
+    side.innerHTML = answer.side;
+    const tree = side.querySelector<HTMLElement>('.cat-tree');
+    if (tree) initTree(tree);
+    initSearch(page, (query) => (query ? `/catalog/?q=${encodeURIComponent(query)}` : location.pathname + location.search),
+      async (query, signal) => (await load(new URLSearchParams({ q: query }), signal)).results);
+    // The section named in the address did not exist when the browser looked for it.
+    if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+    else restoreScroll();
+  } catch (error) {
+    const missing = error instanceof ApiError && error.status === 404;
+    const back = make('a', 'cat-start', missing ? '全部章节' : '到文章列表'); back.href = missing ? '/catalog/' : '/articles/';
+    page.replaceChildren(make('h1', '', '技术目录'), make('p', 'cat-lead', error instanceof ApiError ? error.message : '目录暂时无法读取。'),
+      ...(missing ? [] : [control('重试', 'cat-start', () => void show()), ' ']), back);
+  } finally { shell.removeAttribute('aria-busy'); }
+}
+// The page is filled after it opens, so coming back has to find the row itself.
+const KEY = `asher-catalog-scroll:${location.search}`;
+function restoreScroll() {
+  try {
+    const kept = Number(sessionStorage.getItem(KEY));
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (kept && navigation?.type === 'back_forward') scrollTo({ top: kept, behavior: 'instant' });
+  } catch { /* Opens at the top. */ }
+}
+addEventListener('pagehide', () => { try { sessionStorage.setItem(KEY, String(scrollY)); } catch { /* Not needed to read. */ } });
+void show();
+
+interface Check {
+  counts: { Chapters: number; Sections: number; Texts: number; Tools: number; Jumps: number; Trails: number };
+  problems: { kind: string; text: string; id: string }[]; edited: string; changed: number;
+  changes: { id: string; title: string; before: string; after: string }[]; usage: { name: string; week: number; month: number }[];
+}
+const run = document.querySelector<HTMLButtonElement>('#catalog-check-run'), result = document.getElementById('catalog-check-result');
+run?.addEventListener('click', () => {
+  if (!result) return;
+  run.disabled = true; result.textContent = '正在检查，约需几秒…';
+  void requestJSON<Check>('/api/catalog/check').then((check) => {
+    const link = (id: string, label: string) => { const node = make('a', '', label); node.href = `/manage/?id=${id}`; return node; };
+    const parts: Node[] = [make('p', '', `访客看到 ${check.counts.Chapters} 章、${check.counts.Sections} 个小节、${check.counts.Texts} 篇文章、${check.counts.Jumps} 个速查小节、${check.counts.Trails} 条路线。`)];
+    parts.push(make('h2', '', check.problems.length ? `需要看一下的 ${check.problems.length} 处` : '没有发现问题'));
+    const list = make('ul');
+    for (const item of check.problems.slice(0, 100)) { const row = make('li', '', `${item.kind}：${item.text} `); if (item.id) row.append(link(item.id, '打开文章')); list.append(row); }
+    parts.push(list);
+    if (check.edited) {
+      parts.push(make('h2', '', `发布正在改的导读后，${check.changed} 篇文章的位置或上下篇会变`), make('p', 'cat-size', `有未发布修改的：${check.edited}`));
+      const changes = make('ul');
+      for (const item of check.changes) changes.append(make('li', '', `《${item.title}》 现在：${item.before}。发布后：${item.after}。`));
+      parts.push(changes);
+    }
+    if (check.usage.length) {
+      const table = make('table'), head = make('tr'); head.append(make('th', '', '公开页面'), make('th', '', '近 7 天'), make('th', '', '近 30 天')); table.append(head);
+      for (const row of check.usage) { const line = make('tr'); line.append(make('td', '', row.name), make('td', '', String(row.week)), make('td', '', String(row.month))); table.append(line); }
+      parts.push(make('h2', '', '匿名使用次数'), make('p', 'cat-size', '只累计次数，不记录访客、搜索词和看了哪一篇；已排除常见爬虫。'), table);
+    }
+    result.replaceChildren(...parts);
+  }).catch((error) => { result.textContent = error instanceof ApiError ? error.message : '检查没有完成，请重试。'; }).finally(() => { run.disabled = false; });
+});

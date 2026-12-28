@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -55,11 +56,20 @@ func main() {
 	} else {
 		handler.ai = ai.Disabled()
 	}
+	usage := store.Usage()
+	directory := &directoryAPI{store: store, usage: usage, off: switchedOff(os.Getenv("FEATURES_OFF"))}
+	store.Shelf = directory.shelf
+	handler.field = http.HandlerFunc(store.FieldHTTP)
+	handler.directory = directory
 	if os.Getenv("PUBLIC_SITE") != "off" {
-		handler.public = public.New(store, public.Site{
+		site := public.New(store, public.Site{
 			Origin: c.origin, Title: os.Getenv("PUBLIC_SITE_TITLE"),
 			Description: os.Getenv("PUBLIC_SITE_DESCRIPTION"), Author: os.Getenv("PUBLIC_SITE_AUTHOR"),
+			Off: switchedOff(os.Getenv("FEATURES_OFF")),
 		})
+		site.Count(usage)
+		handler.public = site
+		go site.Warm()
 	}
 	server := &http.Server{Addr: address, Handler: handler, ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout: 180 * time.Second, WriteTimeout: 180 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
@@ -67,4 +77,14 @@ func main() {
 	if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatal("session service stopped")
 	}
+}
+
+// switchedOff reads FEATURES_OFF, for example "trails,field". A feature that
+// misbehaves can be stopped on its own while everything else stays online.
+func switchedOff(list string) func(string) bool {
+	off := map[string]bool{}
+	for _, name := range strings.Split(list, ",") {
+		off[strings.TrimSpace(name)] = true
+	}
+	return func(name string) bool { return off[name] }
 }

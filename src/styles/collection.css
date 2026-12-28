@@ -108,14 +108,6 @@
 .collection-page:has([aria-busy="true"]) {
   min-height: 100vh;
 }
-.filter-panel .filter-tags:empty {
-  min-height: 89px;
-}
-@media (max-width: 600px) {
-  .filter-panel .filter-tags:empty {
-    min-height: 166px;
-  }
-}
 .page-heading {
   margin-bottom: 37px;
 }
@@ -145,44 +137,6 @@
   min-width: 0;
   outline: none;
   font-size: 14px;
-}
-.search-scope {
-  font-size: 12px;
-  color: var(--faint);
-  white-space: nowrap;
-}
-.filter-panel {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
-  margin-top: 22px;
-}
-.filter-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.tag-filter {
-  padding: 6px 12px;
-  font-size: 14px;
-  color: var(--muted);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-}
-.tag-filter > span {
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-  margin-left: 6px;
-  color: var(--faint);
-}
-.tag-filter:hover {
-  border-color: var(--line-strong);
-}
-.tag-filter.active {
-  color: var(--accent);
-  background: var(--accent-bg);
-  border-color: var(--line-strong);
 }
 .category-filter {
   white-space: nowrap;
@@ -339,12 +293,6 @@
   .card-content h3 {
     font-size: 16px;
   }
-  .filter-panel {
-    flex-direction: column;
-  }
-  .category-filter {
-    align-self: flex-end;
-  }
   .card-cover {
     height: 145px;
   }
@@ -401,9 +349,6 @@
     padding: 13px;
   }
   .collection-search input {
-    font-size: 12px;
-  }
-  .search-scope {
     font-size: 12px;
   }
 }

@@ -23,6 +23,8 @@
 <script src="{{scriptURL}}"></script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="{{styleURL}}">
+{{if and (or .Directory .Field .Around.Known) reader.Nav}}<link rel="stylesheet" href="{{readerURL reader.NavStyle}}">
+<script type="module" src="{{readerURL reader.Nav}}"></script>{{end}}
 {{if and .Article reader.Script}}<link rel="stylesheet" href="{{readerURL reader.Style}}">
 <script type="module" src="{{readerURL reader.Script}}"></script>{{end}}
 </head>
@@ -30,11 +32,13 @@
 <a class="skip" href="#main">跳到正文</a>
 <header class="site-header">
   <div class="wrap header-row">
-    <a class="brand" href="/blog/"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><rect class="brand-tile" width="48" height="48" rx="14"/><path fill="#fff" d="M15 20c0-8 19-8 19 1v14h-5v-3c-7 7-18 2-16-5 1-6 10-7 16-5v-2c0-4-8-4-9 0zm14 6c-5-2-11-1-11 3 0 4 11 3 11-3"/></svg>{{.Site.Title}}</a>
+    <a class="brand" href="/blog/"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><rect class="brand-tile" width="48" height="48" rx="14"/><path fill="#fff" d="M15 20c0-8 19-8 19 1v14h-5v-3c-7 7-18 2-16-5 1-6 10-7 16-5v-2c0-4-8-4-9 0zm14 6c-5-2-11-1-11 3 0 4 11 3 11-3"/></svg><span>{{brand .Site.Title}}<span class="brand-rest">{{brandRest .Site.Title}}</span></span></a>
     <nav aria-label="站点">
-      <a href="/blog/">文章</a>
+      <a href="/blog/"{{if eq .Section "articles"}} aria-current="page"{{end}}>文章</a>
+      {{if .HasDirectory}}<a href="/blog/catalog/"{{if eq .Section "catalog"}} aria-current="page"{{end}}>技术目录</a>{{end}}
+      {{if .HasField}}<a href="/blog/field/"{{if eq .Section "field"}} aria-current="page"{{end}}>工程现场</a>{{end}}
       {{if .About}}<a href="/blog/about/"{{if .IsAbout}} aria-current="page"{{end}}>关于</a>{{end}}
-      <a href="/feed.xml">RSS</a>
+      {{if .HasDirectory}}<a class="nav-search" href="/blog/catalog/#cat-q" aria-label="搜索" title="搜索"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg></a>{{end}}
       <details class="theme-menu" data-theme-menu hidden>
         <summary aria-label="外观" title="外观"><svg data-theme-icon="light" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg><svg data-theme-icon="dark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg><svg data-theme-icon="system" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H4zM9 20h6m-3-4v4"/></svg></summary>
         <div class="theme-panel" role="group" aria-label="外观">
@@ -51,7 +55,7 @@
 {{define "foot"}}</main>
 <footer class="site-footer">
   <div class="wrap">
-    <p>{{if .Site.Author}}© {{.Site.Author}} · {{end}}<a href="/feed.xml">订阅 RSS</a></p>
+    <p>{{if .Site.Author}}© {{.Site.Author}} · {{end}}<a href="/blog/">文章</a> · {{if .HasDirectory}}<a href="/blog/catalog/">技术目录</a> · {{end}}{{if .HasField}}<a href="/blog/field/">工程现场</a> · {{end}}<a href="/feed.xml">订阅 RSS</a></p>
   </div>
 </footer>
 </body>

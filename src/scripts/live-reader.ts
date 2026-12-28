@@ -1,5 +1,5 @@
 import { ApiError, requestJSON, type DocumentDetail } from '../lib/documents';
-import { element, syncBookmarkButtons } from './shared';
+import { element, syncBookmarkButtons, toast } from './shared';
 import { initReader } from './reader';
 import { initEditorialReader } from './editorial-reader';
 import { initLearningNavigation } from './learning-reader';
@@ -11,6 +11,7 @@ import { waitForOfflineShellReady } from '../lib/pwa-readiness';
 import { saveSnapshot, unlockVault, vaultExists, vaultUnlocked } from '../lib/offline-vault';
 import { optionalEnhancement } from '../lib/optional-enhancement';
 import { enhanceFormulas, rememberTeX } from '../reader-kit/formula';
+import { initPlace } from './article-place';
 import { drawCoverRings, drawReadingRings, titleNodes } from './article-cover';
 import { repeatsOpening } from '../lib/editorial-reader';
 import { toneOf } from '../lib/rings';
@@ -65,6 +66,8 @@ async function loadKnowledgeLinks(documentId: string) {
     const unresolved = document.getElementById("backlinks-unresolved");
     const unresolvedList = document.getElementById("unresolved-links");
     unresolved?.toggleAttribute("hidden", links.unresolved.length === 0);
+    // An empty list says nothing the reader needs.
+    section.hidden = !links.backlinks.length && !links.unresolved.length;
     unresolvedList?.replaceChildren(...links.unresolved.map(item => {
       const row = document.createElement("li");
       if (item.reason === "missing") {
@@ -140,6 +143,7 @@ async function savePublishedOffline() {
         await waitForOfflineShellReady();
         await saveSnapshot(snapshot);
         if (button) button.querySelector('span')!.textContent = '已保存离线';
+        toast('已保存离线');
         return;
       } catch (error) {
         if (button) button.querySelector('span')!.textContent = '保存离线';
@@ -160,9 +164,9 @@ async function savePublishedOffline() {
 }
 function enableOfflineSave(data: DocumentDetail) {
   publishedDocument = data;
-  const actions = document.querySelector('.reader-toolbar > div');
+  const actions = document.getElementById('reader-more');
   if (!actions || document.getElementById('save-offline-document')) return;
-  const save = element('button', 'reader-tool');
+  const save = element('button');
   save.id = 'save-offline-document'; save.type = 'button';
   save.innerHTML = '<span>保存离线</span>';
   save.addEventListener('click', () => void savePublishedOffline().catch(error => {
@@ -172,7 +176,7 @@ function enableOfflineSave(data: DocumentDetail) {
     failure.hidden = false;
     if (!dialog.open) dialog.showModal();
   }));
-  actions.append(save);
+  actions.prepend(save);
 }
 async function openDocument() {
   if (inFlight || !root) return;
@@ -195,7 +199,7 @@ async function openDocument() {
     const edit = document.querySelector<HTMLAnchorElement>('#live-edit'); if (edit) edit.href = `/manage/?id=${encodeURIComponent(data.id)}`;
     const bookmark = document.getElementById('live-bookmark'); if (bookmark) { bookmark.dataset.bookmark = data.id; bookmark.setAttribute('aria-label', `收藏：${data.title}`); }
     document.getElementById('live-tags')?.replaceChildren(...data.tags.slice(0, SHOWN_TAGS).map(tag => {
-      const link = element('a', '', `#${tag}`); link.href = `/articles/?tag=${encodeURIComponent(tag)}`; return link;
+      const link = element('a', '', tag); link.href = `/articles/?tag=${encodeURIComponent(tag)}`; return link;
     }));
     const body = document.getElementById('article-body');
     if (!body) return;
@@ -247,7 +251,12 @@ async function openDocument() {
       .then(() => editing)
       .then((allowed) => { if (allowed) void initAnnotations(data.id, data.version); });
     void loadKnowledgeLinks(data.id);
-    void initSeriesNavigation(data);
+    // The directory's order comes first; a series fills in for articles outside it.
+    void initPlace(data.id, body).then((shown) => {
+      if (shown) return;
+      const labels = document.getElementById('live-labels'); if (labels) labels.hidden = false;
+      void initSeriesNavigation(data);
+    });
   } catch (error) {
     passageNavigation.dispose();
     if (loading) loading.hidden = true;

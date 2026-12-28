@@ -27,19 +27,20 @@ test("a series links its articles in title order and filters the list", async ({
     await expect(page.locator("#result-count")).toContainText("共 4 篇文章");
     const titles = page.locator("#article-results h3");
     const chapters = [`${series} 01`, `${series} 02`, `${series} 10`];
-    await expect(page.locator("#series-filter")).toHaveValue(series);
+    await expect(page.locator("#article-filter")).toContainText(series);
     await expect(page.locator("#article-sort")).toHaveValue("chapter");
     await expect(titles.filter({ hasText: series })).toHaveText(chapters);
-    await page.locator("#article-sort").selectOption("章节倒序");
+    await page.locator("#article-sort").selectOption("目录倒序");
     await expect(page).toHaveURL(/sort=chapter-desc/);
     await expect(titles.filter({ hasText: series })).toHaveText([...chapters].reverse());
     await page.reload();
     await expect(page.locator("#article-sort")).toHaveValue("chapter-desc");
     await expect(titles.filter({ hasText: series })).toHaveText([...chapters].reverse());
-    await page.locator("#series-filter").selectOption("");
+    const filtered = page.url();
+    await page.locator("#article-filter").click();
     await expect(page).not.toHaveURL(/series=|sort=/);
     await expect(page.locator("#article-sort")).toHaveValue("latest");
-    await page.locator("#series-filter").selectOption(series);
+    await page.goto(filtered.replace(/&?sort=[^&]*/, ""));
     await expect(titles.filter({ hasText: series })).toHaveText(chapters);
     await page.locator("#article-query").fill(series);
     await expect(page.locator("#article-sort")).toHaveValue("");
@@ -49,24 +50,21 @@ test("a series links its articles in title order and filters the list", async ({
   } finally { await content.cleanup(); }
 });
 
-test("many tags stay collapsed so articles are visible first", async ({ page, context, baseURL }) => {
+test("tags lead to their articles without filling the list", async ({ page, context, baseURL }) => {
   const content = new ContentHarness(context.request, baseURL!);
   try {
-    const last = uniqueName("标签末位").replaceAll(" ", "");
-    const tags = Array.from({ length: 18 }, (_, i) => `折叠${String(i).padStart(2, "0")}${last}`);
-    await content.action(await content.create({ ...sampleContent("标签"), tags: [...tags.slice(0, 17), "zz" + last] }), "publish");
+    const tag = uniqueName("标签末位").replaceAll(" ", "");
+    const doc = await content.action(await content.create({ ...sampleContent("标签"), tags: [tag, "第二个", "第三个", "第四个"] }), "publish");
     await page.goto("/articles/");
-    const visible = page.locator("#article-tags [data-tag]:visible");
-    await expect(visible).toHaveCount(7);
-    const toggle = page.locator("#tag-toggle");
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await toggle.click();
-    await expect(toggle).toHaveText("收起标签");
-    const hidden = page.locator(`[data-tag="zz${last}"]`);
-    await hidden.click();
-    await toggle.click();
-    await expect(hidden).toBeVisible();
-    await expect(hidden).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#article-results")).toContainText(doc.title);
+    await expect(page.locator("main").getByText(tag)).toHaveCount(0);
+    await expect(page.locator("#result-count")).toHaveText("");
+    await page.goto(`/articles/${doc.id}/`);
+    await expect(page.locator("#live-tags a")).toHaveCount(3);
+    await page.locator("#live-tags").getByRole("link", { name: tag }).click();
+    await expect(page.locator("#result-count")).toContainText("共 1 篇文章");
+    await page.getByRole("button", { name: `去掉标签：${tag}` }).click();
+    await expect(page).toHaveURL(/\/articles\/$/);
   } finally { await content.cleanup(); }
 });
 

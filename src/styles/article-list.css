@@ -1,0 +1,285 @@
+/* The article list: one row of topics, then a shelf per topic or plain rows.
+   The public front page looks the same (auth/public/style.css). */
+.page-heading.list-heading {
+  display: flex;
+  max-width: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 32px;
+  margin-bottom: 18px;
+}
+.list-heading h1 {
+  margin: 0;
+}
+.list-heading .collection-search {
+  flex: 0 1 420px;
+  padding: 10px 16px;
+}
+.topics {
+  display: flex;
+  gap: 4px;
+  min-height: 46px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line-strong);
+  scrollbar-width: none;
+}
+.topics[hidden] {
+  display: none;
+}
+.topics button {
+  flex: none;
+  padding: 10px 14px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 15px;
+}
+.topics button:hover {
+  color: var(--text);
+}
+.topics button[aria-current] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.chapters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.chapters[hidden] {
+  display: none;
+}
+.chapters button,
+.filter-chip {
+  min-height: 34px;
+  padding: 5px 15px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 14px;
+}
+.chapters button:hover {
+  color: var(--text);
+}
+.chapters button[aria-current],
+.filter-chip {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.filter-chip[hidden] {
+  display: none;
+}
+.collection-page .list-summary {
+  align-items: center;
+  min-height: 36px;
+  margin: 16px 0 12px;
+}
+/* The front has nothing to count or sort. */
+.collection-page .list-summary.is-quiet {
+  min-height: 0;
+  margin: 12px 0;
+}
+.list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin-left: auto;
+}
+.shelves {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 20px;
+}
+.shelf {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 26px 28px 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.shelf h2 {
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.shelf h2 a {
+  display: inline-block;
+}
+.shelf a:hover {
+  color: var(--accent);
+}
+.shelf-chapters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.shelf-chapters a {
+  padding-block: 3px;
+}
+.shelf ol {
+  align-self: stretch;
+  margin: 14px 0 10px;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.shelf li {
+  border-bottom: 1px solid var(--line);
+}
+.shelf li a {
+  display: block;
+  padding: 11px 0;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.shelf-more {
+  margin-top: auto;
+  padding-block: 6px;
+  color: var(--accent);
+  font-size: 14px;
+}
+
+/* Rows on one sheet: the title leads, everything else keeps to its own column. */
+.collection-page .cards-grid.is-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.collection-page .is-rows .article-card {
+  display: flex;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+.collection-page .is-rows .card-cover {
+  flex: none;
+  width: 132px;
+  height: 84px;
+  margin: 18px 0;
+  border-radius: 10px;
+}
+.collection-page .is-rows .card-cover + .card-content {
+  padding-left: 20px;
+}
+.collection-page .is-rows .card-content {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 28px;
+  min-width: 0;
+  padding: 18px 0;
+}
+.collection-page .is-rows .card-content > :is(h3, p) {
+  grid-column: 1;
+  min-height: 0;
+  margin: 0;
+}
+.collection-page .is-rows .card-content > h3 {
+  grid-row: 1;
+}
+.collection-page .is-rows .card-content > p {
+  grid-row: 2;
+  align-self: start;
+}
+.collection-page .is-rows .card-content h3 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.collection-page .is-rows .card-content > p {
+  font-size: 14px;
+  line-height: 1.7;
+  -webkit-line-clamp: 1;
+}
+.collection-page .is-rows .card-meta {
+  grid-column: 2;
+  grid-row: 1;
+  justify-content: flex-end;
+  align-self: center;
+}
+.collection-page .is-rows .card-category .article-rings,
+.collection-page .is-rows .card-category > :first-child:not(.demo-mark) {
+  display: none;
+}
+.collection-page .is-rows .demo-mark {
+  color: var(--muted);
+  font-size: 13px;
+}
+.collection-page .is-rows .card-bottom {
+  grid-column: 2;
+  grid-row: 2;
+  gap: 8px;
+  justify-content: flex-end;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.collection-page .is-rows :is(.library-badge, .resume-meter) {
+  grid-column: 1;
+  margin: 0;
+}
+.list-section {
+  margin: 34px 0 4px;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 650;
+}
+.list-section:first-child {
+  margin-top: 10px;
+}
+/* Under its own heading a row need not repeat where it belongs. */
+.list-section ~ .article-card .card-meta {
+  display: none;
+}
+.collection-examples {
+  margin-top: 40px;
+  text-align: center;
+}
+@media (max-width: 700px) {
+  .list-heading .collection-search {
+    flex-basis: 100%;
+  }
+  .collection-search input {
+    font-size: 16px;
+  }
+  .topics {
+    margin-inline: -20px;
+    padding-inline: 12px;
+  }
+  .shelf {
+    padding: 20px 20px 14px;
+  }
+  .collection-page .is-rows .card-content {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+  }
+  .collection-page .is-rows .card-content > :is(h3, p) {
+    grid-column: 1 / -1;
+  }
+  .collection-page .is-rows .card-content > p {
+    -webkit-line-clamp: 2;
+  }
+  .collection-page .is-rows .card-meta {
+    grid-column: 1;
+    grid-row: 3;
+    justify-content: flex-start;
+  }
+  .collection-page .is-rows .card-bottom {
+    grid-row: 3;
+  }
+  .collection-page .is-rows .card-content > :is(.library-badge, .resume-meter) {
+    grid-row: auto;
+  }
+  .collection-page .is-rows .card-cover {
+    display: none;
+  }
+}

@@ -99,6 +99,7 @@ a:hover { text-decoration-thickness: 2px; }
 .brand-tile { fill: var(--cover); }
 .site-header nav { display: flex; align-items: center; gap: 2px; }
 .site-header nav a { padding: 6px 10px; white-space: nowrap; border-radius: 6px; color: var(--muted); text-decoration: none; font-size: max(12px, 0.875rem); }
+.site-header nav .nav-search { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; }
 .site-header nav a:hover { background: var(--hover); color: var(--text); }
 .site-header nav a[aria-current] { color: var(--text); font-weight: 600; }
 .theme-menu { position: relative; }
@@ -131,8 +132,29 @@ a:hover { text-decoration-thickness: 2px; }
 .mark-iris { --mark: #cdb4ff; }
 .lede { color: var(--muted); font-size: max(12px, 1.0625rem); margin: 0; max-width: 680px; }
 
-.list-layout { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 56px; padding-bottom: 80px; }
-.list-layout h2 { font-size: max(12px, 1.375rem); font-weight: 650; margin: 36px 0 14px; }
+/* Lists: one row of topics, then either a shelf per topic or plain rows. */
+.list-page { padding-bottom: 80px; }
+.topics { display: flex; gap: 4px; margin: 28px 0 0; overflow-x: auto; border-bottom: 1px solid var(--line-strong); scrollbar-width: none; }
+.topics a { flex: none; padding: 10px 14px; border-bottom: 2px solid transparent; color: var(--muted); font-size: max(12px, 0.9375rem); text-decoration: none; }
+.topics a:hover { color: var(--text); }
+.topics a[aria-current] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.list-title { margin: 32px 0 14px; font-size: max(12px, 1.375rem); font-weight: 650; }
+.shelves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 20px; margin-top: 28px; }
+.shelf { display: flex; flex-direction: column; align-items: flex-start; padding: 26px 28px 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+.shelf h2 { margin: 0; font-size: max(12px, 1.25rem); font-weight: 650; line-height: 1.4; }
+.shelf h2 a { display: inline-block; color: var(--text); text-decoration: none; }
+.shelf h2 a:hover { color: var(--accent); }
+.shelf-chapters { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 6px 0 0; }
+.shelf-chapters a { padding-block: 3px; color: var(--muted); font-size: max(12px, 0.875rem); text-decoration: none; }
+.shelf-chapters a:hover { color: var(--accent); }
+.shelf ol { align-self: stretch; margin: 14px 0 10px; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.shelf li { border-bottom: 1px solid var(--line); }
+.shelf li a { display: block; padding: 11px 0; color: var(--text); line-height: 1.5; text-decoration: none; }
+.shelf li a:hover { color: var(--accent); }
+.shelf-more { margin-top: auto; padding-block: 6px; font-size: max(12px, 0.875rem); text-decoration: none; }
+.pages { display: flex; margin-top: 24px; }
+.pages a { padding: 8px 0; text-decoration: none; }
+.pages .is-older { margin-left: auto; }
 .posts { list-style: none; margin: 0; padding: 4px 28px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
 .post { padding: 20px 0; border-bottom: 1px solid var(--line); }
 .post:last-child { border-bottom: 0; }
@@ -141,15 +163,10 @@ a:hover { text-decoration-thickness: 2px; }
 .post-link:hover .post-title { color: var(--accent); }
 .post-desc { display: block; color: var(--muted); margin-top: 4px; }
 .meta { color: var(--muted); font-size: max(12px, 0.8125rem); margin: 6px 0 0; }
-.tags-panel h2 { font-size: max(12px, 1.375rem); font-weight: 650; margin: 36px 0 14px; }
 .tags { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
 .tag { display: inline-block; padding: 5px 13px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--muted); font-size: max(12px, 0.875rem); text-decoration: none; }
-.tag span { opacity: .7; }
 .tag:hover, .tag.is-current { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }
 
-.more-tags { margin-top: 14px; }
-.more-tags summary { color: var(--muted); font-size: max(12px, 0.8125rem); cursor: pointer; }
-.more-tags .tags { margin-top: 12px; }
 
 /* Article: a cover in the topic colour with the article's own rings (cover.go),
    and a sheet of paper laid over its foot. The private reader looks the same
@@ -163,7 +180,7 @@ a:hover { text-decoration-thickness: 2px; }
 .article-page[data-tone="0"] { --cover-shade: transparent; }
 .article-page { --tone-bg: color-mix(in srgb, var(--tone) 8%, transparent); --cover-soft: color-mix(in srgb, var(--cover-ring) 32%, #fff); }
 .cover-band { position: relative; isolation: isolate; overflow: hidden; background: linear-gradient(var(--cover-shade), var(--cover-shade)), linear-gradient(115deg, var(--cover), var(--cover-deep)); color: #fff; }
-.article-header { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: clamp(380px, 58vh, 520px); padding-block: 48px 104px; }
+.article-header { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: clamp(330px, 46vh, 430px); padding-block: 40px 96px; }
 .article-header > * { max-width: min(660px, 62%); }
 .cover-rings { position: absolute; z-index: -1; top: 50%; left: calc(50% + min(330px, 30vw)); width: 900px; transform: translate(-50%, -50%); overflow: visible; }
 .cover-rings > g { stroke: var(--cover-ring); stroke-width: 1.3; transform-origin: 50% 50%; }
@@ -183,11 +200,13 @@ circle.cover-arc.is-second, .cover-core { fill: var(--cover-soft); }
 @keyframes cover-appear { from { opacity: 0; } }
 .article-header h1 { font-size: clamp(max(12px, 2rem), 3.9vw, max(12px, 3.375rem)); font-weight: 750; line-height: 1.26; margin: 18px 0 22px; letter-spacing: -.025em; text-wrap: balance; }
 .title-kicker { display: block; margin-bottom: 10px; color: var(--cover-soft); font-size: max(16px, .42em); font-weight: 600; line-height: 1.5; letter-spacing: 0; }
+/* The rings already show a bare number, large. */
+@media screen { .title-kicker.is-number { position: absolute; opacity: 0; } }
 .title-divider { position: absolute; opacity: 0; }
-.article-header .lede { margin-bottom: 20px; color: var(--cover-soft); }
+.article-header .lede { margin-bottom: 14px; color: var(--cover-soft); }
 .article-header .meta { margin: 0; color: var(--cover-soft); }
-.article-header .tag { border-color: #ffffff38; background: none; color: var(--cover-soft); }
-.article-header .tag:hover { border-color: #fff; background: #ffffff1a; color: #fff; }
+.article .tags { margin-top: 48px; }
+.article .tags + .pager { margin-top: 28px; }
 .article-header a:focus-visible { outline-color: #f6c667; }
 .article { position: relative; z-index: 1; max-width: 848px; margin: -56px auto 80px; padding: 48px var(--inset) 56px; border-radius: 20px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
 .contents-side { display: none; }
@@ -199,11 +218,24 @@ circle.cover-arc.is-second, .cover-core { fill: var(--cover-soft); }
 .contents-inline a { padding: 8px 0; font-size: max(12px, 0.9375rem); }
 .contents-inline a:hover, .contents-side a:hover { color: var(--accent); }
 .contents-inline .is-sub, .contents-side .is-sub { padding-left: 14px; }
+/* With the directory beside it, the article keeps its width and the page grows. */
+.cat-layout { display: grid; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) {
+  .has-tree, .cat-layout { width: min(100% - 48px, 1360px); display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 28px; }
+  .has-tree .article { width: 100%; max-width: none; margin-inline: 0; }
+  .cat-layout { grid-template-columns: 264px minmax(0, 1fr); gap: 40px; }
+}
+@media (min-width: 1280px) {
+  .article-layout.has-tree { grid-template-columns: 256px minmax(0, 848px) 208px; justify-content: space-between; }
+  .has-tree .contents-inline { display: none; }
+  .has-tree .contents-side { display: block; }
+}
 @media (min-width: 1080px) {
-  .article-layout { display: grid; grid-template-columns: minmax(0, 848px) 200px; justify-content: space-between; }
+  .article-layout:not(.has-tree) { display: grid; grid-template-columns: minmax(0, 848px) 200px; justify-content: space-between; }
   .article-layout .article { width: 100%; max-width: none; margin-inline: 0; }
-  .contents-inline { display: none; }
-  .contents-side { display: block; position: sticky; top: 60px; align-self: start; max-height: calc(100vh - 60px); overflow-y: auto; padding: 32px 0 24px; }
+  .article-layout:not(.has-tree) .contents-inline { display: none; }
+  .article-layout:not(.has-tree) .contents-side { display: block; }
+  .contents-side { position: sticky; top: 60px; align-self: start; max-height: calc(100vh - 60px); overflow-y: auto; padding: 32px 0 24px; }
   .contents-side p { margin: 0 0 8px; color: var(--muted); font-size: max(12px, 0.8125rem); font-weight: 600; }
 }
 .cover { width: 100%; border-radius: 10px; margin: 0 0 28px; }
@@ -218,6 +250,7 @@ circle.cover-arc.is-second, .cover-core { fill: var(--cover-soft); }
 .prose > :first-child { margin-top: 0; }
 .prose > :last-child, .prose blockquote > :last-child { margin-bottom: 0; }
 .prose blockquote { margin-inline: 0; padding: 14px 20px; border-radius: 12px; background: var(--tone-bg); }
+.prose blockquote.run-line { padding: 0; border-radius: 0; background: none; color: var(--muted); font-size: max(12px, 0.875rem); }
 .prose li::marker { color: var(--tone); }
 .prose :is(p, li) > strong { background: linear-gradient(transparent 64%, color-mix(in srgb, var(--tone) 22%, transparent) 0); }
 .prose code { font-family: var(--mono); font-size: .86em; color: var(--tone); background: var(--tone-bg); padding: .15em .4em; border-radius: 5px; }
@@ -251,10 +284,13 @@ circle.cover-arc.is-second, .cover-core { fill: var(--cover-soft); }
 @media (max-width: 960px) {
   .rings { right: -250px; }
 }
+@media (max-width: 350px) { .brand > span { display: none; } }
 @media (max-width: 760px) {
-  .list-layout { grid-template-columns: 1fr; gap: 0; }
-  .tags-panel { margin-bottom: 48px; }
-  .list-layout { padding-bottom: 0; }
+  .brand-rest { display: none; }
+  .site-header nav a { padding-inline: 8px; }
+  .list-page { padding-bottom: 48px; }
+  .topics { margin-inline: -16px; padding-inline: 8px; }
+  .shelf { padding: 20px 20px 14px; }
   .hero { min-height: 190px; margin-top: 16px; padding: 28px 24px; border-radius: 20px; }
   .rings { right: -270px; opacity: .8; }
   .posts { padding: 0 20px; }

@@ -18,7 +18,7 @@ function node(name: string, attributes: Record<string, string | number>, classNa
 export function titleNodes(title: string): HTMLElement[] {
   const { kicker, headline } = titleParts(title);
   return kicker
-    ? [element('span', 'title-kicker', kicker), element('span', 'title-divider', '｜'), wordWrap(element('span', 'title-headline', headline))]
+    ? [element('span', /^\d{1,3}$/.test(kicker) ? 'title-kicker is-number' : 'title-kicker', kicker), element('span', 'title-divider', '｜'), wordWrap(element('span', 'title-headline', headline))]
     : [wordWrap(element('span', 'title-headline', headline))];
 }
 

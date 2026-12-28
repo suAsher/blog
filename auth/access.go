@@ -12,7 +12,7 @@ import (
 )
 
 // Pages a reader cannot use: they edit or organise the shared space.
-var readerBlockedPages = []string{"/manage", "/inbox", "/workspaces", "/lab", "/learn"}
+var readerBlockedPages = []string{"/manage", "/inbox", "/workspaces", "/lab", "/learn", "/field"}
 
 // pageRedirect sends a role away from private shell pages it cannot use. The
 // shells hold no content; this is navigation, the API is the real boundary.
@@ -69,7 +69,7 @@ func authorizeAPI(role string, r *http.Request) bool {
 		path == "/api/graph", path == "/api/link-targets":
 		forceQuery(r, "view", "published")
 		return true
-	case path == "/api/random", path == "/api/search/passages", strings.HasPrefix(path, "/api/assets/"):
+	case path == "/api/random", path == "/api/search/passages", strings.HasPrefix(path, "/api/catalog/") && path != "/api/catalog/check", strings.HasPrefix(path, "/api/assets/"):
 		return true
 	}
 	return false

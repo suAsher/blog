@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import { test as authenticatedTest } from "./fixtures";
 import { ContentHarness, sampleContent, tinyPNG } from "./content-helpers";
-import { establishSession } from "./fixtures";
+import { establishSession, moreOnArticle, openAccountMenu } from "./fixtures";
 
 const test = authenticatedTest.extend<{ content: ContentHarness }>({
   content: async ({ context, baseURL }, use) => {
@@ -173,13 +173,14 @@ test.describe("encrypted private offline PWA", () => {
     let document = await content.create(sampleContent("初始撤回验证", "## 初始撤回\n\n这份副本必须在解锁前失效。"));
     document = await content.action(document, "publish");
     await page.goto(`/articles/${document.id}/`);
+    await moreOnArticle(page);
     await page.getByRole("button", { name: "保存离线", exact: true }).click();
     const dialog = page.locator("#offline-save-dialog");
     await dialog.getByLabel("离线口令", { exact: true }).fill("initial validation passphrase");
     await dialog.getByLabel("再次输入离线口令", { exact: true }).fill("initial validation passphrase");
     await dialog.getByRole("checkbox").check();
     await dialog.getByRole("button", { name: "加密保存", exact: true }).click();
-    await expect(page.getByRole("button", { name: "已保存离线", exact: true })).toBeVisible();
+    await expect(page.locator("#save-offline-document")).toHaveText("已保存离线");
     document = await content.action(document, "unpublish");
 
     const validation = page.waitForResponse(response => new URL(response.url()).pathname === "/api/offline-revisions");
@@ -203,6 +204,7 @@ test.describe("encrypted private offline PWA", () => {
         await route.fulfill({ status: 302, headers: { location: "/login/" }, body: "not an image" });
       } else await route.fulfill({ status: 200, contentType: "image/png", body: tinyPNG });
     });
+    await moreOnArticle(page);
     await page.getByRole("button", { name: "保存离线", exact: true }).click();
     const dialog = page.locator("#offline-save-dialog");
     await dialog.getByLabel("离线口令", { exact: true }).fill("asset retry passphrase");
@@ -212,7 +214,7 @@ test.describe("encrypted private offline PWA", () => {
     await expect(dialog.getByRole("alert")).toContainText(/配图|fetch|网络/);
 
     await dialog.getByRole("button", { name: "加密保存", exact: true }).click();
-    await expect(page.getByRole("button", { name: "已保存离线", exact: true })).toBeVisible({ timeout: 12_000 });
+    await expect(page.locator("#save-offline-document")).toHaveText("已保存离线", { timeout: 12_000 });
     expect(redirected).toBe(true);
 
     // Success is not reported until the worker's exact offline shell has
@@ -230,6 +232,7 @@ test.describe("encrypted private offline PWA", () => {
 
     await page.goto(`/articles/${document.id}/`);
     await expect(page.locator("#live-title")).toHaveText(title);
+    await moreOnArticle(page);
     await page.getByRole("button", { name: "保存离线", exact: true }).click();
     const dialog = page.locator("#offline-save-dialog");
     await expect(dialog).toBeVisible();
@@ -237,7 +240,7 @@ test.describe("encrypted private offline PWA", () => {
     await dialog.getByLabel("再次输入离线口令", { exact: true }).fill("local-only passphrase 2026");
     await dialog.getByRole("checkbox").check();
     await dialog.getByRole("button", { name: "加密保存", exact: true }).click();
-    await expect(page.getByRole("button", { name: "已保存离线", exact: true })).toBeVisible();
+    await expect(page.locator("#save-offline-document")).toHaveText("已保存离线");
 
     const shellResponses = await page.evaluate(async () => {
       const worker = await fetch("/sw.js", { cache: "no-store" }).then(response => response.text());
@@ -338,13 +341,14 @@ test.describe("encrypted private offline PWA", () => {
     let document = await content.create(sampleContent("跨标签离线", "## 私人离线正文\n\n退出时必须立即消失。"));
     document = await content.action(document, "publish");
     await page.goto(`/articles/${document.id}/`);
+    await moreOnArticle(page);
     await page.getByRole("button", { name: "保存离线", exact: true }).click();
     const dialog = page.locator("#offline-save-dialog");
     await dialog.getByLabel("离线口令", { exact: true }).fill("another local passphrase");
     await dialog.getByLabel("再次输入离线口令", { exact: true }).fill("another local passphrase");
     await dialog.getByRole("checkbox").check();
     await dialog.getByRole("button", { name: "加密保存", exact: true }).click();
-    await expect(page.getByRole("button", { name: "已保存离线", exact: true })).toBeVisible();
+    await expect(page.locator("#save-offline-document")).toHaveText("已保存离线");
 
     const offline = await context.newPage();
     await offline.goto("/offline/");
@@ -363,6 +367,7 @@ test.describe("encrypted private offline PWA", () => {
     await peer.getByRole("button", { name: "解锁离线资料", exact: true }).click();
 
     await page.goto("/");
+    await openAccountMenu(page);
     await page.locator("[data-logout]").click();
     await expect(page).toHaveURL(/\/login\/\?reason=logout/);
     await expect(peer.locator("#offline-locked")).toBeVisible();
