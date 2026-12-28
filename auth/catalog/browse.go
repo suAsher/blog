@@ -159,15 +159,19 @@ func (c *Catalog) Topic(key string) *Topic {
 
 const peekSize = 3
 
+// opening names a few articles to begin with. Demonstrations come only where a
+// chapter has nothing else: they say least about what it is for.
 func opening(chapters []*Chapter, each int) []*Article {
 	var out []*Article
 	for _, ch := range chapters {
 		n := 0
-		for _, s := range ch.Sections {
-			for _, a := range s.Articles {
-				if !a.Tool && n < each && len(out) < peekSize {
-					out = append(out, a)
-					n++
+		for _, demonstrations := range []bool{false, true} {
+			for _, s := range ch.Sections {
+				for _, a := range s.Articles {
+					if !a.Tool && n < each && len(out) < peekSize && strings.HasPrefix(a.Title, "演示") == demonstrations {
+						out = append(out, a)
+						n++
+					}
 				}
 			}
 		}

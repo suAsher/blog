@@ -2,6 +2,7 @@
   <label class="cat-label" for="cat-q">搜索目录</label>
   <input id="cat-q" type="search" name="q" value="{{with .Results}}{{.Query}}{{end}}" placeholder="Service、Dockerfile、Go 037" maxlength="100" autocomplete="off" enterkeyhint="search">
   <button type="submit" class="cat-go">搜索</button>
+  {{with .From}}<input type="hidden" name="view" value="{{.}}">{{end}}
 </form>{{end}}
 
 {{define "modes"}}<nav class="cat-modes" aria-label="查找方式">
@@ -43,7 +44,7 @@
 </section>{{end}}
 
 {{define "components"}}{{$v := .}}<p class="cat-lead">{{.Counts.Jumps}} 个知识点，每个对应某篇文章里的一段。点名字会直接落到那一段。</p>
-{{range .Chapters}}{{$any := false}}{{range .Sections}}{{if .Jumps}}{{$any = true}}{{end}}{{end}}{{if $any}}
+{{range .Numbered}}{{$any := false}}{{range .Sections}}{{if .Jumps}}{{$any = true}}{{end}}{{end}}{{if $any}}
 <section class="cat-group"><h2><a href="{{chapterURL $v.Site .Key}}">{{.Key}} {{.Title}}</a></h2>
   <ul class="cat-jumps">{{range .Sections}}{{range .Jumps}}<li><a href="{{fragment $v.Site .ID .Fragment}}">{{.Title}}</a></li>{{end}}{{end}}</ul>
 </section>{{end}}{{end}}{{end}}
@@ -58,7 +59,7 @@
 
 {{define "results"}}{{$v := .}}{{with .Results}}
 <p class="cat-lead" role="status" id="cat-found">{{if .Note}}{{.Note}}{{else if .Total}}「{{.Query}}」找到 {{.Total}} 项{{else}}没有找到「{{.Query}}」{{end}}</p>
-{{if not (or .Total .Note)}}<ul class="cat-empty"><li><a href="{{$v.Site.Catalog}}">清空，回到全部章节</a></li><li><a href="{{mode $v.Site "components"}}">看全部组件</a></li><li><a href="{{$v.Site.List}}">到全部文章里找</a></li></ul>{{end}}
+{{if not (or .Total .Note)}}<ul class="cat-empty"><li><a href="{{$v.Site.Catalog}}">清空，回到全部章节</a></li><li><a href="{{mode $v.Site "components"}}">看全部知识点</a></li>{{if $v.Site.Paths}}<li><a href="{{$v.Site.List}}">到首页按分类看</a></li>{{else}}<li><a href="{{$v.Site.List}}?q={{.Query}}">到全部文章的正文里找</a></li>{{end}}</ul>{{end}}
 {{if .Lessons}}<section class="cat-group"><h2>课程</h2><ul class="cat-list">{{range .Lessons}}{{template "hit" (dictHit $v .)}}{{end}}</ul></section>{{end}}
 {{if .Articles}}<section class="cat-group"><h2>讲解</h2><ul class="cat-list">{{range .Articles}}{{template "hit" (dictHit $v .)}}{{end}}</ul>{{if .More}}<p class="cat-size">还有 {{.More}} 篇，换个更具体的词会更准。</p>{{end}}</section>{{end}}
 {{if .Jumps}}<section class="cat-group"><h2>知识点</h2><ul class="cat-list">{{range .Jumps}}<li><a href="{{fragment $v.Site .ID .Fragment}}">{{.Title}}</a><span class="cat-note">在《{{.Article}}》里 · {{join .Sections "、"}}</span></li>{{end}}</ul></section>{{end}}

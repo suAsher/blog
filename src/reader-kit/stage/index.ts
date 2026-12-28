@@ -73,7 +73,14 @@ function initPlan(art: HTMLElement) {
   document.documentElement.style.setProperty('--stage-tone', cssColour(shape.tone, 0.35));
   const stage = createStage(canvas, shape, true, () => (small() ? { x: 0.42, y: 0.1, distance: 5.6 } : { x: 0, y: 0.12, distance: Math.max(4.7, 4.7 * 1.02 * art.clientHeight / Math.max(1, art.clientWidth)) }));
   parts.forEach((part, index) => part.style.setProperty('--ring', cssColour(shape.colour[index] || shape.tone, 0.25)));
-  const tell = initTools(text, parts);
+  const go = (index: number, smooth = false) => {
+    const part = parts[index];
+    if (!part) return;
+    // A copied address leads to the section that is shown.
+    history.replaceState(history.state, '', `#${part.id}`);
+    part.scrollIntoView({ behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
+  };
+  const tell = initTools(text, parts, go);
   let pointed = -1, reading = -1;
   const show = () => stage.lift(pointed >= 0 ? pointed : reading);
   const place = () => {
@@ -105,7 +112,7 @@ function initPlan(art: HTMLElement) {
     label.style.top = `${event.clientY - box.top - 44}px`;
   });
   art.addEventListener('pointerleave', () => { pointed = -1; label.hidden = true; show(); });
-  handle(art, stage, (ring) => parts[ring]?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }));
+  handle(art, stage, (ring) => go(ring, true));
 }
 
 export function initStages(root: ParentNode = document) {

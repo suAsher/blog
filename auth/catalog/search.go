@@ -64,6 +64,20 @@ func fold(text string) string {
 	}, text))), " ")
 }
 
+// spaced splits "gb300实测06" where Chinese meets Latin letters or digits.
+func spaced(folded string) string {
+	var b strings.Builder
+	last := ' '
+	for _, r := range folded {
+		if unicode.Is(unicode.Han, r) && wordRune(last) || unicode.Is(unicode.Han, last) && wordRune(r) {
+			b.WriteByte(' ')
+		}
+		b.WriteRune(r)
+		last = r
+	}
+	return b.String()
+}
+
 func wordRune(r rune) bool {
 	return r < 0x2e80 && (unicode.IsLetter(r) || unicode.IsDigit(r))
 }
@@ -119,7 +133,7 @@ func (c *Catalog) Search(query string) *Results {
 	if folded == "" || c.Empty() {
 		return r
 	}
-	words := strings.Fields(folded)
+	words := strings.Fields(spaced(folded))
 	if len(words) > 8 {
 		words = words[:8]
 	}

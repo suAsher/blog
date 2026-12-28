@@ -42,6 +42,7 @@ type view struct {
 	Site      Site
 	Counts    Counts
 	Mode      string // chapters, components, trails, search or chapter
+	From      string // the view a search began in: components or trails
 	Chapter   *Chapter
 	Group     *Group
 	Results   *Results
@@ -170,6 +171,9 @@ func (c *Catalog) Page(site Site, ask Request) (Page, bool, error) {
 	if r := []rune(query); len(r) > 100 {
 		query = string(r[:100])
 	}
+	if ask.View == "components" || ask.View == "trails" {
+		v.From = ask.View
+	}
 	switch {
 	case ask.Chapter != "":
 		v.Chapter = c.Chapter(ask.Chapter)
@@ -185,8 +189,8 @@ func (c *Catalog) Page(site Site, ask Request) (Page, bool, error) {
 	case query != "":
 		v.Mode, v.Results, name = "search", c.Search(query), "home"
 		page.Title, page.Found = "搜索："+query+" · 技术目录", v.Results.Total()
-	case ask.View == "components" || ask.View == "trails":
-		v.Mode = ask.View
+	case v.From != "":
+		v.Mode = v.From
 	default:
 		v.Mode = "chapters"
 	}
@@ -195,7 +199,7 @@ func (c *Catalog) Page(site Site, ask Request) (Page, bool, error) {
 		return page, true, err
 	}
 	// An emptied search field shows what the directory opens with.
-	part := map[string]string{"search": "results", "chapters": "groups"}[v.Mode]
+	part := map[string]string{"search": "results", "chapters": "groups", "components": "components", "trails": "trails"}[v.Mode]
 	if part != "" {
 		if page.Results, err = render(part, v); err != nil {
 			return page, true, err

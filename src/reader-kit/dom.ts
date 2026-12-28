@@ -107,3 +107,33 @@ export const stickyTop = () => {
   const header = document.querySelector('.site-header');
   return header && getComputedStyle(header).position === 'sticky' ? header.getBoundingClientRect().height : 0;
 };
+
+/** Remembers the line being read, or one element, and puts it back where it
+ * stood after something covered the page: a rotated window has other lengths. */
+export function holdPlace(element?: HTMLElement): () => void {
+  const line = innerHeight * 0.4;
+  const under = element || document.elementsFromPoint(innerWidth / 2, line).find((node) => node.closest('main') && node.getBoundingClientRect().height < innerHeight * 1.5) as HTMLElement | undefined;
+  const y = scrollY;
+  if (!under) return () => scrollTo({ top: y, behavior: 'instant' });
+  const box = under.getBoundingClientRect(), wide = innerWidth;
+  const inside = element ? 0 : (line - box.top) / (box.height || 1), at = element ? box.top / innerHeight : 0.4;
+  return () => {
+    if (innerWidth === wide || !under.isConnected) { scrollTo({ top: y, behavior: 'instant' }); return; }
+    const now = under.getBoundingClientRect();
+    const want = element ? Math.max(stickyTop() + 24, Math.min(at, 0.6) * innerHeight) : at * innerHeight;
+    scrollBy({ top: now.top + inside * now.height - want, behavior: 'instant' });
+  };
+}
+
+/** A temporary entry of the history that closes something. Leaving it must not
+ * bring back the distance the page was scrolled before the window turned. */
+export function overlayEntry(mark: string, element?: HTMLElement): () => void {
+  const back = holdPlace(element), way = history.scrollRestoration;
+  history.scrollRestoration = 'manual';
+  history.pushState({ ...history.state, [mark]: true }, '');
+  return () => {
+    const settle = () => { back(); history.scrollRestoration = way; };
+    if (history.state?.[mark]) { addEventListener('popstate', () => requestAnimationFrame(settle), { once: true }); history.back(); }
+    else requestAnimationFrame(settle);
+  };
+}

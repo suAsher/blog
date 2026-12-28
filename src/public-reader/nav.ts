@@ -10,13 +10,16 @@ import { markRecent, rememberArticle, rememberChoice } from '../reader-kit/recen
 const header = document.querySelector<HTMLElement>('.site-header');
 if (header) initMenu(header);
 markHere();
-if (document.querySelector('main [data-stage]')) void import('../reader-kit/stage').then(({ initStages }) => initStages(document.querySelector('main')!)).catch(() => { /* The page is a list of links without it. */ });
+if (document.querySelector('main [data-stage]')) void import('../reader-kit/stage').then(({ initStages }) => initStages(document.querySelector('main')!)).catch(() => { /* The page is a list of links without it. */ })
+  .then(() => { if (document.querySelector('.split-tools')) listed(); });
 rememberArticle();
 const lists = document.querySelector<HTMLElement>('main');
+const listed = () => { if (lists) markRecent(lists); };
 if (lists && !document.querySelector('.article')) {
   rememberChoice(lists);
-  markRecent(lists);
   addEventListener('pageshow', (event) => { if (event.persisted) markRecent(lists, true); });
+  // A category is narrowed again first; only then its rows stand where they were.
+  if (!document.querySelector('.split-tools')) listed();
 }
 const tree = document.querySelector<HTMLElement>('.cat-tree');
 function around() {
@@ -28,8 +31,8 @@ function around() {
 if (tree) initTree(tree);
 around();
 const page = document.querySelector<HTMLElement>('.cat-page');
-if (page) initSearch(page, (query) => (query ? `?q=${encodeURIComponent(query)}` : '/blog/catalog/'), async (query, signal) => {
-  const response = await fetch(`/blog/catalog/?part=body&q=${encodeURIComponent(query)}`, { signal });
+if (page) initSearch(page, (search) => `/blog/catalog/${search}`, async (search, signal) => {
+  const response = await fetch(`/blog/catalog/?part=body${search.replace('?', '&')}`, { signal });
   if (!response.ok) throw new Error(String(response.status));
   return response.text();
 });

@@ -368,6 +368,16 @@ test("lists, search and routes say where the reader was", async ({ page, browser
     await expect(body.locator(".cat-chapter").first()).toBeVisible();
     await guest.unroute("**/blog/catalog/?part=body**");
 
+    // A search begun among the points of knowledge ends there again.
+    await guest.goto("/blog/catalog/?view=components");
+    await field.fill("Service");
+    await field.press("Enter");
+    await expect(guest).toHaveURL(/view=components/);
+    await field.fill("");
+    await expect(body.locator(".cat-jumps a").first()).toBeVisible();
+    await expect(guest).toHaveURL(/\?view=components$/);
+    await guest.goto("/blog/catalog/");
+
     // Back from a result: the same words, and the focus on the same row.
     await field.fill("网关");
     await body.locator(".cat-list a").first().click();
@@ -420,6 +430,24 @@ test("a long category can be searched, and its sections chosen", async ({ page, 
     await expect.poll(async () => guest.locator('[id="01.99"] h2').evaluate((heading) => Math.round(heading.getBoundingClientRect().top))).toBeLessThan(260);
     await expect(field).toBeInViewport();
     expect(await still(guest)).toBeLessThanOrEqual(0);
+    // The address follows the section that was chosen.
+    await expect(guest).toHaveURL(/#01\.99$/);
+    // One rule for words here and in the whole directory.
+    await field.fill("svc详解");
+    await expect(shown).toHaveCount(1);
+    await expect(guest.getByLabel("跳到小节").locator("option:checked")).toHaveText("对象与流量");
+    await field.fill("QA 目录");
+    await expect(shown).toHaveCount(3);
+    // Coming back finds the same words and the same row, even in a turned window.
+    await shown.last().locator("a").click();
+    await expect(guest).toHaveURL(/[a-f0-9]{32}/);
+    const { width, height } = guest.viewportSize()!;
+    if (width <= 860) await guest.setViewportSize({ width: height, height: width });
+    await guest.goBack();
+    await expect(field).toHaveValue("QA 目录");
+    await expect(shown).toHaveCount(3);
+    await expect(shown.last().locator("a")).toBeFocused();
+    await expect(shown.last()).toBeInViewport();
   } finally {
     await visitor.close();
   }
@@ -436,6 +464,12 @@ test("the open menu is plain, and the contents follow the text", async ({ browse
       // Nothing is painted over the names on a small window.
       expect(await guest.locator(".menu-all .menu-panel").evaluate((panel) => getComputedStyle(panel, "::before").content)).toMatch(/^(none|normal)$/);
       await expect(guest.locator(".site-nav").getByRole("link", { name: "技术目录", exact: true })).toBeInViewport();
+      // The entry of the open page can be read as well.
+      await ready(guest, "/blog/catalog/");
+      await openMenu(guest, "分类");
+      const [ink, paper] = await guest.locator(".site-nav > a[aria-current]").evaluate((link) => [getComputedStyle(link).color, getComputedStyle(link.closest(".site-nav")!).backgroundColor]
+        .map((colour) => (/[\d.]+/g[Symbol.match](colour) || []).slice(0, 3).reduce((sum, part) => sum + Number(part), 0)));
+      expect(Math.abs(ink - paper)).toBeGreaterThan(250);
       await guest.setViewportSize({ width: 1440, height: 700 });
       await ready(guest, `/blog/${shelf.first.id}/`);
       const contents = guest.locator(".contents-side a");
@@ -454,6 +488,68 @@ test("the open menu is plain, and the contents follow the text", async ({ browse
     } finally {
       await visitor.close();
     }
+  }
+});
+
+test("what covers the page keeps the reader's place and focus", async ({ browser, baseURL }) => {
+  test.slow();
+  const wide = `| 项目 | ${Array.from({ length: 7 }, (_, index) => `第 ${index + 1} 轮的完整读数`).join(" | ")} |\n|${" --- |".repeat(8)}\n${Array.from({ length: 6 }, (_, row) => `| 机器 ${row + 1} |${" 443.57 GB/s 与 173.15 GB/s |".repeat(7)}`).join("\n")}`;
+  const filler = (name: string) => Array.from({ length: 30 }, (_, index) => `${name}第 ${index + 1} 段。请求在排队、预填充和逐步生成之间花掉的时间并不相同，先把每一段分开记录，再比较两次运行。`).join("\n\n");
+  const article = await shelf.content.action(await shelf.content.create({ ...sampleContent("旋转", `## 前文\n\n${filler("前")}\n\n## 表格\n\n${wide}\n\n## 后文\n\n${filler("后")}`), visibility: "public" }), "publish");
+  const visitor = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 } });
+  try {
+    const guest = await visitor.newPage();
+    await ready(guest, `/blog/${article.id}/`);
+    const table = guest.locator(".table-box");
+    await table.getByRole("button", { name: "查看全表" }).click();
+    await expect(guest.locator("dialog.viewer")).toBeVisible();
+    await guest.setViewportSize({ width: 844, height: 390 });
+    await guest.keyboard.press("Escape");
+    await expect(guest.locator("dialog.viewer")).toBeHidden();
+    await expect(table).toBeInViewport();
+    await guest.waitForTimeout(400);
+    await expect(table).toBeInViewport();
+
+    // The page of entries holds the focus, and gives the place back.
+    await guest.setViewportSize({ width: 390, height: 844 });
+    await guest.evaluate(() => scrollTo({ top: 1500, behavior: "instant" }));
+    await openMenu(guest);
+    for (let step = 0; step < 30; step++) {
+      await guest.keyboard.press("Tab");
+      expect(await guest.evaluate(() => document.activeElement === document.body || Boolean(document.activeElement?.closest(".site-header")))).toBe(true);
+    }
+    await guest.keyboard.press("Escape");
+    await expect(guest.locator(".menu-button")).toBeFocused();
+    expect(Math.abs(await guest.evaluate(() => scrollY) - 1500)).toBeLessThan(3);
+
+    // The panel follows the window as well.
+    await guest.goto(`/blog/${shelf.third.id}/`);
+    await guest.locator("[data-catalog-panel]").click();
+    const here = guest.locator('.cat-panel [aria-current="page"]');
+    await expect(here).toBeInViewport();
+    await guest.setViewportSize({ width: 844, height: 390 });
+    await expect(here).toBeInViewport();
+  } finally {
+    await visitor.close();
+  }
+});
+
+test("a copied link says which one it is, and may name the part of the text", async ({ browser, baseURL }) => {
+  const visitor = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: { width: 1280, height: 800 }, permissions: ["clipboard-read", "clipboard-write"] });
+  try {
+    const guest = await visitor.newPage();
+    const step = shelf.second.id.slice(0, 8);
+    await ready(guest, `/blog/${shelf.second.id}/?trail=service&step=${step}`);
+    const share = guest.locator(".pager-share button:visible");
+    await expect(share).toHaveText(["复制文章链接", "分享当前路线"]);
+    await guest.evaluate(() => { location.hash = document.querySelector(".prose [id]")!.id; });
+    await expect(share).toHaveText(["复制文章链接", "分享当前路线", "分享当前段落"]);
+    await share.nth(0).click();
+    await share.nth(2).click();
+    await expect(share).toHaveText(["复制文章链接", "分享当前路线", "已复制段落链接 ✓"]);
+    expect(await guest.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp(`trail=service&step=${step}#.`));
+  } finally {
+    await visitor.close();
   }
 });
 

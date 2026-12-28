@@ -18,8 +18,7 @@ async function show() {
     shell.classList.toggle('is-whole', !answer.side);
     const tree = side.querySelector<HTMLElement>('.cat-tree');
     if (tree) initTree(tree);
-    initSearch(page, (query) => (query ? `/catalog/?q=${encodeURIComponent(query)}` : '/catalog/'),
-      async (query, signal) => (await load(new URLSearchParams({ q: query }), signal)).results);
+    initSearch(page, (search) => `/catalog/${search}`, async (search, signal) => (await load(new URLSearchParams(search), signal)).results);
     restoreScroll();
     markRecent(page);
   } catch (error) {
@@ -42,11 +41,18 @@ run?.addEventListener('click', () => {
   run.disabled = true; result.textContent = '正在检查，约需几秒…';
   void requestJSON<Check>('/api/catalog/check').then((check) => {
     const link = (id: string, label: string) => { const node = make('a', '', label); node.href = `/manage/?id=${id}`; return node; };
-    const parts: Node[] = [make('p', '', `访客看到 ${check.counts.Chapters} 章、${check.counts.Sections} 个小节、${check.counts.Texts} 篇文章、${check.counts.Jumps} 个速查小节、${check.counts.Trails} 条路线。`)];
-    parts.push(make('h2', '', check.problems.length ? `需要看一下的 ${check.problems.length} 处` : '没有发现问题'));
+    const parts: Node[] = [make('p', '', `访客看到 ${check.counts.Chapters} 章、${check.counts.Sections} 个小节、${check.counts.Texts} 篇文章、${check.counts.Jumps} 个知识点、${check.counts.Trails} 条路线。`)];
+    // A guide the index leaves out does no harm: it may belong to a learning path.
+    const spare = check.problems.filter((item) => item.kind.startsWith('没有用到的导读')), problems = check.problems.filter((item) => !spare.includes(item));
+    parts.push(make('h2', '', problems.length ? `需要看一下的 ${problems.length} 处` : '没有发现问题'));
     const list = make('ul');
-    for (const item of check.problems.slice(0, 100)) { const row = make('li', '', `${item.kind}：${item.text} `); if (item.id) row.append(link(item.id, '打开文章')); list.append(row); }
+    for (const item of problems.slice(0, 100)) { const row = make('li', '', `${item.kind}：${item.text} `); if (item.id) row.append(link(item.id, '打开文章')); list.append(row); }
     parts.push(list);
+    if (spare.length) {
+      const note = make('p', 'cat-size', `另有 ${spare.length} 份导读没有列进总索引，不参与归类，也不影响阅读：`);
+      spare.forEach((item, index) => note.append(index ? '、' : '', link(item.id, item.text.replace(/^第 (\S+) 章.*$/, '技术目录 $1'))));
+      parts.push(note);
+    }
     if (check.edited) {
       parts.push(make('h2', '', `发布正在改的导读后，${check.changed} 篇文章的位置或上下篇会变`), make('p', 'cat-size', `有未发布修改的：${check.edited}`));
       const changes = make('ul');

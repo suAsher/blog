@@ -508,6 +508,9 @@
   color: var(--muted);
   font-size: max(12px, 0.875rem);
 }
+.pager-share [hidden] {
+  display: none;
+}
 .pager-share {
   display: flex;
   flex-wrap: wrap;

@@ -501,6 +501,7 @@ body:has(main :is(.stage, .split, .is-known)) :is(.header-search, .search-trigge
   .split-tools {
     margin: 0 -20px 0 -40px;
     padding-inline: 20px;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
   .menu-all .stage-art {
     display: none;

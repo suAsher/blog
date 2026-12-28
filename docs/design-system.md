@@ -47,6 +47,8 @@ A category is drawn as rings of metal, one for each of its sections (for a cours
 - **Front:** all names are visible at once on the left; the one pointed at stands on the stage with its first articles. Nothing changes by itself. On a phone the sculpture stays at the top and follows the name being scrolled to.
 - **One category:** the plan of its rings on the left, its sections and articles on the right. The ring of the section being read stands up; a ring can be pressed to go to its section.
 - **Long categories:** more than 20 articles bring a bar that stays in sight, with a field for words or a lesson number and a list of sections (`stage/tools.ts`).
+- **One set of rules:** `terms.ts` repeats the word rules of `auth/catalog/search.go`; a unit test compares their short names.
+- **Overlays:** `overlayEntry()` and `holdPlace()` in `dom.ts` keep the reader's place by element, not by distance, because a turned window has other lengths.
 - **Coming back:** `recent.ts` marks the article this tab showed last with 刚刚读过 and returns the focus to the link that was followed. It is kept in session storage only.
 - **Rules:** the stage is dark in both appearances. Names of divisions from the index are not shown. Everything is a link in the HTML; the drawing is `aria-hidden` and loads as its own file (about 7 KB compressed).
 - **Fallbacks:** `prefers-reduced-motion` gives a still picture. A slow machine first gets fewer pixels, then no shadows; below nine frames a second, or without WebGL, the rings are drawn flat. Drawing stops when the canvas is out of sight.

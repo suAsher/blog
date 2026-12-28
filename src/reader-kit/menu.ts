@@ -1,3 +1,5 @@
+import { holdPlace } from './dom';
+
 /** Behaviour of the main navigation. The entries are <details>, so they open
  * and every link works before this runs, or without it. */
 export function initMenu(header: HTMLElement) {
@@ -9,14 +11,22 @@ export function initMenu(header: HTMLElement) {
   const items = () => [...nav.querySelectorAll<HTMLDetailsElement>('.menu-item')];
   const small = () => Boolean(button?.offsetParent);
   const closeAll = (except?: Element) => items().forEach((item) => { if (item !== except) item.open = false; });
+  // What the page of entries covers is out of reach until it closes.
+  let covered: HTMLElement[] = [], back: (() => void) | undefined;
   const sheet = (open: boolean) => {
+    if (open === header.classList.contains('is-open')) return;
+    if (open) back = holdPlace();
     header.classList.toggle('is-open', open);
     document.documentElement.classList.toggle('viewer-open', open);
     button?.setAttribute('aria-expanded', String(open));
     button?.setAttribute('aria-label', open ? '关闭菜单' : '打开菜单');
-    if (!open) { closeAll(); return; }
+    covered.forEach((node) => { node.inert = false; });
+    covered = open ? [...document.body.children].filter((node): node is HTMLElement => node instanceof HTMLElement && !node.inert && !node.contains(header) && !node.matches('dialog, script, [role="status"]')) : [];
+    covered.forEach((node) => { node.inert = true; });
+    if (!open) { closeAll(); back?.(); back = undefined; return; }
+    // A bar that scrolls away has to be in sight for its entries.
+    if (getComputedStyle(header).position !== 'sticky') window.scrollTo({ top: 0, behavior: 'instant' });
     // The page of entries opens where the reader is.
-    window.scrollTo({ top: 0, behavior: 'instant' });
     const here = items().find((item) => item.dataset.current !== undefined) || items()[0];
     if (here) here.open = true;
   };

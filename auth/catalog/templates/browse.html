@@ -10,7 +10,7 @@
 <div class="split-art" data-stage="flat"><canvas class="stage-art" aria-hidden="true" data-rings="{{.Rings}}" data-hue="{{.Tone}}" data-title="{{.Title}}"></canvas>
   <header>{{if and $v.Topic.Chapter $v.Topic.Group.Unit}}<a class="split-up" href="{{topic $v.Site $v.Topic.Group.Title}}">{{$v.Topic.Group.Title}}</a>{{end}}<h1>{{.Title}}</h1>{{with .Note}}<p>{{.}}</p>{{end}}{{if and $v.Topic.Chapter (not $v.Site.Paths)}}<a href="{{topic $v.Site .Topic}}&amp;sort=latest">按发布时间排</a>{{end}}</header>
 </div>
-<div class="split-text">{{if .Long}}<form class="split-tools" role="search" action="{{$v.Site.Catalog}}" data-name="{{.Title}}"><input type="search" aria-label="在「{{.Title}}」里找" placeholder="标题或课号" maxlength="100" autocomplete="off" enterkeyhint="go"><select aria-label="跳到小节">{{range .Parts}}<option>{{.Title}}</option>{{end}}</select></form>{{end}}{{range $i, $part := .Parts}}<section class="part" id="{{.Key}}" data-ring="{{$i}}" tabindex="-1">
+<div class="split-text">{{if .Long}}<form class="split-tools" role="search" action="{{$v.Site.Catalog}}" data-name="{{.Title}}"><input type="search" aria-label="在「{{.Title}}」里找" placeholder="标题或课号" maxlength="100" autocomplete="off" enterkeyhint="go"><select aria-label="跳到小节">{{range .Parts}}<option>{{.Key}} {{.Title}}</option>{{end}}</select></form>{{end}}{{range $i, $part := .Parts}}<section class="part" id="{{.Key}}" data-ring="{{$i}}" tabindex="-1">
   <h2>{{if .Course}}<a href="{{topic $v.Site .Key}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}</h2>
   {{with .Note}}<p>{{.}}</p>{{end}}
   {{if .Course}}<ul class="part-links">{{$key := .Key}}{{range .Sections}}<li><a href="{{topic $v.Site $key}}#{{.Key}}">{{.Title}}</a></li>{{end}}</ul>

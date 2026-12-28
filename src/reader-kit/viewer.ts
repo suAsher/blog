@@ -1,4 +1,4 @@
-import { announce, control, make } from './dom';
+import { announce, control, make, overlayEntry } from './dom';
 
 /** One dialog for everything that needs more room than the text column: images
  * and diagrams on a plane that zooms, code and tables in a wide sheet. */
@@ -8,6 +8,7 @@ interface Sheet { kind: 'sheet'; title: string; content: HTMLElement; tools?: HT
 let dialog: HTMLDialogElement | undefined;
 let release: (() => void) | undefined;
 let opener: HTMLElement | undefined;
+let leave: (() => void) | undefined;
 const MARK = 'asherViewer';
 
 function finish() {
@@ -26,7 +27,7 @@ function frame(): HTMLDialogElement {
   dialog.addEventListener('close', () => {
     finish();
     // Only our own temporary entry is taken back, never one the reader made.
-    if (history.state?.[MARK]) history.back();
+    leave?.(); leave = undefined;
   });
   window.addEventListener('popstate', () => { if (dialog?.open && !history.state?.[MARK]) dialog.close(); });
   return dialog;
@@ -53,7 +54,9 @@ export function openViewer(view: Picture | Sheet, from: HTMLElement): void {
     sheet.append(view.content);
     box.append(sheet);
   } else picture(box, tools, view);
-  history.pushState({ ...history.state, [MARK]: true }, '');
+  // The button may be gone in a wider window; what it belongs to is not.
+  const beside = from.closest('.image-row')?.previousElementSibling as HTMLElement | null | undefined;
+  leave = overlayEntry(MARK, beside || from.closest<HTMLElement>('.table-box, .code-container, .diagram-figure, figure') || from);
   document.documentElement.classList.add('viewer-open');
   box.showModal();
   close.focus();

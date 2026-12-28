@@ -1,4 +1,4 @@
-import { announce, control, make } from './dom';
+import { announce, control, make, overlayEntry } from './dom';
 
 /** The directory tree beside an article, its panel on small windows, and the
  * directory page's search. Every link works before any of this runs. */
@@ -34,6 +34,7 @@ async function open(tree: HTMLElement, item: HTMLElement, button: HTMLButtonElem
   const chapter = item.dataset.chapter || item.closest<HTMLElement>('[data-chapter]')!.dataset.chapter!;
   item.querySelector(':scope > .cat-failed')?.remove();
   const name = (button.getAttribute('aria-label') || '').replace(/^(?:展开|收起) /, '');
+  const side = tree.closest<HTMLElement>('.cat-side'), top = (node: Element) => node.getBoundingClientRect().top;
   const show = () => {
     const list = item.querySelector<HTMLElement>(':scope > ol');
     if (list) list.hidden = !expanded;
@@ -41,16 +42,26 @@ async function open(tree: HTMLElement, item: HTMLElement, button: HTMLButtonElem
     button.setAttribute('aria-label', `${expanded ? '收起' : '展开'} ${name}`);
     remember(tree);
   };
+  /* Rows that arrive late push the others down; the one in use stays where it is. */
+  const steady = (change: () => void) => {
+    const used = document.activeElement, was = used && side?.contains(used) ? top(used) : undefined;
+    change();
+    if (used && was !== undefined && document.activeElement === used) side!.scrollTop += top(used) - was;
+  };
   if (expanded && !item.querySelector(':scope > ol:not([data-empty])')) {
     const slow = setTimeout(() => button.classList.add('is-waiting'), 300);
     try {
       const fresh = await copyOf(tree, chapter);
-      if (item.dataset.section) {
-        const leaves = fresh.querySelector(`li[data-section="${CSS.escape(item.dataset.section)}"] > .cat-leaves`);
-        if (leaves) item.querySelector(':scope > ol')?.replaceWith(leaves);
-      } else item.append(fresh);
-      markCurrent(tree, item);
-      ready(item);
+      steady(() => {
+        if (item.dataset.section) {
+          const leaves = fresh.querySelector(`li[data-section="${CSS.escape(item.dataset.section)}"] > .cat-leaves`);
+          if (leaves) item.querySelector(':scope > ol')?.replaceWith(leaves);
+        } else item.append(fresh);
+        markCurrent(tree, item);
+        ready(item);
+        show();
+      });
+      return;
     } catch {
       item.append(make('p', 'cat-failed', '章节暂时无法加载，可以点名称打开章节页。'));
       return;
@@ -135,13 +146,14 @@ export function initPanel(tree: HTMLElement, opener: HTMLAnchorElement) {
   search.action = tree.dataset.catalog!;
   search.setAttribute('role', 'search');
   const field = make('input');
-  field.type = 'search'; field.name = 'q'; field.placeholder = '搜标题、组件或课号'; field.maxLength = 100;
+  field.type = 'search'; field.name = 'q'; field.placeholder = '搜标题、知识点或课号'; field.maxLength = 100;
   field.setAttribute('aria-label', '搜索目录');
   const go = make('button', 'cat-go', '搜索'); go.type = 'submit';
   search.append(field, go);
   const list = make('div', 'cat-panel-list');
   box.append(bar, search, list);
   let chapter = '', section = '', turn = 0;
+  let leave: (() => void) | undefined;
   const row = (label: string, note: string, action: () => void, here: boolean) => {
     const button = control('', 'cat-panel-row', action);
     button.append(make('span', '', label));
@@ -194,8 +206,24 @@ export function initPanel(tree: HTMLElement, opener: HTMLAnchorElement) {
     }
     const here = list.querySelector<HTMLElement>('[aria-current], .is-here');
     here?.scrollIntoView({ block: 'center' });
+    note();
     if (focus) title.focus({ preventScroll: true });
   }
+  // The row the reader sees, kept in the middle when the window turns.
+  let seen: Element | undefined;
+  const note = () => {
+    const box = list.getBoundingClientRect(), inside = (row: Element) => { const at = row.getBoundingClientRect(); return at.bottom > box.top + 4 && at.top < box.bottom - 4; };
+    const here = list.querySelector('[aria-current], .is-here');
+    seen = here && inside(here) ? here : [...list.children].find(inside);
+  };
+  let turning = 0;
+  list.addEventListener('scroll', () => { if (!turning) note(); }, { passive: true });
+  addEventListener('resize', () => {
+    if (!box.open) return;
+    clearTimeout(turning);
+    turning = window.setTimeout(() => { turning = 0; }, 200);
+    requestAnimationFrame(() => seen?.scrollIntoView({ block: 'center' }));
+  });
   const climb = () => (section ? show(chapter, '') : show('', ''));
   box.addEventListener('click', (event) => {
     if (event.target === box) { box.close(); return; }
@@ -213,7 +241,7 @@ export function initPanel(tree: HTMLElement, opener: HTMLAnchorElement) {
   });
   box.addEventListener('close', () => {
     document.documentElement.classList.remove('viewer-open');
-    if (history.state?.[MARK]) history.back();
+    leave?.(); leave = undefined;
     if (opener.isConnected) opener.focus({ preventScroll: true });
   });
   window.addEventListener('popstate', () => { if (box.open && !history.state?.[MARK]) box.close(); });
@@ -226,7 +254,7 @@ export function initPanel(tree: HTMLElement, opener: HTMLAnchorElement) {
     if (event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
     if (!box.isConnected) document.body.append(box);
-    history.pushState({ ...history.state, [MARK]: true }, '');
+    leave = overlayEntry(MARK);
     document.documentElement.classList.add('viewer-open');
     box.showModal();
     void show(tree.dataset.chapter || '', tree.dataset.section || '');
@@ -234,21 +262,24 @@ export function initPanel(tree: HTMLElement, opener: HTMLAnchorElement) {
 }
 
 /** Results while typing. Only a submitted search becomes an address. */
-export function initSearch(page: HTMLElement, address: (query: string) => string, body: (query: string, signal: AbortSignal) => Promise<string>) {
+export function initSearch(page: HTMLElement, address: (search: string) => string, body: (search: string, signal: AbortSignal) => Promise<string>) {
   const form = page.querySelector<HTMLFormElement>('.cat-head .cat-search');
   const field = form?.querySelector<HTMLInputElement>('input');
   const target = page.querySelector<HTMLElement>('#cat-body');
   if (!form || !field || !target || form.dataset.ready) return;
   form.dataset.ready = 'true';
+  // The view a search began in comes back when its field is emptied.
+  const view = new URLSearchParams(location.search).get('view') || '';
+  const asks = (words: string) => { const params = new URLSearchParams(); if (view) params.set('view', view); if (words) params.set('q', words); return params.size ? `?${params}` : ''; };
   let first = target.innerHTML, asked = field.value.trim();
   let shown = asked, timer = 0, composing = false;
   let request: AbortController | undefined;
   // A search that was opened by its address is over once its field is empty.
   const over = () => {
     asked = ''; first = target.innerHTML;
-    history.replaceState(history.state, '', address(''));
+    history.replaceState(history.state, '', address(asks('')));
     document.title = document.title.slice(Math.max(0, document.title.indexOf('技术目录', document.title.startsWith('搜索') ? 3 : 0)));
-    page.querySelector('.cat-modes a')?.setAttribute('aria-current', 'page');
+    [...page.querySelectorAll<HTMLAnchorElement>('.cat-modes a')].find((link) => (new URL(link.href).searchParams.get('view') || '') === view)?.setAttribute('aria-current', 'page');
   };
   const run = async () => {
     const words = field.value.trim();
@@ -259,12 +290,12 @@ export function initSearch(page: HTMLElement, address: (query: string) => string
     const mine = request = new AbortController();
     const late = setTimeout(() => mine.abort('late'), 5000);
     try {
-      const html = await body(words, mine.signal);
+      const html = await body(asks(words), mine.signal);
       if (mine !== request) return;
       target.innerHTML = html;
       shown = words;
       if (!words) over();
-      announce(target.querySelector('#cat-found')?.textContent || '已回到全部章节');
+      announce(target.querySelector('#cat-found')?.textContent || '搜索已清空');
     } catch {
       if (mine !== request) return;
       const problem = make('p', 'cat-lead', '搜索暂不可用。');
@@ -279,7 +310,7 @@ export function initSearch(page: HTMLElement, address: (query: string) => string
   form.addEventListener('submit', (event) => { if (composing) event.preventDefault(); });
   // Coming back from a result finds the same words and the same row again.
   target.addEventListener('click', (event) => {
-    if ((event.target as Element).closest('a') && shown !== asked && shown.trim()) history.replaceState(history.state, '', address(shown));
+    if ((event.target as Element).closest('a') && shown !== asked && shown.trim()) history.replaceState(history.state, '', address(asks(shown)));
   }, { capture: true });
 }
 
@@ -324,16 +355,27 @@ export function initSharing(pager: HTMLElement) {
   if (pager.querySelector('.pager-share')) return;
   keepStep();
   const row = make('p', 'pager-share');
-  const share = (label: string, address: () => string) => {
+  let done = () => { /* Nothing was copied yet. */ };
+  const share = (label: string, what: string, address: () => string) => {
     const button: HTMLButtonElement = control(label, 'cat-start', () => {
-      void navigator.clipboard.writeText(address())
-        .then(() => { button.textContent = '已复制 ✓'; announce('链接已复制'); setTimeout(() => { button.textContent = label; }, 2000); })
-        .catch(() => announce('未能复制，请从地址栏复制链接。'));
+      void navigator.clipboard.writeText(address()).then(() => {
+        // Only the last copy is what the clipboard holds.
+        done();
+        button.textContent = `已复制${what} ✓`; announce(`已复制${what}`);
+        const timer = setTimeout(() => done(), 2000);
+        done = () => { clearTimeout(timer); button.textContent = label; };
+      }).catch(() => announce('未能复制，请从地址栏复制链接。'));
     });
     return button;
   };
   const clean = () => (document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href || location.origin + location.pathname);
-  row.append(share('复制文章链接', clean));
-  if (new URLSearchParams(location.search).get('trail') && document.querySelector('.on-trail')) row.append(share('分享当前路线', () => location.origin + location.pathname + location.search));
+  const route = Boolean(new URLSearchParams(location.search).get('trail') && document.querySelector('.on-trail'));
+  row.append(share('复制文章链接', '文章链接', clean));
+  if (route) row.append(share('分享当前路线', '路线链接', () => location.origin + location.pathname + location.search));
+  // The address names a part of the text only after the reader went to one.
+  const part = share('分享当前段落', '段落链接', () => (route ? location.origin + location.pathname + location.search : clean()) + location.hash);
+  const named = () => { part.hidden = !location.hash || !document.getElementById(decodeURIComponent(location.hash.slice(1))); };
+  named(); addEventListener('hashchange', named);
+  row.append(part);
   pager.append(row);
 }

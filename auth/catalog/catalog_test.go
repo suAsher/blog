@@ -250,3 +250,28 @@ func TestAnIndexWithoutDivisionsStaysReadable(t *testing.T) {
 		t.Errorf("seven chapters are seven entries: %s", menu)
 	}
 }
+
+func TestSearchSplitsWhereChineseMeetsLatin(t *testing.T) {
+	c := Build([]Doc{
+		{ID: id(900), Title: "技术栈索引｜全部", Source: "**平台**\n\n" + to(1, "15　实测")},
+		{ID: id(1), Title: "技术目录 15｜实测", Source: "## 15.01 记录\n\n" + to(2, "a") + to(3, "b") + to(4, "c")},
+		{ID: id(2), Title: "演示 · 先看单位"}, {ID: id(3), Title: "GB300 实测 06｜吞吐"}, {ID: id(4), Title: "B300 实测 06｜带宽"},
+	})
+	for query, want := range map[string]string{"GB300实测06": id(3), "GB300 实测 06": id(3), "b300实测": id(4)} {
+		if r := c.Search(query); len(r.Articles) != 1 || r.Articles[0].Article.ID != want {
+			t.Errorf("%q found %+v", query, r.Articles)
+		}
+	}
+	// A demonstration does not stand for a chapter that has records.
+	if peek := c.Items()[0].Peek; len(peek) != 3 || peek[0].ID != id(3) || peek[2].ID != id(2) {
+		t.Errorf("first articles %+v", peek)
+	}
+	site := Site{Article: "/a/", Catalog: "/c/", List: "/a/"}
+	page, _, err := c.Page(site, Request{View: "components", Query: "吞吐"})
+	if err != nil || !strings.Contains(string(page.Body), `name="view" value="components"`) {
+		t.Errorf("a search forgets where it began: %v", err)
+	}
+	if page, _, _ := c.Page(site, Request{View: "components"}); !strings.Contains(string(page.Results), "个知识点") {
+		t.Error("an emptied search does not return to its view")
+	}
+}

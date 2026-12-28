@@ -226,6 +226,11 @@
     color: var(--text);
     font-size: max(12px, 1.125rem);
   }
+  /* The bar may be dark while the page of entries is not. */
+  .has-menu .site-nav a[aria-current="page"]:not(.menu-panel a),
+  .has-menu .menu-item[data-current] > summary {
+    color: var(--accent);
+  }
   .has-menu .menu-item > summary::after {
     margin-right: 6px;
     margin-left: auto;

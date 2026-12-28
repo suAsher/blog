@@ -21,10 +21,9 @@ export const cameBack = () => returning() || /^\/articles\/[^/]+\/$/.test(docume
 // These pages are filled after they open, so coming back has to find the row itself.
 const key = () => `asher-category-scroll:${location.pathname}${location.search}`;
 export function restoreScroll() {
-  if (location.hash) { document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView(); return; }
-  try {
-    const kept = Number(sessionStorage.getItem(key()));
-    if (kept && cameBack()) scrollTo({ top: kept, behavior: 'instant' });
-  } catch { /* Opens at the top. */ }
+  let kept = 0;
+  try { kept = Number(sessionStorage.getItem(key())); } catch { /* Opens at the top. */ }
+  if (location.hash && !(kept && returning())) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  else if (kept && cameBack()) scrollTo({ top: kept, behavior: 'instant' });
 }
 addEventListener('pagehide', () => { try { sessionStorage.setItem(key(), String(scrollY)); } catch { /* Not needed to read. */ } });

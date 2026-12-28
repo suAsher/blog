@@ -130,7 +130,12 @@ function draw() {
   const rows = visible();
   list.replaceChildren(...rows.map(card));
   if (!rows.length) list.append(element('li', 'field-item', view === 'waiting' ? '没有等你确认的卡片。' : '还没有公开的卡片。'));
-  document.getElementById('field-public')?.toggleAttribute('hidden', shown === 0);
+  const open = document.getElementById('field-public');
+  if (open) {
+    const link = element('a', '', '打开公开的案例页'); link.href = '/blog/field/';
+    open.replaceChildren(...(shown ? [`已公开 ${shown} 张，`, link, '。'] : ['现在还没有公开的卡片，访客也看不到「案例」入口；公开第一张后，它会出现在博客的导航里。']));
+    open.hidden = false;
+  }
   drawBulk();
 }
 

@@ -92,6 +92,13 @@ func (c *Catalog) ByNumber() []*Group {
 	return groups
 }
 
+// Numbered lists the chapters by their numbers.
+func (c *Catalog) Numbered() []*Chapter {
+	chapters := slices.Clone(c.Chapters)
+	slices.SortStableFunc(chapters, func(a, b *Chapter) int { return strings.Compare(a.Key, b.Key) })
+	return chapters
+}
+
 type Step struct{ Key, ID, Title, Note string }
 
 type Trail struct {
