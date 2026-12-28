@@ -15,7 +15,7 @@ const includeExamples = exampleContentEnabled(process.env.BLOG_INCLUDE_EXAMPLES)
     const params = new URLSearchParams(location.search), stage = document.getElementById('article-stage');
     if (!['q', 'tag', 'category', 'series', 'view', 'sort', 'examples'].some((name) => params.get(name))) {
       stage.classList.add('is-coming');
-      try { if (sessionStorage.getItem('asher-menu-v1')) stage.classList.add('is-known'); } catch { /* It appears when it has loaded. */ }
+      try { if (sessionStorage.getItem('asher-menu-v1')) stage.classList.add('is-stage-known'); } catch { /* It appears when it has loaded. */ }
     }
   }
 </script>

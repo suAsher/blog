@@ -36,9 +36,8 @@ if (page) initSearch(page, (search) => `/blog/catalog/${search}`, async (search,
   if (!response.ok) throw new Error(String(response.status));
   return response.text();
 });
-// Filters stand open where there is room beside the list.
-const filters = document.querySelector<HTMLDetailsElement>('.field-filters');
-if (filters && matchMedia('(min-width: 900px)').matches) filters.open = true;
+const field = document.querySelector<HTMLElement>('#field');
+if (field) void import('./field').then(({ initField }) => initField(field)).catch(() => { /* The form works as an ordinary form. */ });
 initLeaving(async (href) => {
   const response = await fetch(href);
   if (!response.ok) throw new Error(String(response.status));

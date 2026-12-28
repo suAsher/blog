@@ -1,22 +1,22 @@
+{{define "about-row"}}<span class="post-meta">{{with .Place}}<span class="badge" data-hue="{{$.Hue}}">{{.}}</span>{{end}}<span>约 {{.ReadingMinutes}} 分钟</span></span>{{end}}
 {{define "rows"}}<ol class="posts">{{range .}}
-  <li class="post"><a class="post-link" href="/blog/{{.ID}}/"><span class="post-title">{{.Title}}</span>{{with lead .Description}}<span class="post-desc">{{.}}</span>{{end}}</a></li>{{end}}
+  <li class="post"><a class="post-link" href="/blog/{{.ID}}/"><span class="post-title">{{.Title}}</span>{{with lead .Description}}<span class="post-desc">{{.}}</span>{{end}}{{template "about-row" .}}</a></li>{{end}}
+</ol>{{end}}
+{{define "cards"}}<ol class="fresh">{{range .}}
+  <li><a class="fresh-card" href="/blog/{{.ID}}/"><span class="post-title">{{.Title}}</span>{{with lead .Description}}<span class="post-desc">{{.}}</span>{{end}}{{template "about-row" .}}</a></li>{{end}}
 </ol>{{end}}
 
 {{define "list"}}{{template "head" .}}
-{{with .List.Browse}}{{if .Front}}<div class="front">
-<header class="front-head"><h1{{if not .Title}} class="cat-label"{{end}}>{{or .Title $.Site.Title}}</h1>{{if and $.Description (not .Title)}}<p>{{$.Description}}{{if $.About}} <a href="/blog/about/">关于作者</a>{{end}}</p>{{end}}</header>
-{{.Body}}
-</div>{{else}}{{.Body}}{{end}}{{else}}{{if .List.Latest}}<section class="wrap hero">
+{{with .List.Browse}}{{.Body}}{{else}}{{if and .List.Latest (not .HasDirectory)}}<section class="wrap hero">
   {{template "rings"}}
   <h1>{{.Site.Title}}</h1>
   {{if .Description}}<p class="lede">{{.Description}}{{if .About}} <a href="/blog/about/">关于作者</a>{{end}}</p>{{end}}
 </section>{{end}}{{end}}
-{{if .List.Browse}}{{with .List.Fresh}}<section class="wrap list-page"><h2 class="band-title">最新文章</h2>{{template "rows" .}}
-<nav class="pages" aria-label="更多"><a class="is-older" href="/blog/?view=latest">更早的文章 →</a></nav></section>{{end}}
+{{if .List.Browse}}{{with .List.Fresh}}<section class="wrap list-page"><div class="band"><h2 class="band-title">最新文章</h2><a href="/blog/?view=latest">按时间看全部 →</a></div>{{template "cards" .}}</section>{{end}}
 {{else}}<div class="wrap list-page">
 {{if .List.Tag}}<header class="browse-head"><nav class="crumbs" aria-label="位置"><a href="/blog/">全部文章</a></nav><h1>{{.List.Tag}}</h1></header>{{end}}
-{{if .List.Documents}}{{if .List.Latest}}<h2 class="band-title">最新文章</h2>{{end}}{{template "rows" .List.Documents}}
-{{if or .List.Newer .List.Older}}<nav class="pages" aria-label="翻页">{{with .List.Newer}}<a rel="prev" href="{{.}}">← 较新的文章</a>{{end}}{{with .List.Older}}<a class="is-older" rel="next" href="{{.}}">更早的文章 →</a>{{end}}</nav>{{end}}
+{{if .List.Documents}}{{if .List.Latest}}{{if .HasDirectory}}<header class="browse-head"><h1>最新文章</h1><p>按发布时间排，不含索引和导读。</p></header>{{else}}<h2 class="band-title">最新文章</h2>{{end}}{{end}}{{template "rows" .List.Rows}}
+{{if or .List.Newer .List.Older}}<nav class="pages" aria-label="翻页">{{with .List.Newer}}<a rel="prev" href="{{.}}">← 较新的文章</a>{{end}}<span class="pages-at">第 {{.List.Page}} / {{.List.Pages}} 页</span>{{with .List.Older}}<a class="is-older" rel="next" href="{{.}}">更早的文章 →</a>{{end}}</nav>{{end}}
 {{else}}<section class="empty"><p>还没有公开的文章。</p></section>{{end}}
 </div>{{end}}
 {{template "foot" .}}{{end}}

@@ -1,9 +1,16 @@
 {{define "stage"}}{{$v := .}}<section class="stage" data-stage>
 <canvas class="stage-art" aria-hidden="true"></canvas>
-<nav class="stage-list" aria-label="分类"><ol>{{range $i, $item := items $v}}<li{{if eq $i 0}} class="is-on"{{end}}>
-  <a href="{{topic $v.Site .Topic}}" data-rings="{{.Rings}}" data-hue="{{.Tone}}">{{.Title}}</a>
+<div class="stage-side">
+<header class="stage-intro">{{if .Topic}}<h1>{{.Topic.Title}}</h1>{{else if .Site.Name}}<h1>{{.Site.Name}}</h1>{{else}}<p class="stage-name">全部文章</p>{{end}}
+  {{if not .Topic}}{{with .Site.Motto}}<p>{{.}}</p>{{end}}<p class="stage-size">{{.Counts.Chapters}} 章 · {{.Counts.Texts}} 篇</p>{{end}}
+  <p class="stage-ways"><a href="{{.Site.Catalog}}">进入技术目录</a><a href="{{.Site.Latest}}">最新文章</a></p>
+</header>
+<nav class="stage-list" aria-label="分类"><ol>{{range $i, $item := items $v}}<li class="{{if eq $i 0}}is-on {{end}}{{if .Lead}}is-lead{{end}}">
+  <a href="{{topic $v.Site .Topic}}" data-rings="{{.Rings}}" data-hue="{{.Tone}}" data-title="{{.Title}}"><span class="stage-number" aria-hidden="true">{{.Number}}</span>{{.Title}}</a>
   <div class="stage-peek">{{with .Note}}<p>{{.}}</p>{{end}}<ul>{{range .Peek}}<li><a href="{{article $v.Site .ID}}">{{short .}}</a></li>{{end}}</ul></div>
 </li>{{end}}</ol></nav>
+</div>
+<span class="stage-lip" aria-hidden="true"></span>
 </section>{{end}}
 
 {{define "split"}}{{$v := .}}{{with .Item}}<div class="split">
@@ -21,7 +28,7 @@
 
 {{define "menu"}}{{$v := .}}<details class="menu-item menu-all"><summary>分类</summary>
 <div class="menu-panel" data-stage="menu"><canvas class="stage-art" aria-hidden="true"></canvas>
-<nav class="stage-list" aria-label="全部分类"><ol>{{range items $v}}<li><a href="{{topic $v.Site .Topic}}" data-rings="{{.Rings}}" data-hue="{{.Tone}}">{{.Title}}</a></li>{{end}}</ol></nav>
+<nav class="stage-list" aria-label="全部分类"><ol>{{range items $v}}<li{{if .Lead}} class="is-lead"{{end}}><a href="{{topic $v.Site .Topic}}" data-rings="{{.Rings}}" data-hue="{{.Tone}}" data-title="{{.Title}}"><span class="stage-number" aria-hidden="true">{{.Number}}</span>{{.Title}}</a></li>{{end}}</ol></nav>
 <p class="menu-foot"><a href="{{mode $v.Site "components"}}">知识点速查</a><a href="{{mode $v.Site "trails"}}">专题路线</a><a href="{{$v.Site.List}}">回到首页</a></p>
 </div></details>
 <a href="{{.Site.Latest}}">最新</a>

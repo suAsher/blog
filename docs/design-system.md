@@ -13,9 +13,11 @@ Growth rings are the site's one illustration, taken from its own line 让知识�
 
 ## Article opening and paper
 
-- An article opens on a full-width cover in its topic colour, with its own rings grown out behind the title. `Go 100｜重试之前…` is set as a small line and a headline, and a numbered chapter carries its number at the heart of the rings. The stored title and the heading's text never change.
+- An article opens on a full-width cover of dark ink, lit by its topic colour from behind its own rings. `Go 100｜重试之前…` is set as a small line and a headline, and a numbered chapter carries its number at the heart of the rings. The stored title and the heading's text never change.
 - The text lies on a sheet of paper over the foot of the cover. The sheet's margins are added outside the reading width, so line length still follows the reading settings.
-- Topic colour is for headings, table heads, quotes, inline code and progress. Links and buttons keep the one action colour.
+- Topic colour marks where something begins and nothing else: the light on the cover, the mark before a heading, the thin line of a quote or a chapter card, the dot of a badge. Header, links, buttons, active states, inline code, tables and progress use the neutral colours and the one accent. `.prose` sets `--tone` to the accent for that; `--chapter` still holds the topic colour.
+- The public bar has the cover's ink over the cover and is the ordinary bar once the cover has passed (`src/public-reader/length.ts`).
+- Titles use weight 640, 1.25 line height and −0.02em. Heavier weights turn PingFang into its boldest cut beside a different Latin one.
 - Private styles are in `src/styles/article/cover.css`. `auth/public/cover.go` is a port of the generator in `src/lib/rings.ts`; `cover_test.go` and `article-cover.spec.ts` fail when the two sites would draw different covers.
 
 ## Reading components
@@ -36,15 +38,15 @@ Nothing in the directory may change the order or wording inside `#article-body`,
 
 ## Lists and the header
 
-One classification is shown to readers: the chapters of the directory, in the order of its index. The names of its divisions are never shown. The front of the list is the stage described below, with the newest articles under it; a category has a page of its own; 最新 is the only list by time and leaves indexes and guides out. A group with more than six chapters is a course: it is one entry and shows its chapters inside. Categories, series and tags stay in the data and in addresses, and appear as one removable chip when a link used them. Counts are shown only as the answer to a search or a filter.
+One classification is shown to readers: the chapters of the directory, in the order of its index. The names of its divisions are never shown. The front of the list is the stage described below, with the newest articles under it; a category has a page of its own; 最新 is the only list by time and leaves indexes and guides out. A group with more than six chapters is a course: it is one entry and shows its chapters inside. Categories, series and tags stay in the data and in addresses, and appear as one removable chip when a link used them. Counts are shown as the answer to a search or a filter, and once on the front as the size of the site.
 
-`src/reader-kit/menu.css`, `menu.ts` and `stage/` serve both sites; the HTML comes from `auth/catalog/templates/browse.html`. The bar holds 分类, 最新, 技术目录 and, signed in, 工作台. The entries are `<details>`, so they open without a script. Below 860 px they become one full page behind the menu button. On an article the bar takes the cover's colour; above a stage it is as dark as the stage.
+`src/reader-kit/menu.css`, `menu.ts` and `stage/` serve both sites; the HTML comes from `auth/catalog/templates/browse.html`. The bar holds 分类, 最新, 技术目录 and, signed in, 工作台. The entries are `<details>`, so they open without a script. Below 860 px they become one full page behind the menu button. On an article the bar has the cover's ink; above a stage it is as dark as the stage.
 
 ### The stage
 
 A category is drawn as rings of metal, one for each of its sections (for a course, one for each chapter), as wide and as tall as that section is rich. The title seeds the outline, so a category always looks the same. `stage/shape.ts` holds the numbers, `shaders.ts` the material, `stage.ts` the drawing in plain WebGL 2 without a library, and `index.ts` the behaviour.
 
-- **Front:** all names are visible at once on the left; the one pointed at stands on the stage with its first articles. Nothing changes by itself. On a phone the sculpture stays at the top and follows the name being scrolled to.
+- **Front:** all names are visible at once on the left; the one pointed at stands on the stage with its first articles. Nothing changes by itself. The names stand by chapter number, as in the directory, with air between groups; colours follow the order of the index. On a phone the name of the site, one line, two ways in and all categories come first, and the sculpture is the air behind them.
 - **One category:** the plan of its rings on the left, its sections and articles on the right. The ring of the section being read stands up; a ring can be pressed to go to its section.
 - **Long categories:** more than 20 articles bring a bar that stays in sight, with a field for words or a lesson number and a list of sections (`stage/tools.ts`).
 - **One set of rules:** `terms.ts` repeats the word rules of `auth/catalog/search.go`; a unit test compares their short names.
@@ -77,7 +79,7 @@ An article's cover says where the text belongs, its title and its length; tags f
 | Cover | `--cover`, `--cover-deep`, `--cover-ring`, `--on-cover`, `--mark-*` | The indigo cover and its arcs, in both appearances |
 | Information | `--blue`, `--blue-bg` | Context notices and supporting surfaces |
 | Feedback | `--danger` | Error text |
-| Interaction | `--hover`, `--scrim` | Hover fill, dialog backdrop |
+| Interaction | `--hover`, `--scrim`, `--scrollbar` | Hover fill, dialog backdrop, the thin bar of every scrolling area |
 | Elevation | `--shadow`, `--shadow-raised` | Menus and dialogs only; cards use a border |
 | Scale | `--space-1` through `--space-9`, `--text-xs` through `--text-display` | Shared dimensions for new components |
 | Shape | `--radius-sm` through `--radius-xl`, `--radius-pill` | Controls, panels, pill navigation |

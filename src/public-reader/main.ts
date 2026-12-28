@@ -6,11 +6,13 @@ import { enhanceCode } from '../reader-kit/code';
 import { enhanceImages } from '../reader-kit/image';
 import { enhanceTables } from '../reader-kit/table';
 import { followContents } from '../reader-kit/contents';
+import { showLength } from './length';
 
 const headline = document.querySelector<HTMLElement>('.title-headline');
 if (headline) wordWrap(headline);
 followContents(document.querySelectorAll<HTMLElement>('.contents-side, .contents-inline'));
 const body = document.querySelector<HTMLElement>('.prose');
+if (body) showLength(body);
 if (body && !body.dataset.kit) {
   body.dataset.kit = 'ready';
   enhanceCode(body);

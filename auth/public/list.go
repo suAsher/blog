@@ -12,8 +12,11 @@ import (
 )
 
 const (
-	pageSize  = 40 // articles on one page of a plain list
+	pageSize  = 24 // articles on one page of a plain list
 	freshSize = 9
+
+	// Said above the classification when the site has no description of its own.
+	motto = "从 Linux、Go 写到 GPU 集群和推理服务，按章整理，随时能查。"
 )
 
 type listPage struct {
@@ -21,8 +24,25 @@ type listPage struct {
 	Latest       bool
 	Browse       *catalog.Browse
 	Documents    []content.PublicSummary
-	Fresh        []content.PublicSummary // the newest articles, below the classification
+	Rows         []listRow // one page of the documents
+	Fresh        []listRow // the newest articles, below the classification
 	Older, Newer string
+	Page, Pages  int
+}
+
+// listRow is an article with the chapter it belongs to.
+type listRow struct {
+	content.PublicSummary
+	Place string
+	Hue   int
+}
+
+func (l library) row(d content.PublicSummary) listRow {
+	row := listRow{PublicSummary: d}
+	if p := l.directory.Place(d.ID); p != nil {
+		row.Place, row.Hue = p.Chapter.Title, l.directory.Hue(p.Chapter.Key)
+	}
+	return row
 }
 
 // list is the front page. With a directory it shows every topic on its own;
@@ -59,7 +79,15 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 			canonical, title = "/blog/?view=latest", "最新文章 · "+h.site.Title
 		}
 	default:
-		browse, found, err := index.directory.Browse(site, topic)
+		own := site
+		own.Name, own.Motto = h.site.Title, h.site.Description
+		if own.Motto == "" && index.about != nil {
+			own.Motto = index.about.Description
+		}
+		if own.Motto == "" {
+			own.Motto = motto
+		}
+		browse, found, err := index.directory.Browse(own, topic)
 		if err != nil || !found {
 			h.notFound(w, index.about)
 			return
@@ -72,7 +100,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		if browse.Front && topic == "" {
 			for _, d := range index.Documents {
 				if !index.aside[d.ID] && len(view.Fresh) < freshSize {
-					view.Fresh = append(view.Fresh, d)
+					view.Fresh = append(view.Fresh, index.row(d))
 				}
 			}
 		}
@@ -105,7 +133,10 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		if n < last {
 			view.Older = link(n + 1)
 		}
-		view.Documents = view.Documents[(n-1)*pageSize : min(n*pageSize, len(view.Documents))]
+		view.Page, view.Pages = n, last
+		for _, d := range view.Documents[(n-1)*pageSize : min(n*pageSize, len(view.Documents))] {
+			view.Rows = append(view.Rows, index.row(d))
+		}
 	}
 	description := h.site.Description
 	if description == "" && index.about != nil {

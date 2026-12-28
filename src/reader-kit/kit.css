@@ -56,7 +56,8 @@
   padding: 0 6px 0 16px;
   border-bottom: 1px solid var(--line);
   border-radius: 13px 13px 0 0;
-  background: var(--surface-raised);
+  /* A clear step darker than the code, and opaque: long blocks scroll under it. */
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface-raised));
   font: max(12px, 0.75rem) / 1.4 var(--font-sans);
 }
 /* A long block keeps its tools within reach while it is on screen. */
@@ -74,6 +75,7 @@ html:has(.is-tall > .code-bar:focus-within) {
   margin-right: auto;
   color: var(--text);
   font-family: var(--mono);
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -81,6 +83,8 @@ html:has(.is-tall > .code-bar:focus-within) {
   content: " · " attr(data-lines);
   color: var(--muted);
   font-family: var(--font-sans);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 .code-hint,
 .table-hint {
@@ -208,8 +212,8 @@ html:has(.is-tall > .code-bar:focus-within) {
 }
 .prose :is(.table-wrap, .viewer-table) th {
   border-bottom-color: color-mix(in srgb, var(--tone, var(--accent)) 34%, transparent);
-  background: color-mix(in srgb, var(--tone, var(--accent)) 11%, var(--surface));
-  color: var(--tone, var(--accent));
+  background: var(--surface-raised);
+  color: var(--text);
   white-space: normal;
 }
 .prose :is(.table-wrap, .viewer-table) tbody tr:nth-child(even) td {

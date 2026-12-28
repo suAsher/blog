@@ -26,6 +26,8 @@ type Site struct {
 	Topic   string // one topic of that list, up to its name
 	Latest  string // the same list by time
 	Feed    string
+	Name    string // of the site and one line about it, above the classification;
+	Motto   string // the signed-in pages have their own headings
 }
 
 func (s Site) article(id string) string { return s.Article + id + "/" }
@@ -77,6 +79,7 @@ var pages = func() *template.Template {
 		"mode":  func(s Site, name string) string { return s.Catalog + "?view=" + name },
 		"short": shortTitle,
 		"count": func(s *Section) int { return len(s.Articles) },
+		"hue":   func(v view, key string) int { return v.Catalog.Hue(key) },
 		"items": func(v view) []Item {
 			if v.Some != nil {
 				return v.Some

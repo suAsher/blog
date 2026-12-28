@@ -1,5 +1,5 @@
 {{define "field"}}{{template "head" .}}{{with .Field}}
-<div class="wrap field">
+<div class="wrap field" id="field">
 <header class="cat-head">
   <h1>工程现场</h1>
   <p>在机器前量过、查过、判断过的事。每条都写明条件、代价和没有测到的部分，点进去是原文。</p>
@@ -8,9 +8,11 @@
 <div class="field-layout">
   <details class="field-filters" {{if .Chosen}}open{{end}}><summary>筛选{{with .Chosen}}（{{len .}}）{{end}}</summary>
     <form action="/blog/field/" method="get">
-      {{range .Filters}}{{$key := .Key}}<fieldset><legend>{{.Title}}</legend>{{range .Options}}<label><input type="checkbox" name="{{$key}}" value="{{.Name}}"{{if .Checked}} checked{{end}}> {{.Name}} <small>{{.Count}}</small></label>{{end}}</fieldset>{{end}}
+      <div class="field-options">
+      {{range .Filters}}{{$key := .Key}}<fieldset><legend>{{.Title}}</legend>{{range .Options}}<label><input type="checkbox" name="{{$key}}" value="{{.Name}}"{{if .Checked}} checked{{end}}> {{.Name}} <small>{{.Count}}</small></label>{{end}}{{with .More}}<details class="field-more"><summary>展开其余 {{len .}} 个</summary>{{range .}}<label><input type="checkbox" name="{{$key}}" value="{{.Name}}"> {{.Name}} <small>{{.Count}}</small></label>{{end}}</details>{{end}}</fieldset>{{end}}
       <fieldset><legend>排序</legend><label><input type="radio" name="sort" value=""{{if not .Recent}} checked{{end}}> 编辑精选在前</label><label><input type="radio" name="sort" value="recent"{{if .Recent}} checked{{end}}> 按记录时间</label></fieldset>
-      <p><button type="submit" class="cat-go">查看结果</button> <a href="/blog/field/">清空</a></p>
+      </div>
+      <p class="field-apply"><button type="submit" class="cat-go">查看 {{.Found}} 篇</button><a href="/blog/field/">重置</a></p>
     </form>
   </details>
   <section class="field-list" aria-label="案例">
@@ -27,7 +29,7 @@
       </dl>
       <p class="field-facts">{{with .Project}}<span>{{.}}</span>{{end}}<span>记录时间：{{with .Date}}{{.}}{{else}}未注明{{end}}</span><span>来源：{{.Origin}}</span></p>
       <p class="field-links"><a href="{{fieldURL .ID .Anchor}}">核对原始记录</a>{{if .Chapter}}<a href="{{.ChapterURL}}">{{.Chapter}}</a>{{end}}{{if .Related}}<a href="/blog/{{.Related}}/">{{if eq .Status "已被新结论替代"}}替代它的结论{{else}}相关判断{{end}}：{{.RelatedTitle}}</a>{{end}}</p>
-    </article>{{else}}<p>没有同时符合这些条件的案例。<a href="/blog/field/">清空筛选</a></p>{{end}}
+    </article>{{else}}<p class="field-none">没有同时符合这些条件的案例。<a href="/blog/field/">清空筛选</a></p>{{end}}
   </section>
 </div>
 </div>{{end}}

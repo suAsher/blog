@@ -1,5 +1,8 @@
 * {
   box-sizing: border-box;
+  /* Shared with the workspace: every area that scrolls has the same thin bar. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
 }
 html {
   scroll-behavior: smooth;

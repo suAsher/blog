@@ -3,9 +3,9 @@
 :root {
   color-scheme: dark;
   --font-sans:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang SC",
+    "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, "Cascadia Code", "JetBrains Mono", Consolas, "Liberation Mono", monospace;
   font-family: var(--font-sans);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -29,7 +29,8 @@
   --danger: #f2a39a;
   --code-comment: #9ba3b7;
   --code-warm: #e6bf92;
-  --header: #161a25f5;
+  --header: #161a25;
+  --scrollbar: #d3dcff38;
   --input: #141823;
   --card: var(--surface);
   --glow: #a3b8ff0f;
@@ -108,7 +109,8 @@
   --danger: #b3261e;
   --code-comment: #5b647c;
   --code-warm: #8a4b0f;
-  --header: #fffffff5;
+  --header: #ffffff;
+  --scrollbar: #1b23403d;
   --input: #f7f8fc;
   --card: var(--surface);
   --glow: #2c4ec208;

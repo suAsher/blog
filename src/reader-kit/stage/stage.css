@@ -11,9 +11,19 @@
 .stage {
   position: relative;
   display: flex;
-  min-height: 620px;
-  height: calc(100svh - var(--bar, 64px));
+  min-height: 580px;
+  /* The sheet of the newest articles shows its edge under the picture. */
+  height: calc(100svh - var(--bar, 64px) - 36px);
   overflow: clip;
+}
+/* The page goes on as a sheet laid over the foot of the stage. */
+.stage-lip {
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 -1px;
+  height: 29px;
+  border-radius: 28px 28px 0 0;
+  background: var(--bg, var(--surface));
 }
 .stage-art {
   position: absolute;
@@ -40,8 +50,8 @@
   position: absolute;
   z-index: 1;
   inset: auto 0 0;
-  height: 32%;
-  background: linear-gradient(#04060f00, #04060fbf 60%);
+  height: 34%;
+  background: linear-gradient(#04060f00, #04060fbf 55%, #0d1430);
   pointer-events: none;
 }
 .stage-art[data-ready] {
@@ -50,11 +60,49 @@
 .stage-art:active {
   cursor: grabbing;
 }
-.stage-list {
-  position: relative;
+.stage-side {
   z-index: 2;
   align-self: center;
-  padding: 24px 0 24px clamp(24px, 5.5vw, 96px);
+  padding: 8px 0 36px clamp(24px, 5.5vw, 96px);
+  pointer-events: none;
+}
+.stage-intro {
+  max-width: 32em;
+  margin-bottom: clamp(14px, 3svh, 30px);
+}
+.stage-intro :is(h1, p) {
+  margin: 0;
+}
+.stage-intro :is(h1, .stage-name) {
+  color: #fff;
+  font-size: clamp(max(12px, 1.625rem), 2.4vw, max(12px, 2.25rem));
+  font-weight: 640;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.stage-intro > p:not(.stage-name) {
+  margin-top: 8px;
+  color: #ffffffb8;
+  font-size: max(12px, 0.9375rem);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+.stage-intro > .stage-size {
+  margin-top: 4px;
+  color: #ffffff8f;
+  font-size: max(12px, 0.8125rem);
+  font-variant-numeric: tabular-nums;
+}
+/* On a wide window the bar above already holds both ways. */
+.stage-intro > .stage-ways {
+  display: none;
+}
+.stage-list {
+  z-index: 2;
+}
+.menu-panel > .stage-list {
+  align-self: center;
+  padding: 24px 0 24px calc((100% - var(--header-width)) / 2);
   pointer-events: none;
 }
 .stage-list ol,
@@ -68,19 +116,31 @@
   display: block;
   width: fit-content;
   padding-right: 20px;
-  color: #ffffffa6;
-  font-size: clamp(max(12px, 1rem), 2.6svh, max(12px, 1.75rem));
-  font-weight: 500;
+  color: #ffffffb3;
+  font-size: clamp(max(12px, 0.875rem), 1.95svh, max(12px, 1.125rem));
+  font-weight: 450;
   line-height: 1.8;
   text-decoration: none;
   white-space: nowrap;
   pointer-events: auto;
 }
+/* A little air between the groups says what belongs together, without names. */
+.stage-list li.is-lead:not(:first-child) {
+  margin-top: clamp(4px, 1.1svh, 11px);
+}
+.stage-number {
+  display: inline-block;
+  min-width: 2.1em;
+  color: #ffffff80;
+  font-size: max(12px, 0.8125em);
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
 .stage-list ol > li > a::before {
   content: "";
   position: absolute;
   top: 50%;
-  left: 0;
+  left: -1.1em;
   width: 0.5em;
   height: 0.5em;
   margin-top: -0.25em;
@@ -90,11 +150,10 @@
 }
 .stage-list li.is-on > a {
   color: #fff;
-  font-weight: 700;
+  font-weight: 640;
   translate: 1.1em 0;
 }
 .stage-list li.is-on > a::before {
-  left: -1.1em;
   opacity: 1;
 }
 .stage a:focus-visible,
@@ -104,7 +163,7 @@
 /* Something to read straight away: the category on the stage names its first articles. */
 .stage-peek {
   position: absolute;
-  bottom: clamp(18px, 4svh, 40px);
+  bottom: calc(clamp(14px, 3svh, 30px) + 29px);
   left: calc(69vw - 210px);
   display: none;
   width: 420px;
@@ -114,15 +173,22 @@
   display: block;
 }
 .stage-peek p {
-  margin: 0 0 6px;
+  margin: 0 0 10px;
   color: #ffffffb3;
   font-size: max(12px, 0.875rem);
 }
+.stage-peek ul {
+  display: grid;
+  gap: 8px;
+}
 .stage-peek a {
+  position: relative;
   display: block;
   overflow: hidden;
-  padding: 7px 0;
-  border-top: 1px solid #ffffff24;
+  padding: 9px 40px 9px 16px;
+  border: 1px solid #ffffff1f;
+  border-radius: 12px;
+  background: #0b1022b8;
   color: #fff;
   font-size: max(12px, 0.9375rem);
   line-height: 1.6;
@@ -130,36 +196,19 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.stage-peek a:hover {
-  border-color: var(--tone);
-}
-.front {
-  position: relative;
-  background: #04060f;
-}
-.front-head {
+.stage-peek a::after {
+  content: "→";
   position: absolute;
-  z-index: 1;
-  top: clamp(16px, 4svh, 40px);
-  right: clamp(24px, 5.5vw, 96px);
-  max-width: 420px;
-  color: #ffffffb3;
-  text-align: right;
+  right: 15px;
+  color: #ffffff80;
 }
-.front-head h1 {
-  margin: 0;
-  color: #fff;
-  font-size: max(12px, 1.5rem);
-  font-weight: 700;
+.stage-peek a:hover {
+  border-color: color-mix(in srgb, var(--tone) 70%, transparent);
+  background: #141b36e6;
 }
-.front-head p {
-  margin: 2px 0 0;
-  font-size: max(12px, 0.875rem);
-}
-.front-head a {
+.stage-peek a:hover::after {
   color: #fff;
 }
-
 /* One category: its plan stays in place while the sections pass beside it. */
 .split {
   display: grid;
@@ -186,9 +235,11 @@
   margin: 0;
 }
 .split-art h1 {
-  font-size: clamp(max(12px, 1.75rem), 3.4vw, max(12px, 3rem));
-  font-weight: 720;
-  line-height: 1.2;
+  font-size: clamp(max(12px, 1.75rem), 3.2vw, max(12px, 2.75rem));
+  font-weight: 640;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 .split-art p {
   max-width: 30em;
@@ -278,8 +329,9 @@
 }
 .part h2 {
   margin: 0;
-  font-size: max(12px, 1.375rem);
-  font-weight: 680;
+  font-size: max(12px, 1.3125rem);
+  font-weight: 620;
+  letter-spacing: -0.01em;
   line-height: 1.4;
 }
 .part h2::before {
@@ -360,20 +412,24 @@
   color: var(--accent);
 }
 
-body:has(main :is(.stage, .split, .is-known)) .page-backdrop {
+body:has(main :is(.stage, .split, .is-stage-known)) .page-backdrop {
   display: none;
 }
 /* The bar belongs to the picture below it. */
-body:has(main :is(.stage, .split, .is-known)) .site-header,
+body:has(main :is(.stage, .split, .is-stage-known)) .site-header,
 .site-header:has(.menu-all[open]) {
   --nav-ink: #fff;
   --nav-soft: #c3cbe6;
   --nav-hover: #ffffff1f;
-  --header-width: calc(100% - 2 * clamp(24px, 5.5vw, 96px));
   border-color: transparent;
   background: #04060f;
 }
-body:has(main :is(.stage, .split, .is-known)) :is(.header-search, .search-trigger),
+/* Only a page that begins with the stage has the stage's margins: a bar that
+   changed its width with the menu would move the entry away from the pointer. */
+body:has(main :is(.stage, .split, .is-stage-known)) .site-header {
+  --header-width: calc(100% - 2 * clamp(24px, 5.5vw, 96px));
+}
+body:has(main :is(.stage, .split, .is-stage-known)) :is(.header-search, .search-trigger),
 .site-header:has(.menu-all[open]) :is(.header-search, .search-trigger) {
   border-color: #ffffff24;
   background: #ffffff14;
@@ -390,15 +446,30 @@ body:has(main :is(.stage, .split, .is-known)) :is(.header-search, .search-trigge
   }
   .menu-all > .menu-panel {
     display: flex;
-    height: calc(100svh - var(--bar, 64px));
+    height: min(calc(100svh - var(--bar, 64px) - 40px), 780px);
     max-height: none;
-    border: 0;
-    background: #04060f;
+    overflow: hidden;
+    border: 1px solid #ffffff29;
+    border-width: 1px 0;
+    border-radius: 0 0 24px 24px;
+    background: #080c1b;
+    box-shadow: 0 24px 60px #0000008c;
     color: #fff;
+  }
+  /* What lies under the open panel steps back. */
+  .site-header:has(.menu-all[open])::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: 100vh;
+    background: #04060f99;
   }
   .menu-all .menu-foot {
     position: absolute;
-    right: clamp(24px, 5.5vw, 96px);
+    right: calc((100% - var(--header-width)) / 2);
     bottom: 32px;
     padding: 0;
     border: 0;
@@ -415,6 +486,17 @@ body:has(main :is(.stage, .split, .is-known)) :is(.header-search, .search-trigge
     transition:
       translate 0.35s cubic-bezier(0.16, 1, 0.3, 1),
       color 0.2s;
+  }
+  .stage-peek a {
+    transition:
+      border-color 0.2s,
+      background 0.2s;
+  }
+  .stage-peek a::after {
+    transition: translate 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .stage-peek a:hover::after {
+    translate: 4px 0;
   }
   .is-on > .stage-peek {
     animation: peek-in 0.45s cubic-bezier(0.16, 1, 0.3, 1);
@@ -438,46 +520,102 @@ body:has(main :is(.stage, .split, .is-known)) :is(.header-search, .search-trigge
   }
 }
 @media (max-width: 860px) {
-  body:has(main :is(.stage, .split, .is-known)) .site-header {
+  body:has(main :is(.stage, .split, .is-stage-known)) .site-header {
     --header-width: calc(100% - 32px);
   }
-  /* The sculpture stays at the top while the names pass beneath it. */
+  /* Who this is and where to go comes first; the sculpture is the air behind it. */
   .stage {
     display: block;
     height: auto;
     min-height: 0;
+    background: linear-gradient(#0a1024, #04060f 420px);
   }
   .stage > .stage-art {
-    position: sticky;
-    z-index: 3;
-    top: var(--split-top, 0px);
-    height: 40svh;
-    touch-action: pan-y;
+    height: 380px;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(#000 45%, #0000);
+    mask-image: linear-gradient(#000 45%, #0000);
   }
-  .stage::before,
+  .stage::before {
+    inset: 0 0 auto;
+    width: auto;
+    height: 380px;
+    background: linear-gradient(#04060f00 15%, #04060fd9 62%);
+  }
   .stage::after {
     display: none;
   }
-  .stage-list {
-    padding: 4px 24px 40px;
+  .stage-side {
+    position: relative;
+    padding: 156px 20px 56px;
+    pointer-events: auto;
   }
-  .stage-list ol > li > a {
+  .stage-intro {
+    margin-bottom: 26px;
+  }
+  .stage-intro :is(h1, .stage-name) {
+    font-size: max(12px, 1.875rem);
+  }
+  .stage-intro > .stage-size {
+    color: #ffffffa6;
+  }
+  .stage-intro > .stage-ways {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .stage-ways > a {
+    display: grid;
+    place-items: center;
+    min-height: 48px;
+    border: 1px solid #ffffff47;
+    border-radius: 12px;
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .stage-ways > a:first-child {
+    border-color: #fff;
+    background: #fff;
+    color: #101a3d;
+  }
+  .stage-side ol {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .stage-side .stage-list li.is-lead:not(:first-child) {
+    margin-top: 0;
+  }
+  .stage-side ol > li > a {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
     width: auto;
-    padding: 9px 0;
-    font-size: max(12px, 1.25rem);
-    line-height: 1.5;
+    height: 100%;
+    min-height: 48px;
+    padding: 6px 10px 6px 13px;
+    border: 1px solid #ffffff1f;
+    border-radius: 12px;
+    background: #ffffff0d;
+    color: #ffffffe6;
+    font-size: max(12px, 0.875rem);
+    line-height: 1.4;
     white-space: normal;
+  }
+  .stage-side ol > li > a > .stage-number {
+    flex: none;
+  }
+  .stage-side ol > li.is-on > a {
+    font-weight: 450;
+    translate: none;
+  }
+  .stage-side ol > li > a::before {
+    display: none;
   }
   .is-on > .stage-peek {
     display: none;
-  }
-  .front-head {
-    position: static;
-    max-width: none;
-    text-align: left;
-  }
-  .front-head > :not(.cat-label) {
-    padding: 16px 24px 0;
   }
   .split {
     display: block;
@@ -514,8 +652,19 @@ body:has(main :is(.stage, .split, .is-known)) :is(.header-search, .search-trigge
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 24px;
   }
+  .menu-all .stage-list li.is-lead:not(:first-child) {
+    margin-top: 0;
+  }
+  .menu-all .stage-number {
+    color: var(--muted);
+  }
   .menu-all .stage-list ol > li > a {
+    display: flex;
+    align-items: baseline;
+    width: auto;
     padding-block: 10px;
+    padding-right: 0;
+    white-space: normal;
     color: var(--text);
     font-size: max(12px, 0.9375rem);
     font-weight: 400;

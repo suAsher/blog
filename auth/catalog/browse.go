@@ -22,6 +22,8 @@ func (c *Catalog) GroupOf(chapter *Chapter) *Group {
 // as wide as that part is rich, so the picture changes with the articles.
 type Item struct {
 	Title, Note, Topic string
+	Number             string // of a chapter; a course has none
+	Lead               bool   // the first of its group
 	Tone               int
 	Parts              []Part
 	Peek               []*Article // a few articles to begin with
@@ -39,7 +41,7 @@ type Part struct {
 const tones = 6
 
 func chapterItem(ch *Chapter, at int) Item {
-	item := Item{Title: ch.Title, Note: ch.Note, Topic: ch.Key, Tone: at % tones, Peek: opening([]*Chapter{ch}, peekSize)}
+	item := Item{Title: ch.Title, Note: ch.Note, Topic: ch.Key, Number: ch.Key, Tone: at % tones, Peek: opening([]*Chapter{ch}, peekSize)}
 	for _, s := range ch.Sections {
 		item.Parts = append(item.Parts, Part{Key: s.Key, Title: s.Title, Note: s.Question, Articles: s.Articles, Jumps: s.Jumps})
 	}
@@ -58,19 +60,54 @@ func unitItem(g *Group, at int) Item {
 	return item
 }
 
-// Items lists the whole classification in the order of the index.
+// Items lists the whole classification by number, as the directory does. The
+// colours follow the order of the index, so they stay when a list is reordered.
 func (c *Catalog) Items() []Item {
-	var out []Item
+	tone, at := map[*Group]int{}, 0
 	for _, g := range c.Groups {
+		tone[g] = at
 		if g.Unit() {
-			out = append(out, unitItem(g, len(out)))
-			continue
+			at++
+		} else {
+			at += len(g.Chapters)
 		}
-		for _, ch := range g.Chapters {
-			out = append(out, chapterItem(ch, len(out)))
+	}
+	var out []Item
+	for _, g := range c.ByNumber() {
+		from := len(out)
+		if g.Unit() {
+			out = append(out, unitItem(g, tone[g]))
+		} else {
+			for i, ch := range g.Chapters {
+				out = append(out, chapterItem(ch, tone[g]+i))
+			}
+		}
+		if len(out) > from {
+			out[from].Lead = true
 		}
 	}
 	return out
+}
+
+// Hue is the colour of a chapter, the same one its rings have.
+func (c *Catalog) Hue(key string) int {
+	at := 0
+	for _, g := range c.Groups {
+		for i, ch := range g.Chapters {
+			if ch.Key == key {
+				if g.Unit() {
+					return i % tones
+				}
+				return (at + i) % tones
+			}
+		}
+		if g.Unit() {
+			at++
+		} else {
+			at += len(g.Chapters)
+		}
+	}
+	return 0
 }
 
 // Item finds the entry a topic stands for; nil for a division or a small group.

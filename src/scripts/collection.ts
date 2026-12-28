@@ -94,7 +94,7 @@ let drawn: Browse | undefined, shown = false;
 let picture: Node[] = [];
 function showStage(page: Browse | null) {
   const wanted = page && pictured() ? page : null;
-  stage?.classList.remove('is-coming', 'is-known');
+  stage?.classList.remove('is-coming', 'is-stage-known');
   if (list) list.hidden = Boolean(wanted && !wanted.front);
   headArea?.replaceChildren(element('h1', '', filtered() || !page ? '文章' : page.title || '最新文章'));
   document.title = `${wanted?.title || '全部文章'} · asher 知识空间`;
@@ -187,7 +187,7 @@ async function filter(write = true, append = false, place?: ListPlace) {
   } catch (error) {
     if (current !== version || error instanceof DOMException && error.name === 'AbortError') return;
     if (!append) container?.replaceChildren();
-    stage?.classList.remove('is-coming', 'is-known'); if (list) list.hidden = false;
+    stage?.classList.remove('is-coming', 'is-stage-known'); if (list) list.hidden = false;
     if (count) count.textContent = '读取失败，请重试。';
     if (more) { more.disabled = false; more.hidden = true; }
     setEmpty(true, true);

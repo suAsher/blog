@@ -127,7 +127,8 @@ export function initTree(tree: HTMLElement) {
     if (local) tree.before(pin);
   }
   let queued = 0;
-  side?.addEventListener('scroll', () => { clearTimeout(queued); queued = window.setTimeout(() => remember(tree), 200); }, { passive: true });
+  const passed = () => side?.classList.toggle('is-scrolled', side.scrollTop > 2);
+  side?.addEventListener('scroll', () => { passed(); clearTimeout(queued); queued = window.setTimeout(() => remember(tree), 200); }, { passive: true });
   if (!tree.classList.contains('is-local')) void restore(tree);
 }
 

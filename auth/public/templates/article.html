@@ -1,4 +1,4 @@
-{{define "contents"}}<ol>{{range .}}<li{{if eq .Depth 3}} class="is-sub"{{end}}><a href="#{{.Slug}}">{{.Text}}</a></li>{{end}}</ol>{{end}}
+{{define "contents"}}<ol>{{range .}}<li{{if eq .Depth 3}} class="is-sub"{{end}}><a href="#{{.Slug}}" title="{{.Text}}">{{.Text}}</a></li>{{end}}</ol>{{end}}
 
 {{define "article"}}{{template "head" .}}
 {{with .Article}}

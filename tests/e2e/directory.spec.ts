@@ -202,6 +202,20 @@ test("a case is shown to visitors only after its author said so", async ({ page,
     await expect(shown).toContainText("只测了一种长度");
     await expect(shown).toContainText("记录时间：未注明");
     expect(await still(guest)).toBeLessThanOrEqual(0);
+
+    // A choice shows its result at once, says so in the address, and can be taken back.
+    await guest.goto("/blog/field/");
+    const filters = guest.locator(".field-filters"), option = filters.getByRole("checkbox", { name: /SGLang/ });
+    if (!(await option.isVisible())) await filters.locator(":scope > summary").click();
+    await option.check();
+    await expect(guest).toHaveURL(/component=SGLang$/);
+    await expect(guest.locator(".field-chosen")).toContainText("SGLang");
+    await expect(filters.getByRole("button", { name: "查看 1 篇" })).toBeInViewport();
+    await filters.getByRole("link", { name: "重置" }).click();
+    await expect(guest).toHaveURL(/\/blog\/field\/$/);
+    await expect(option).not.toBeChecked();
+    await expect(guest.locator(".field-chosen")).toHaveCount(0);
+    expect(await still(guest)).toBeLessThanOrEqual(0);
     await shown.getByRole("link", { name: "核对原始记录" }).click();
     await expect(guest).toHaveURL(new RegExp(`${shelf.first.id}/#heading$`));
 
@@ -278,19 +292,13 @@ test("every category stands on the front, and opens beside its own plan", async 
     const canvas = guest.locator("main .stage canvas");
     await expect(canvas).toHaveAttribute("data-ready", "", { timeout: 20000 });
     expect(await still(guest)).toBeLessThanOrEqual(0);
-    // On a small window the names pass beneath the picture, not across it.
+    await expect(guest.getByRole("heading", { level: 1 })).toBeInViewport();
+    // On a small window the first screen says where one is and leads on, and the picture covers nothing.
     if (guest.viewportSize()!.width <= 860) {
-      await guest.evaluate(() => {
-        const names = document.querySelector<HTMLElement>("main .stage-list ol")!;
-        names.append(...Array.from({ length: 30 }, () => names.lastElementChild!.cloneNode(true)));
-        scrollTo({ top: 500, behavior: "instant" });
-      });
-      const covered = await canvas.evaluate((node) => {
-        const box = node.getBoundingClientRect();
-        return [0.3, 0.5, 0.7, 0.9].map((part) => document.elementFromPoint(40, box.top + box.height * part) === node);
-      });
-      expect(covered).toEqual([true, true, true, true]);
-      await ready(guest, "/blog/");
+      for (const link of [guest.getByRole("link", { name: "进入技术目录" }), guest.locator(".stage-ways").getByRole("link", { name: "最新文章" }), category(guest)]) {
+        await expect(link).toBeInViewport({ ratio: 1 });
+        await link.click({ trial: true });
+      }
     }
     // The picture does not vanish when the graphics card takes its context back.
     await canvas.evaluate((node: HTMLCanvasElement) => node.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext());
@@ -466,6 +474,8 @@ test("the open menu is plain, and the contents follow the text", async ({ browse
       await expect(guest.locator(".site-nav").getByRole("link", { name: "技术目录", exact: true })).toBeInViewport();
       // The entry of the open page can be read as well.
       await ready(guest, "/blog/catalog/");
+      // The page has its own field; there is no second one above it.
+      await expect(guest.locator(".header-search, .nav-search").filter({ visible: true })).toHaveCount(0);
       await openMenu(guest, "分类");
       const [ink, paper] = await guest.locator(".site-nav > a[aria-current]").evaluate((link) => [getComputedStyle(link).color, getComputedStyle(link.closest(".site-nav")!).backgroundColor]
         .map((colour) => (/[\d.]+/g[Symbol.match](colour) || []).slice(0, 3).reduce((sum, part) => sum + Number(part), 0)));
@@ -478,6 +488,15 @@ test("the open menu is plain, and the contents follow the text", async ({ browse
         await guest.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
         await expect(contents.last()).toHaveAttribute("aria-current", "true");
       }
+      // Past the cover the bar is the ordinary one, says how far one is, and there is a way back up.
+      await guest.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+      const bar = () => guest.locator(".site-header").evaluate((node) => getComputedStyle(node).backgroundColor);
+      await expect.poll(bar).toBe(colorScheme === "light" ? "rgb(255, 255, 255)" : "rgb(22, 26, 37)");
+      expect(await guest.locator(".read-line").evaluate((node) => node.getBoundingClientRect().width / innerWidth)).toBeGreaterThan(0.95);
+      await guest.getByRole("button", { name: "返回顶部" }).click();
+      await expect.poll(() => guest.evaluate(() => scrollY)).toBe(0);
+      await expect(guest.getByRole("button", { name: "返回顶部" })).toBeHidden();
+      await expect.poll(bar).toBe("rgb(10, 15, 32)");
       // Opening the whole tree keeps the pressed button in sight.
       await guest.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
       await guest.locator(".cat-locate").focus();

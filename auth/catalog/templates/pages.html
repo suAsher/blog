@@ -27,7 +27,7 @@
 {{define "groups"}}{{$v := .}}{{range .ByNumber}}
 <section class="cat-group"><h2>{{.Title}}</h2>
   <ol class="cat-chapters">{{range .Chapters}}
-    <li><a class="cat-chapter" href="{{chapterURL $v.Site .Key}}">
+    <li><a class="cat-chapter" href="{{chapterURL $v.Site .Key}}" data-hue="{{hue $v .Key}}">
       <span class="cat-number" aria-hidden="true">{{.Key}}</span>
       <span class="cat-name">{{.Title}}</span>
       <span class="cat-note">{{.Note}}</span>

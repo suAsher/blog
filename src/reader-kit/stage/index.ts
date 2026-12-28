@@ -10,10 +10,10 @@ function read(node: HTMLElement): Shape {
   return shape;
 }
 const small = () => matchMedia('(max-width: 860px)').matches;
-const STANDING = (): Framing => (small() ? { x: 0, y: -0.04, distance: 4.9 } : { x: innerWidth > 1180 ? 0.38 : 0.46, y: 0.24, distance: innerWidth > 1180 ? 4.5 : 5.2 });
+const STANDING = (): Framing => (small() ? { x: 0.3, y: 0.34, distance: 4.6 } : { x: innerWidth > 1180 ? 0.38 : 0.46, y: 0.24, distance: innerWidth > 1180 ? 4.5 : 5.2 });
 
-/** The list of categories: whichever is pointed at, focused or, on a phone,
- * scrolled to, stands on the stage. Choosing one is an ordinary link. */
+/** The list of categories: whichever is pointed at or focused stands on the
+ * stage. On a phone the first one stays. Choosing one is an ordinary link. */
 function initList(host: HTMLElement) {
   const canvas = host.querySelector('canvas'), links = [...host.querySelectorAll<HTMLAnchorElement>('.stage-list li > a[data-rings]')];
   if (!canvas || !links.length || host.dataset.ready !== undefined) return;
@@ -38,13 +38,6 @@ function initList(host: HTMLElement) {
     link.addEventListener('focus', () => choose(link));
   }
   handle(host, stage, () => { on?.click(); });
-  const follow = () => {
-    if (!small() || !host.offsetParent) return;
-    const line = innerHeight * 0.68;
-    const near = links.reduce((best, link) => (Math.abs(link.getBoundingClientRect().top - line) < Math.abs(best.getBoundingClientRect().top - line) ? link : best));
-    choose(near);
-  };
-  (host.closest('.menu-panel') || window).addEventListener('scroll', follow, { passive: true });
 }
 
 /** Leaning with the pointer and turning with a drag. */

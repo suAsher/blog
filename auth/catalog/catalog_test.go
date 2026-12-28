@@ -213,7 +213,7 @@ func TestDivisionsUnitsAndCards(t *testing.T) {
 	site := Site{Article: "/articles/", Catalog: "/catalog/", List: "/articles/", Topic: "/articles/?topic=", Latest: "/articles/?view=latest"}
 	// The course is one entry, drawn with a ring for each of its chapters.
 	items := c.Items()
-	if len(items) != 2 || items[0].Title != "研习室" || len(items[0].Parts) != 8 || items[0].Rings() != "2,2,2,2,2,2,2,2" || items[1].Title != "Kubernetes" {
+	if len(items) != 2 || items[1].Title != "研习室" || len(items[1].Parts) != 8 || items[1].Rings() != "2,2,2,2,2,2,2,2" || items[0].Title != "Kubernetes" || items[0].Number != "02" || c.Hue("02") != items[0].Tone {
 		t.Fatalf("items %+v", items)
 	}
 	for key, want := range map[string]string{"": `data-rings="2,2,2,2,2,2,2,2"`, "课程": "第 28 类", "研习室": "第 28 类", "平台": "Kubernetes", "22": "从这里开始"} {
@@ -232,7 +232,7 @@ func TestDivisionsUnitsAndCards(t *testing.T) {
 		t.Error("an unknown topic was found")
 	}
 	menu, err := c.Menu(site)
-	if err != nil || strings.Count(string(menu), "<details") != 1 || !strings.Contains(string(menu), `data-hue="0">研习室<`) || !strings.Contains(string(menu), `href="/articles/?topic=02"`) || strings.Contains(string(menu), ">课程<") {
+	if err != nil || strings.Count(string(menu), "<details") != 1 || !strings.Contains(string(menu), `data-hue="0" data-title="研习室"`) || !strings.Contains(string(menu), `href="/articles/?topic=02"`) || strings.Contains(string(menu), ">课程<") {
 		t.Errorf("menu %v %s", err, menu)
 	}
 }

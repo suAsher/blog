@@ -263,3 +263,8 @@
     margin-top: 16px;
   }
 }
+
+/* A page with its own search field needs no second one above it. */
+body:has(.cat-head .cat-search) .site-header :is(.header-search, .nav-search) {
+  display: none;
+}

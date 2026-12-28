@@ -102,19 +102,21 @@
   line-height: 1;
 }
 
-/* An article's cover starts at the top of the window: the bar takes its colour. */
+/* An article's cover starts at the top of the window: the bar has its ink. */
 .article-page:has(#live-reader:not([hidden])):not(.focus-mode) .site-header {
   --nav-ink: var(--on-cover);
-  --nav-soft: color-mix(in srgb, var(--cover-ring, #8da4f5) 32%, #fff);
+  --nav-soft: #c3cbe6;
   --nav-hover: #ffffff24;
   border-color: transparent;
-  background:
-    linear-gradient(var(--cover-shade, transparent), var(--cover-shade, transparent)),
-    linear-gradient(90deg, var(--cover), var(--cover-deep));
+  background: #0a0f20;
 }
-.article-page:has(#live-reader:not([hidden])):not(.focus-mode) :is(.brand-symbol, .search-trigger) {
-  border-color: transparent;
-  background: #ffffff1f;
+/* The site's own mark keeps the site's own colour. */
+.article-page .brand-symbol {
+  background: #25367f;
+}
+.article-page:has(#live-reader:not([hidden])):not(.focus-mode) .search-trigger {
+  border-color: #ffffff24;
+  background: #ffffff14;
 }
 @media (max-width: 1180px) {
   .search-trigger {

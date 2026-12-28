@@ -18,9 +18,12 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  /* Ink, lit by the topic colour from behind the rings. */
   background:
     linear-gradient(var(--cover-shade), var(--cover-shade)),
-    linear-gradient(115deg, var(--cover), var(--cover-deep));
+    radial-gradient(64% 130% at 80% 46%, var(--cover), transparent 100%),
+    linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--cover-deep) 55%, transparent)),
+    #0a0f20;
   color: var(--on-cover);
   --cover-shade: transparent;
   --cover-soft: color-mix(in srgb, var(--cover-ring) 32%, #fff);
@@ -122,9 +125,9 @@ circle.cover-arc.is-second,
 .article-page .editorial-heading h1 {
   max-width: none;
   font-size: clamp(34px, calc(2.6vw + 16px), 54px);
-  font-weight: 750;
-  line-height: 1.26;
-  letter-spacing: -0.025em;
+  font-weight: 640;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
 }
 .title-kicker {
   display: block;
@@ -136,7 +139,7 @@ circle.cover-arc.is-second,
   letter-spacing: 0;
 }
 /* The rings already show a bare number, large. */
-@media screen {
+@media screen and (min-width: 701px) {
   .article-page:not(.focus-mode) .title-kicker.is-number {
     position: absolute;
     opacity: 0;
@@ -224,10 +227,6 @@ circle.cover-arc.is-second,
 .article-page :is(.toc-sidebar nav, .toc-progress + .sidebar-note) {
   border-color: var(--line-strong);
 }
-.toc-sidebar nav a:is(:hover, .active) {
-  border-color: var(--tone);
-  color: var(--tone);
-}
 .toc-sidebar nav a.active {
   font-weight: 600;
 }
@@ -237,7 +236,7 @@ circle.cover-arc.is-second,
 }
 .toc-progress strong {
   margin-left: auto;
-  color: var(--tone);
+  color: var(--accent);
 }
 .reading-rings svg {
   display: block;
@@ -250,16 +249,13 @@ circle.cover-arc.is-second,
 .reading-rings path {
   stroke-opacity: clamp(0.2, calc(var(--read, 0) * var(--rings) - var(--ring)), 1);
 }
-.reading-progress > span {
-  background: var(--tone);
-}
 
 /* The directory beside the text. It needs a wide window; narrower ones open it
    from the 章节 button. */
 .article-page .cat-side {
   --side-top: 0px;
+  --side-pad: 34px;
   display: none;
-  padding-top: 34px;
 }
 .article-page .cat-open {
   display: inline-block;
@@ -300,7 +296,15 @@ circle.cover-arc.is-second,
   display: none !important;
 }
 
-/* Text */
+/* Text. The topic colour marks where a part begins, and nothing else: links,
+   code, tables and tools share one neutral set with the one accent. */
+.paper {
+  --chapter: var(--tone);
+}
+.article-page .prose {
+  --tone: var(--accent);
+  --tone-bg: var(--accent-bg);
+}
 .chapter-place {
   color: var(--muted);
   font-size: 0.78em;
@@ -310,7 +314,8 @@ circle.cover-arc.is-second,
   margin-block: 60px 20px;
   padding-top: 0;
   border-top: 0;
-  font-weight: 700;
+  font-weight: 640;
+  letter-spacing: -0.01em;
 }
 /* Two rings, the site's mark, hang in the margin. */
 .article-page .prose > h2::before {
@@ -321,21 +326,17 @@ circle.cover-arc.is-second,
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--tone) 0 2.5px, transparent 3.2px 5.4px, var(--tone) 6px 7.4px, transparent 8px);
+  background: radial-gradient(circle, var(--chapter, var(--accent)) 0 2.5px, transparent 3.2px 5.4px, var(--chapter, var(--accent)) 6px 7.4px, transparent 8px);
 }
 .article-page .prose > h3 {
-  color: var(--tone);
-  font-weight: 650;
+  font-weight: 620;
 }
 .prose li::marker {
-  color: var(--tone);
-}
-.article-page .prose :is(p, li) > strong {
-  background: linear-gradient(transparent 64%, color-mix(in srgb, var(--tone) 22%, transparent) 0);
+  color: var(--muted);
 }
 .article-page .prose :not(pre) > code {
-  background: var(--tone-bg);
-  color: var(--tone);
+  background: var(--surface-raised);
+  color: var(--text);
 }
 .article-page .prose a > code {
   background: var(--accent-bg);
@@ -345,13 +346,15 @@ circle.cover-arc.is-second,
 .article-page .prose > blockquote:first-child:not(.content-callout) {
   padding: 16px 22px;
   border: 0;
-  border-radius: 14px;
-  background: var(--tone-bg);
+  border-radius: 4px 14px 14px 4px;
+  background: var(--hover);
+  box-shadow: inset 3px 0 0 var(--chapter, var(--accent));
   color: var(--text);
 }
 .article-page .prose blockquote.run-line:not(.content-callout) {
   padding: 0;
   background: none;
+  box-shadow: none;
   color: var(--muted);
   font-size: 0.82em;
 }
@@ -415,7 +418,7 @@ circle.cover-arc.is-second,
   }
   .article-page .cover-band .article-shell {
     min-height: 0;
-    padding-bottom: 76px;
+    padding-bottom: 64px;
   }
   .article-page .article-breadcrumb {
     padding-block: 14px 0;
@@ -423,12 +426,18 @@ circle.cover-arc.is-second,
   .article-page .editorial-heading {
     max-width: none;
     margin: 0;
-    padding-top: 128px;
+    padding-top: 6px;
   }
+  /* The text begins at the top: the rings stand behind it, quieter, and the
+     number they would show is written out instead. */
   .cover-rings {
-    top: 118px;
-    left: calc(100% - 102px);
-    width: 600px;
+    top: 40%;
+    left: calc(100% - 30px);
+    width: 520px;
+    opacity: 0.5;
+  }
+  .cover-numeral {
+    display: none;
   }
   .article-page .editorial-heading h1 {
     font-size: clamp(28px, 8.2vw, 40px);

@@ -16,7 +16,9 @@
       choice.setAttribute('aria-pressed', String(choice.dataset.themeChoice === mode));
     for (const menu of document.querySelectorAll('[data-theme-menu]')) {
       menu.hidden = false;
-      menu.querySelector('summary')?.setAttribute('aria-label', `外观：${names[mode]}`);
+      const opener = menu.querySelector('summary');
+      opener?.setAttribute('aria-label', `外观：${names[mode]}`);
+      if (opener) opener.title = `${opener.title.includes('账号') ? '外观与账号' : '外观'}：${names[mode]}`;
     }
   };
   const apply = next => {

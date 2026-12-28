@@ -27,6 +27,8 @@ type fieldOption struct {
 type fieldFilter struct {
 	Key, Title string
 	Options    []fieldOption
+	More       []fieldOption // the rarer ones, behind a second step
+	Total      int
 }
 
 type fieldPage struct {
@@ -37,6 +39,8 @@ type fieldPage struct {
 	Recent       bool
 	Intents      []fieldIntent
 }
+
+const fieldShown = 8 // options of one filter before 展开全部
 
 type fieldChoice struct{ Name, Without string }
 type fieldIntent struct {
@@ -144,6 +148,18 @@ func (h *Handler) field(w http.ResponseWriter, r *http.Request) {
 			a, b := filter.Options[i], filter.Options[j]
 			return a.Count > b.Count || a.Count == b.Count && a.Name < b.Name
 		})
+		// A long filter opens with its commonest values and with whatever is chosen.
+		if filter.Total = len(filter.Options); filter.Total > fieldShown+2 {
+			all := filter.Options
+			filter.Options = nil
+			for i, o := range all {
+				if i < fieldShown || o.Checked {
+					filter.Options = append(filter.Options, o)
+				} else {
+					filter.More = append(filter.More, o)
+				}
+			}
+		}
 		if len(filter.Options) > 0 {
 			view.Filters = append(view.Filters, filter)
 		}
@@ -179,7 +195,11 @@ func (h *Handler) field(w http.ResponseWriter, r *http.Request) {
 		return a.Date > b.Date // an unknown date is empty and therefore last
 	})
 	view.Found, view.Cards = len(matched), matched
-	h.count(r, "打开工程现场")
+	allowFetch(w)
+	// A changed filter asks again in the background; that is no new visit.
+	if r.Header.Get("Sec-Fetch-Dest") != "empty" {
+		h.count(r, "打开工程现场")
+	}
 	if len(view.Chosen) > 0 {
 		w.Header().Set("X-Robots-Tag", "noindex, follow")
 	}

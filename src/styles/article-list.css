@@ -173,7 +173,7 @@
 body:has(#article-stage.is-coming) .site-footer {
   visibility: hidden;
 }
-#article-stage.is-known {
-  min-height: calc(100svh - 64px);
+#article-stage.is-stage-known {
+  min-height: max(580px, calc(100svh - 100px));
   background: #04060f;
 }
