@@ -211,6 +211,12 @@ circle.cover-arc.is-second, .cover-core { fill: var(--cover-soft); }
 .contents-inline a, .contents-side a { display: block; padding: 5px 0; color: var(--muted); text-decoration: none; font-size: max(12px, 0.875rem); line-height: 1.5; overflow-wrap: anywhere; }
 .contents-inline a { padding: 8px 0; font-size: max(12px, 0.9375rem); }
 .contents-inline a:hover, .contents-side a:hover { color: var(--accent); }
+/* The part of the text on screen, on a line that runs beside the list. */
+.contents-side a { padding-left: 12px; box-shadow: inset 2px 0 0 var(--line-strong); }
+.contents-side li.is-sub { padding-left: 0; }
+.contents-side li.is-sub a { padding-left: 26px; }
+:is(.contents-side, .contents-inline) a[aria-current] { color: var(--accent); font-weight: 600; }
+.contents-side a[aria-current] { box-shadow: inset 3px 0 0 var(--accent); }
 .contents-inline .is-sub, .contents-side .is-sub { padding-left: 14px; }
 /* With the directory beside it, the article keeps its width and the page grows. */
 .cat-layout { display: grid; grid-template-columns: minmax(0, 1fr); }

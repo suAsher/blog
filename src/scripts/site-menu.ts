@@ -1,5 +1,6 @@
 import { ApiError, requestJSON } from '../lib/documents';
 import { initMenu, markHere } from '../reader-kit/menu';
+import { forgetArticle } from '../reader-kit/recent';
 
 /** The classification comes from the directory. It is kept for this tab only, so
  * the next page shows it at once; signing out removes it. */
@@ -9,7 +10,7 @@ const header = document.querySelector<HTMLElement>('.site-header');
 
 if (header) initMenu(header);
 markHere();
-document.addEventListener('auth:clear', () => { try { sessionStorage.removeItem(KEPT); } catch { /* Nothing was kept. */ } });
+document.addEventListener('auth:clear', () => { forgetArticle(); try { sessionStorage.removeItem(KEPT); } catch { /* Nothing was kept. */ } });
 
 if (place) {
   void requestJSON<{ menu: string; revision: string }>('/api/catalog/menu').then((fresh) => {

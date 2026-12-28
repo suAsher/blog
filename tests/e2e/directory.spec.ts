@@ -346,6 +346,117 @@ test("without WebGL the same rings are drawn flat", async ({ page, browser, base
   }
 });
 
+test("lists, search and routes say where the reader was", async ({ page, browser, baseURL }) => {
+  test.slow();
+  const visitor = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: page.viewportSize()! });
+  try {
+    const guest = await visitor.newPage();
+    // Emptying a search that came with the address brings the whole directory back.
+    await ready(guest, "/blog/catalog/?q=Service");
+    const field = guest.locator(".cat-head input[type=search]"), body = guest.locator("#cat-body");
+    await expect(body.getByRole("link", { name: /Service 详解/ }).first()).toBeVisible();
+    await field.fill("");
+    await expect(body.locator(".cat-chapter").first()).toBeVisible();
+    await expect(guest).toHaveURL(/\/blog\/catalog\/$/);
+    await expect(guest).toHaveTitle(/^技术目录/);
+    // An answer that arrives after the field was emptied changes nothing.
+    await guest.route("**/blog/catalog/?part=body**", async (route) => { await new Promise((resolve) => setTimeout(resolve, 700)); await route.continue().catch(() => undefined); });
+    await field.fill("网关");
+    await guest.waitForTimeout(350);
+    await field.fill("");
+    await guest.waitForTimeout(1200);
+    await expect(body.locator(".cat-chapter").first()).toBeVisible();
+    await guest.unroute("**/blog/catalog/?part=body**");
+
+    // Back from a result: the same words, and the focus on the same row.
+    await field.fill("网关");
+    await body.locator(".cat-list a").first().click();
+    await expect(guest).toHaveURL(/[a-f0-9]{32}/);
+    await guest.goBack();
+    await expect(field).toHaveValue("网关");
+    await expect(body.locator(".cat-list a").first()).toBeFocused();
+    await expect(body.locator(".is-last .last-read").first()).toBeVisible();
+
+    // A wrong step is put right in the address, and an unknown route left out.
+    await ready(guest, `/blog/${shelf.second.id}/?trail=service&step=deadbeef`);
+    await expect(guest).toHaveURL(new RegExp(`step=${shelf.second.id.slice(0, 8)}$`));
+    await ready(guest, `/blog/${shelf.second.id}/?trail=unknown&step=deadbeef`);
+    await expect(guest).toHaveURL(new RegExp(`${shelf.second.id}/$`));
+
+    // From the text back to its section: the row just read is marked and in sight.
+    await guest.locator(".cat-side a, .place a").filter({ hasText: "对象与流量" }).or(guest.locator("a[data-catalog-panel]")).first().evaluate((link: HTMLAnchorElement) => { location.href = link.href; });
+    await expect(guest).toHaveURL(/catalog\/01\//);
+    await expect(guest.locator(".part .is-last")).toContainText("Service 详解");
+    await expect(guest.locator(".part .is-last")).toBeInViewport();
+  } finally {
+    await visitor.close();
+  }
+});
+
+test("a long category can be searched, and its sections chosen", async ({ page, browser, baseURL }) => {
+  const visitor = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: page.viewportSize()! });
+  try {
+    const guest = await visitor.newPage();
+    // The shelf is small; the same page with forty more lessons stands in for a course.
+    await guest.route("**/blog/catalog/01/", async (route) => {
+      const answer = await route.fetch();
+      const lessons = Array.from({ length: 40 }, (_, index) => `<li><a href="/blog/${shelf.first.id}/"><span class="part-number">${String(index + 1).padStart(3, "0")}</span><span>第 ${index + 1} 次练习</span></a></li>`).join("");
+      const html = (await answer.text()).replace('<div class="split-text">', '<div class="split-text"><form class="split-tools" action="/blog/catalog/" data-name="Go"><input type="search" aria-label="在「Go」里找"><select aria-label="跳到小节"><option>对象与流量</option><option>课程</option></select></form>')
+        .replace("</section></div>", `</section><section class="part" id="01.99" tabindex="-1"><h2>课程</h2><ol>${lessons}</ol></section></div>`);
+      await route.fulfill({ response: answer, body: html });
+    });
+    await ready(guest, "/blog/catalog/01/");
+    const field = guest.getByLabel("在「Go」里找"), shown = guest.locator(".part li:visible");
+    await expect(field).toBeVisible();
+    await field.fill("Go 37");
+    await expect(shown).toHaveText(["037第 37 次练习"]);
+    await field.fill("service");
+    await expect(shown).toHaveCount(1);
+    await field.fill("没有这一篇");
+    await expect(guest.locator(".split-found a")).toHaveAttribute("href", /\/blog\/catalog\/\?q=/);
+    await field.fill("");
+    await expect(shown).toHaveCount(43);
+    await guest.getByLabel("跳到小节").selectOption("课程");
+    await expect.poll(async () => guest.locator('[id="01.99"] h2').evaluate((heading) => Math.round(heading.getBoundingClientRect().top))).toBeLessThan(260);
+    await expect(field).toBeInViewport();
+    expect(await still(guest)).toBeLessThanOrEqual(0);
+  } finally {
+    await visitor.close();
+  }
+});
+
+test("the open menu is plain, and the contents follow the text", async ({ browser, baseURL }) => {
+  test.slow();
+  for (const colorScheme of ["light", "dark"] as const) {
+    const visitor = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, colorScheme });
+    try {
+      const guest = await visitor.newPage();
+      await ready(guest, "/blog/");
+      await openMenu(guest, "分类");
+      // Nothing is painted over the names on a small window.
+      expect(await guest.locator(".menu-all .menu-panel").evaluate((panel) => getComputedStyle(panel, "::before").content)).toMatch(/^(none|normal)$/);
+      await expect(guest.locator(".site-nav").getByRole("link", { name: "技术目录", exact: true })).toBeInViewport();
+      await guest.setViewportSize({ width: 1440, height: 700 });
+      await ready(guest, `/blog/${shelf.first.id}/`);
+      const contents = guest.locator(".contents-side a");
+      const count = await contents.count();
+      if (count) {
+        await guest.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+        await expect(contents.last()).toHaveAttribute("aria-current", "true");
+      }
+      // Opening the whole tree keeps the pressed button in sight.
+      await guest.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+      await guest.locator(".cat-locate").focus();
+      await guest.keyboard.press("Enter");
+      await guest.waitForTimeout(600);
+      await expect(guest.locator(".cat-locate")).toBeFocused();
+      await expect(guest.locator(".cat-locate")).toBeInViewport();
+    } finally {
+      await visitor.close();
+    }
+  }
+});
+
 test("without scripts the directory is a page of links", async ({ context, baseURL, browser }) => {
   test.slow();
   const plain = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, javaScriptEnabled: false });

@@ -5,11 +5,19 @@ import '../reader-kit/browse.css';
 import '../reader-kit/stage/stage.css';
 import { initMenu, markHere } from '../reader-kit/menu';
 import { initLeaving, initPanel, initSearch, initSharing, initTree } from '../reader-kit/nav';
+import { markRecent, rememberArticle, rememberChoice } from '../reader-kit/recent';
 
 const header = document.querySelector<HTMLElement>('.site-header');
 if (header) initMenu(header);
 markHere();
 if (document.querySelector('main [data-stage]')) void import('../reader-kit/stage').then(({ initStages }) => initStages(document.querySelector('main')!)).catch(() => { /* The page is a list of links without it. */ });
+rememberArticle();
+const lists = document.querySelector<HTMLElement>('main');
+if (lists && !document.querySelector('.article')) {
+  rememberChoice(lists);
+  markRecent(lists);
+  addEventListener('pageshow', (event) => { if (event.persisted) markRecent(lists, true); });
+}
 const tree = document.querySelector<HTMLElement>('.cat-tree');
 function around() {
   const opener = document.querySelector<HTMLAnchorElement>('[data-catalog-panel]');
@@ -20,7 +28,7 @@ function around() {
 if (tree) initTree(tree);
 around();
 const page = document.querySelector<HTMLElement>('.cat-page');
-if (page) initSearch(page, (query) => (query ? `?q=${encodeURIComponent(query)}` : location.pathname), async (query, signal) => {
+if (page) initSearch(page, (query) => (query ? `?q=${encodeURIComponent(query)}` : '/blog/catalog/'), async (query, signal) => {
   const response = await fetch(`/blog/catalog/?part=body&q=${encodeURIComponent(query)}`, { signal });
   if (!response.ok) throw new Error(String(response.status));
   return response.text();

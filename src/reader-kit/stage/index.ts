@@ -1,5 +1,6 @@
 import { cssColour, shapeOf, type Shape } from './shape';
 import { createStage, type Framing, type Stage } from './stage';
+import { initTools } from './tools';
 
 const shapes = new Map<string, Shape>();
 function read(node: HTMLElement): Shape {
@@ -72,6 +73,7 @@ function initPlan(art: HTMLElement) {
   document.documentElement.style.setProperty('--stage-tone', cssColour(shape.tone, 0.35));
   const stage = createStage(canvas, shape, true, () => (small() ? { x: 0.42, y: 0.1, distance: 5.6 } : { x: 0, y: 0.12, distance: Math.max(4.7, 4.7 * 1.02 * art.clientHeight / Math.max(1, art.clientWidth)) }));
   parts.forEach((part, index) => part.style.setProperty('--ring', cssColour(shape.colour[index] || shape.tone, 0.25)));
+  const tell = initTools(text, parts);
   let pointed = -1, reading = -1;
   const show = () => stage.lift(pointed >= 0 ? pointed : reading);
   const place = () => {
@@ -79,6 +81,7 @@ function initPlan(art: HTMLElement) {
     reading = parts.findIndex((part) => part.getBoundingClientRect().bottom > line);
     if (reading < 0) reading = parts.length - 1;
     parts.forEach((part, index) => part.classList.toggle('is-read', index === reading));
+    tell(reading);
     show();
   };
   addEventListener('scroll', place, { passive: true });

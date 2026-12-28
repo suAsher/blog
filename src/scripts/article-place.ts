@@ -1,5 +1,6 @@
 import { isEditionNote, isNavigation, isRunLine, isWayBack } from '../lib/article-nav';
 import { requestJSON } from '../lib/documents';
+import { rememberArticle } from '../reader-kit/recent';
 import { initLeaving, initPanel, initSharing, initTree } from '../reader-kit/nav';
 
 interface Around { known: boolean; crumbs: string; pager: string; side: string; defaults: string[]; following: boolean; unit: boolean }
@@ -53,6 +54,7 @@ export async function initPlace(id: string, body: HTMLElement): Promise<boolean>
   const params = new URLSearchParams(location.search);
   const place = document.getElementById('live-place'), pager = document.getElementById('live-pager'), side = document.getElementById('live-tree');
   if (!place || !pager || !side) return false;
+  rememberArticle(id);
   let around: Around;
   try { around = await requestJSON<Around>(address(id, params.get('trail') || '', params.get('step') || '')); }
   catch { return false; }

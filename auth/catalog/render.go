@@ -164,7 +164,7 @@ type Request struct{ Chapter, View, Query string }
 func (c *Catalog) Page(site Site, ask Request) (Page, bool, error) {
 	v := c.view(site)
 	page := Page{Title: "技术目录", Found: -1, Canonical: site.Catalog,
-		Description: fmt.Sprintf("%d 章、%d 个小节，按章学习，或按组件直接查到一段原文。", v.Counts.Chapters, v.Counts.Sections)}
+		Description: fmt.Sprintf("%d 章、%d 个小节，按章学习，或直接查一个知识点。", v.Counts.Chapters, v.Counts.Sections)}
 	name := "home"
 	query := strings.TrimSpace(ask.Query)
 	if r := []rune(query); len(r) > 100 {
@@ -194,8 +194,10 @@ func (c *Catalog) Page(site Site, ask Request) (Page, bool, error) {
 	if page.Body, err = render(name, v); err != nil {
 		return page, true, err
 	}
-	if v.Results != nil {
-		if page.Results, err = render("results", v); err != nil {
+	// An emptied search field shows what the directory opens with.
+	part := map[string]string{"search": "results", "chapters": "groups"}[v.Mode]
+	if part != "" {
+		if page.Results, err = render(part, v); err != nil {
 			return page, true, err
 		}
 	}

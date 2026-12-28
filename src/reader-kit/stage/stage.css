@@ -25,8 +25,7 @@
   cursor: grab;
 }
 /* The floor fades out under the names, so nothing runs through them. */
-.stage::before,
-.menu-all > .menu-panel::before {
+.stage::before {
   content: "";
   position: absolute;
   z-index: 1;
@@ -222,10 +221,57 @@
   max-width: 880px;
   padding: 28px clamp(24px, 5vw, 88px) 28svh;
 }
+/* In a long category: words or a number on the left, the section on the right. */
+.split-tools {
+  position: sticky;
+  z-index: 2;
+  top: var(--split-top, 0px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  margin: -14px -14px 0 -30px;
+  padding: 14px 14px 12px 30px;
+  background: var(--bg, var(--surface));
+}
+.split-tools:not([data-ready]) {
+  visibility: hidden;
+}
+.split-tools > :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: max(16px, 1rem) var(--font-sans);
+  text-overflow: ellipsis;
+}
+.split-tools > :is(input, select):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.split-found {
+  margin: 10px 0 0;
+  color: var(--muted);
+}
+.split-found a {
+  margin-left: 8px;
+}
+.part[hidden],
+.part li[hidden],
+.split-found[hidden] {
+  display: none;
+}
 .part {
   position: relative;
   padding: 30px 0 14px;
   scroll-margin-top: 76px;
+}
+.split-tools ~ .part {
+  scroll-margin-top: calc(var(--split-top, 0px) + 66px);
 }
 .part:focus {
   outline: none;
@@ -297,6 +343,7 @@
 .part-jumps {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 2px 20px;
 }
 .part > .part-jumps {
@@ -332,6 +379,15 @@ body:has(main :is(.stage, .split, .is-known)) :is(.header-search, .search-trigge
   background: #ffffff14;
 }
 @media (min-width: 861px) {
+  .menu-all > .menu-panel::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0 auto 0 0;
+    width: 46%;
+    background: linear-gradient(90deg, #04060f 25%, #04060f00);
+    pointer-events: none;
+  }
   .menu-all > .menu-panel {
     display: flex;
     height: calc(100svh - var(--bar, 64px));
@@ -441,6 +497,10 @@ body:has(main :is(.stage, .split, .is-known)) :is(.header-search, .search-trigge
   }
   .part h2::before {
     left: -22px;
+  }
+  .split-tools {
+    margin: 0 -20px 0 -40px;
+    padding-inline: 20px;
   }
   .menu-all .stage-art {
     display: none;

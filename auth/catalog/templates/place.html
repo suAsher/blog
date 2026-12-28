@@ -1,5 +1,5 @@
 {{define "tree"}}{{$v := .}}<nav class="cat-tree{{if and .Current .Place}} is-local{{end}}" aria-label="技术目录" data-revision="{{.Revision}}" data-branch="{{.Site.Tree}}" data-catalog="{{.Site.Catalog}}"{{with .Current}} data-current="{{.}}"{{end}}{{with .Place}} data-section="{{.Section.Key}}"{{end}}{{with .Chapter}} data-chapter="{{.Key}}"{{end}}>
-{{range .Groups}}<p class="cat-field">{{.Title}}</p>
+{{range .ByNumber}}<p class="cat-field">{{.Title}}</p>
 <ol>{{range .Chapters}}{{$open := within $v.Place .}}<li data-chapter="{{.Key}}"{{if or $open (and $v.Chapter (eq $v.Chapter.Key .Key))}} class="is-here"{{end}}>
 <div class="cat-row"><a href="{{chapterURL $v.Site .Key}}"{{if and $v.Chapter (eq $v.Mode "chapter") (eq $v.Chapter.Key .Key)}} aria-current="page"{{end}}><span class="cat-number">{{.Key}}</span>{{.Title}}</a><button type="button" class="cat-toggle" aria-expanded="{{$open}}" aria-label="展开 {{.Title}}" hidden></button></div>
 {{if $open}}{{template "branch" (branch $v .)}}{{end}}</li>{{end}}</ol>
@@ -12,7 +12,7 @@
 {{define "crumbs"}}{{$v := .}}{{if .Chapter}}<div class="place">
 <nav class="crumbs" aria-label="位置">{{if and .Group .Group.Unit}}<a href="{{topic .Site .Group.Title}}">{{.Group.Title}}</a>{{else}}<a href="{{.Site.Catalog}}">技术目录</a>{{end}}<a href="{{chapterURL .Site .Chapter.Key}}">{{.Chapter.Title}}</a></nav>
 <a class="cat-open" href="{{chapterURL .Site .Chapter.Key}}{{with .Place}}#{{.Section.Key}}{{end}}" data-catalog-panel>章节</a>
-{{with .Way}}{{if eq .Kind "trail"}}<p class="on-trail">按「{{.Name}}」阅读 · 第 {{.At}} / {{.Of}} 步 <a href="{{article $v.Site $v.Current}}" data-leave-trail>退出路线</a></p>{{end}}{{end}}
+{{with .Way}}{{if eq .Kind "trail"}}<p class="on-trail" data-step="{{stepKey .Trail $v.Current}}">按「{{.Name}}」阅读 · 第 {{.At}} / {{.Of}} 步 <a href="{{article $v.Site $v.Current}}" data-leave-trail>退出路线</a></p>{{end}}{{end}}
 </div>{{end}}{{end}}
 
 {{define "pager"}}{{$v := .}}{{if .Way}}{{with .Way}}<nav class="pager" aria-label="阅读顺序：{{.Name}}">

@@ -8,10 +8,10 @@ export function showCategory(host: HTMLElement, body: string) {
   host.innerHTML = body;
   initStages(host);
   const state = getState();
-  host.querySelectorAll<HTMLElement>('.part li[id^="a-"]').forEach((row) => {
-    const entry = state[row.id.slice(2)];
-    if (entry?.read) row.querySelector('a')!.append(element('span', 'part-state', '已读'));
-    else if (entry?.progress) row.querySelector('a')!.append(element('span', 'part-state', `读到 ${Math.round(entry.progress)}%`));
+  host.querySelectorAll<HTMLAnchorElement>('.part ol a, .cat-trail ol a').forEach((link) => {
+    const entry = state[/\/([a-f0-9]{32})\//.exec(link.pathname)?.[1] || ''];
+    if (entry?.read) link.append(element('span', 'part-state', '已读'));
+    else if (entry?.progress) link.append(element('span', 'part-state', `读到 ${Math.round(entry.progress)}%`));
   });
 }
 

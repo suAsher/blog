@@ -4,6 +4,7 @@ import { currentUser } from '../lib/session';
 import { element, examplesRequested, makeCard, queryPublished, syncBookmarkButtons, usingExamples } from './shared';
 import { readPlace, restorePlace, savePlace, type ListPlace } from './list-place';
 import { ApiError, requestJSON, type DocumentSummary } from '../lib/documents';
+import { markRecent, rememberChoice } from '../reader-kit/recent';
 import { cameBack, restoreScroll, showCategory } from './category';
 
 interface Browse { title: string; body: string; front: boolean }
@@ -87,6 +88,7 @@ function writeURL() {
 }
 /** The classification, or one category, stands where nothing else was asked for. */
 const pictured = () => !filtered() && !latest && !order;
+if (stage) rememberChoice(stage);
 let drawn: Browse | undefined, shown = false;
 /** A search takes the picture down; the same one is put back afterwards. */
 let picture: Node[] = [];
@@ -160,7 +162,7 @@ async function filter(write = true, append = false, place?: ListPlace) {
     const front = Boolean(page) && pictured();
     if (front && !page!.front) {
       container?.replaceChildren(); container?.removeAttribute('aria-busy');
-      setEmpty(false); restoreScroll();
+      setEmpty(false); restoreScroll(); if (stage) markRecent(stage);
       return;
     }
     const sortLabel = document.getElementById('sort-label');

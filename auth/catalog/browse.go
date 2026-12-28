@@ -101,6 +101,18 @@ func (c *Catalog) Item(t *Topic) *Item {
 	return nil
 }
 
+// Long says that a reader needs help to find one article among so many.
+func (i Item) Long() bool {
+	n := 0
+	for _, p := range i.Parts {
+		if p.Course {
+			return false
+		}
+		n += len(p.Articles)
+	}
+	return n > 20
+}
+
 // Rings writes the sizes of the parts for the drawing: "6,5,4".
 func (i Item) Rings() string {
 	var b strings.Builder

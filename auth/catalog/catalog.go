@@ -78,6 +78,20 @@ func (c *Catalog) Divisions() []*Division {
 	return out
 }
 
+// ByNumber lists the groups by their first chapter, for pages that show the
+// numbers. The order of the index stays the one of the front.
+func (c *Catalog) ByNumber() []*Group {
+	first := func(g *Group) string {
+		if len(g.Chapters) == 0 {
+			return "~"
+		}
+		return g.Chapters[0].Key
+	}
+	groups := slices.Clone(c.Groups)
+	slices.SortStableFunc(groups, func(a, b *Group) int { return strings.Compare(first(a), first(b)) })
+	return groups
+}
+
 type Step struct{ Key, ID, Title, Note string }
 
 type Trail struct {

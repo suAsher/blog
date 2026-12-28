@@ -1,12 +1,14 @@
 import { ApiError, requestJSON } from '../lib/documents';
 import { control, make } from '../reader-kit/dom';
 import { initSearch, initTree } from '../reader-kit/nav';
+import { markRecent, rememberChoice } from '../reader-kit/recent';
 import { restoreScroll, showCategory } from './category';
 
 interface Page { title: string; body: string; results: string; side: string }
 const shell = document.getElementById('catalog')!, page = document.getElementById('catalog-page')!, side = document.getElementById('catalog-side')!;
 const load = (params: URLSearchParams, signal?: AbortSignal) => requestJSON<Page>(`/api/catalog/page?${params}`, { signal });
 
+rememberChoice(page);
 async function show() {
   try {
     const answer = await load(new URLSearchParams(location.search));
@@ -16,9 +18,10 @@ async function show() {
     shell.classList.toggle('is-whole', !answer.side);
     const tree = side.querySelector<HTMLElement>('.cat-tree');
     if (tree) initTree(tree);
-    initSearch(page, (query) => (query ? `/catalog/?q=${encodeURIComponent(query)}` : location.pathname + location.search),
+    initSearch(page, (query) => (query ? `/catalog/?q=${encodeURIComponent(query)}` : '/catalog/'),
       async (query, signal) => (await load(new URLSearchParams({ q: query }), signal)).results);
     restoreScroll();
+    markRecent(page);
   } catch (error) {
     const missing = error instanceof ApiError && error.status === 404;
     const back = make('a', 'cat-start', missing ? '全部章节' : '到文章列表'); back.href = missing ? '/catalog/' : '/articles/';

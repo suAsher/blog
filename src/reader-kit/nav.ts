@@ -77,7 +77,8 @@ function locate(tree: HTMLElement) {
   const row = tree.querySelector<HTMLElement>('.cat-leaves [aria-current]') || tree.querySelector<HTMLElement>('.is-here');
   if (!side || !row) return;
   const box = side.getBoundingClientRect(), at = row.getBoundingClientRect();
-  if (at.top < box.top || at.bottom > box.bottom) side.scrollTop += at.top - box.top - box.height / 3;
+  // The button that opened the tree stays at the top of the column.
+  if (at.top < box.top + 60 || at.bottom > box.bottom) side.scrollTop += at.top - box.top - box.height / 3;
 }
 
 const item = (tree: HTMLElement, key: string) =>
@@ -111,7 +112,8 @@ export function initTree(tree: HTMLElement) {
       all.textContent = whole ? '展开全部章节' : '只看本节';
       if (!whole) void restore(tree); else side.scrollTop = 0;
     });
-    if (local) tree.before(all);
+    const pin = make('div', 'cat-pin'); pin.append(all);
+    if (local) tree.before(pin);
   }
   let queued = 0;
   side?.addEventListener('scroll', () => { clearTimeout(queued); queued = window.setTimeout(() => remember(tree), 200); }, { passive: true });
@@ -238,13 +240,21 @@ export function initSearch(page: HTMLElement, address: (query: string) => string
   const target = page.querySelector<HTMLElement>('#cat-body');
   if (!form || !field || !target || form.dataset.ready) return;
   form.dataset.ready = 'true';
-  const first = target.innerHTML, asked = field.value.trim();
+  let first = target.innerHTML, asked = field.value.trim();
   let shown = asked, timer = 0, composing = false;
   let request: AbortController | undefined;
+  // A search that was opened by its address is over once its field is empty.
+  const over = () => {
+    asked = ''; first = target.innerHTML;
+    history.replaceState(history.state, '', address(''));
+    document.title = document.title.slice(Math.max(0, document.title.indexOf('技术目录', document.title.startsWith('搜索') ? 3 : 0)));
+    page.querySelector('.cat-modes a')?.setAttribute('aria-current', 'page');
+  };
   const run = async () => {
     const words = field.value.trim();
+    // Also when nothing is left to ask: an answer still on its way would replace what is shown.
+    request?.abort(); request = undefined;
     if (words === shown) return;
-    request?.abort();
     if (words === asked) { target.innerHTML = first; shown = words; return; }
     const mine = request = new AbortController();
     const late = setTimeout(() => mine.abort('late'), 5000);
@@ -253,7 +263,8 @@ export function initSearch(page: HTMLElement, address: (query: string) => string
       if (mine !== request) return;
       target.innerHTML = html;
       shown = words;
-      announce(target.querySelector('#cat-found')?.textContent || '');
+      if (!words) over();
+      announce(target.querySelector('#cat-found')?.textContent || '已回到全部章节');
     } catch {
       if (mine !== request) return;
       const problem = make('p', 'cat-lead', '搜索暂不可用。');
@@ -268,7 +279,7 @@ export function initSearch(page: HTMLElement, address: (query: string) => string
   form.addEventListener('submit', (event) => { if (composing) event.preventDefault(); });
   // Coming back from a result finds the same words and the same row again.
   target.addEventListener('click', (event) => {
-    if ((event.target as Element).closest('a') && shown !== asked) history.replaceState(history.state, '', address(shown));
+    if ((event.target as Element).closest('a') && shown !== asked && shown.trim()) history.replaceState(history.state, '', address(shown));
   }, { capture: true });
 }
 
@@ -298,9 +309,20 @@ export function initLeaving(read: (href: string) => Promise<ParentNode>, renewed
   });
 }
 
+/** An address with the wrong step of a route, or with no route at all, is put
+ * right, so that a copied link says what the page shows. */
+function keepStep() {
+  const params = new URLSearchParams(location.search), step = document.querySelector<HTMLElement>('.on-trail')?.dataset.step;
+  if (!params.has('trail') && !params.has('step')) return;
+  if (step) params.set('step', step); else { params.delete('trail'); params.delete('step'); }
+  const search = params.size ? `?${params}` : '';
+  if (search !== location.search) history.replaceState(history.state, '', location.pathname + search + location.hash);
+}
+
 /** A link to the article alone, and one that keeps the route being followed. */
 export function initSharing(pager: HTMLElement) {
   if (pager.querySelector('.pager-share')) return;
+  keepStep();
   const row = make('p', 'pager-share');
   const share = (label: string, address: () => string) => {
     const button: HTMLButtonElement = control(label, 'cat-start', () => {
