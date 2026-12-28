@@ -34,7 +34,7 @@
   opacity: 0;
   cursor: grab;
 }
-/* The floor fades out under the names, so nothing runs through them. */
+/* The floor fades out under the words on the left, so nothing runs through them. */
 .stage::before {
   content: "";
   position: absolute;
@@ -44,14 +44,14 @@
   background: linear-gradient(90deg, #04060f 25%, #04060f00);
   pointer-events: none;
 }
-/* And under the first articles, for the same reason. */
+/* And under the row of names, for the same reason. */
 .stage::after {
   content: "";
   position: absolute;
   z-index: 1;
   inset: auto 0 0;
-  height: 34%;
-  background: linear-gradient(#04060f00, #04060fbf 55%, #0d1430);
+  height: 44%;
+  background: linear-gradient(#04060f00, #04060fe6 48%, #0a1026);
   pointer-events: none;
 }
 .stage-art[data-ready] {
@@ -60,28 +60,33 @@
 .stage-art:active {
   cursor: grabbing;
 }
+/* What this is, at the top; the category on the stage, beside it; and all
+   categories in one row along the foot, a column for each group. */
 .stage-side {
   z-index: 2;
-  align-self: center;
-  padding: 8px 0 36px clamp(24px, 5.5vw, 96px);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: clamp(20px, 4svh, 40px) clamp(24px, 5.5vw, 96px) calc(29px + clamp(14px, 3svh, 30px));
   pointer-events: none;
 }
 .stage-intro {
   max-width: 32em;
-  margin-bottom: clamp(14px, 3svh, 30px);
 }
 .stage-intro :is(h1, p) {
   margin: 0;
 }
 .stage-intro :is(h1, .stage-name) {
   color: #fff;
-  font-size: clamp(max(12px, 1.625rem), 2.4vw, max(12px, 2.25rem));
-  font-weight: 640;
+  font-size: max(12px, 1.25rem);
+  font-weight: 620;
   line-height: 1.25;
   letter-spacing: -0.02em;
 }
 .stage-intro > p:not(.stage-name) {
-  margin-top: 8px;
+  margin-top: 5px;
   color: #ffffffb8;
   font-size: max(12px, 0.9375rem);
   line-height: 1.65;
@@ -97,13 +102,9 @@
 .stage-intro > .stage-ways {
   display: none;
 }
-.stage-list {
-  z-index: 2;
-}
-.menu-panel > .stage-list {
-  align-self: center;
-  padding: 24px 0 24px calc((100% - var(--header-width)) / 2);
-  pointer-events: none;
+.menu-all .stage-list {
+  width: var(--header-width);
+  margin-inline: auto;
 }
 .stage-list ol,
 .stage-peek ul {
@@ -111,22 +112,30 @@
   padding: 0;
   list-style: none;
 }
+/* Every group begins a column of its own; no names of groups are needed. */
+.stage-list ol {
+  display: grid;
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, auto);
+  justify-content: space-between;
+  gap: 0 20px;
+}
+.stage-list li.is-lead {
+  grid-row-start: 1;
+}
 .stage-list ol > li > a {
   position: relative;
   display: block;
   width: fit-content;
-  padding-right: 20px;
+  padding: 5px 0;
   color: #ffffffb3;
-  font-size: clamp(max(12px, 0.875rem), 1.95svh, max(12px, 1.125rem));
+  font-size: max(12px, 0.9375rem);
   font-weight: 450;
-  line-height: 1.8;
+  line-height: 1.6;
   text-decoration: none;
   white-space: nowrap;
   pointer-events: auto;
-}
-/* A little air between the groups says what belongs together, without names. */
-.stage-list li.is-lead:not(:first-child) {
-  margin-top: clamp(4px, 1.1svh, 11px);
 }
 .stage-number {
   display: inline-block;
@@ -136,25 +145,29 @@
   font-weight: 450;
   font-variant-numeric: tabular-nums;
 }
-.stage-list ol > li > a::before {
+.stage-list ol > li > a:hover {
+  color: #fff;
+}
+/* The one on the stage is underlined in its own colour. */
+.stage-list ol > li > a::after {
   content: "";
   position: absolute;
-  top: 50%;
-  left: -1.1em;
-  width: 0.5em;
-  height: 0.5em;
-  margin-top: -0.25em;
-  border: 2px solid var(--tone);
-  border-radius: 50%;
+  right: 0;
+  bottom: 1px;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--tone);
   opacity: 0;
+  scale: 0 1;
+  transform-origin: 0 50%;
 }
 .stage-list li.is-on > a {
   color: #fff;
-  font-weight: 640;
-  translate: 1.1em 0;
 }
-.stage-list li.is-on > a::before {
+.stage-list li.is-on > a::after {
   opacity: 1;
+  scale: 1;
 }
 .stage a:focus-visible,
 .split-art a:focus-visible {
@@ -163,17 +176,24 @@
 /* Something to read straight away: the category on the stage names its first articles. */
 .stage-peek {
   position: absolute;
-  bottom: calc(clamp(14px, 3svh, 30px) + 29px);
-  left: calc(69vw - 210px);
+  top: calc(clamp(20px, 4svh, 40px) + clamp(110px, 21svh, 190px));
+  left: clamp(24px, 5.5vw, 96px);
   display: none;
-  width: 420px;
+  width: min(400px, 36vw);
   pointer-events: auto;
 }
 .is-on > .stage-peek {
   display: block;
 }
+.stage-peek > strong {
+  display: block;
+  font-size: clamp(max(12px, 1.75rem), 3.2vw, max(12px, 2.875rem));
+  font-weight: 640;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
 .stage-peek p {
-  margin: 0 0 10px;
+  margin: 10px 0 18px;
   color: #ffffffb3;
   font-size: max(12px, 0.875rem);
 }
@@ -435,23 +455,13 @@ body:has(main :is(.stage, .split, .is-stage-known)) :is(.header-search, .search-
   background: #ffffff14;
 }
 @media (min-width: 861px) {
-  .menu-all > .menu-panel::before {
-    content: "";
-    position: absolute;
-    z-index: 1;
-    inset: 0 auto 0 0;
-    width: 46%;
-    background: linear-gradient(90deg, #04060f 25%, #04060f00);
-    pointer-events: none;
-  }
   .menu-all > .menu-panel {
-    display: flex;
-    height: min(calc(100svh - var(--bar, 64px) - 40px), 780px);
     max-height: none;
     overflow: hidden;
+    padding: 24px 0 20px;
     border: 1px solid #ffffff29;
     border-width: 1px 0;
-    border-radius: 0 0 24px 24px;
+    border-radius: 0 0 20px 20px;
     background: #080c1b;
     box-shadow: 0 24px 60px #0000008c;
     color: #fff;
@@ -467,12 +477,19 @@ body:has(main :is(.stage, .split, .is-stage-known)) :is(.header-search, .search-
     height: 100vh;
     background: #04060f99;
   }
+  .menu-all .stage-list li > a[data-hue]::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 10px;
+    border-radius: 50%;
+    background: var(--hue);
+  }
   .menu-all .menu-foot {
-    position: absolute;
-    right: calc((100% - var(--header-width)) / 2);
-    bottom: 32px;
-    padding: 0;
-    border: 0;
+    width: var(--header-width);
+    margin: 18px auto 0;
+    border-color: #ffffff1f;
   }
   .menu-all .menu-foot a {
     color: #ffffffcc;
@@ -483,9 +500,12 @@ body:has(main :is(.stage, .split, .is-stage-known)) :is(.header-search, .search-
     transition: opacity 0.7s;
   }
   .stage-list ol > li > a {
+    transition: color 0.2s;
+  }
+  .stage-list ol > li > a::after {
     transition:
-      translate 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-      color 0.2s;
+      scale 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 0.2s;
   }
   .stage-peek a {
     transition:
@@ -509,14 +529,19 @@ body:has(main :is(.stage, .split, .is-stage-known)) :is(.header-search, .search-
   }
 }
 @media (min-width: 861px) and (max-width: 1180px) {
-  .stage-peek {
-    left: calc(100vw - 362px);
-    width: 330px;
+  .stage-list ol {
+    gap: 0 14px;
+  }
+  .stage-list ol > li > a {
+    font-size: max(12px, 0.8125rem);
   }
 }
 @media (max-height: 740px) {
   .stage-peek :is(p, li:nth-child(n + 3)) {
     display: none;
+  }
+  .stage-peek ul {
+    margin-top: 14px;
   }
 }
 @media (max-width: 860px) {
@@ -582,11 +607,12 @@ body:has(main :is(.stage, .split, .is-stage-known)) :is(.header-search, .search-
   }
   .stage-side ol {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template: none / repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
     gap: 8px;
   }
-  .stage-side .stage-list li.is-lead:not(:first-child) {
-    margin-top: 0;
+  .stage-list li.is-lead {
+    grid-row-start: auto;
   }
   .stage-side ol > li > a {
     display: flex;
@@ -608,10 +634,9 @@ body:has(main :is(.stage, .split, .is-stage-known)) :is(.header-search, .search-
     flex: none;
   }
   .stage-side ol > li.is-on > a {
-    font-weight: 450;
-    translate: none;
+    color: #ffffffe6;
   }
-  .stage-side ol > li > a::before {
+  .stage-side ol > li > a::after {
     display: none;
   }
   .is-on > .stage-peek {
@@ -641,19 +666,15 @@ body:has(main :is(.stage, .split, .is-stage-known)) :is(.header-search, .search-
     padding-inline: 20px;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
-  .menu-all .stage-art {
-    display: none;
-  }
   .menu-all .stage-list {
+    width: auto;
     padding: 4px 4px 8px;
   }
   .menu-all .stage-list ol {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 24px;
-  }
-  .menu-all .stage-list li.is-lead:not(:first-child) {
-    margin-top: 0;
+    grid-template: none / repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+    gap: 0 24px;
   }
   .menu-all .stage-number {
     color: var(--muted);

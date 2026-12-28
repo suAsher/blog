@@ -268,3 +268,11 @@
 body:has(.cat-head .cat-search) .site-header :is(.header-search, .nav-search) {
   display: none;
 }
+
+/* The colour of a chapter: the one its rings have, for small marks only. */
+[data-hue="0"] { --hue: #4763e8; }
+[data-hue="1"] { --hue: #1996b8; }
+[data-hue="2"] { --hue: #23a274; }
+[data-hue="3"] { --hue: #805bea; }
+[data-hue="4"] { --hue: #e0603f; }
+[data-hue="5"] { --hue: #e09a2c; }

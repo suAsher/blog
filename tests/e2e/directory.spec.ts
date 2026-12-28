@@ -314,6 +314,39 @@ test("every category stands on the front, and opens beside its own plan", async 
   }
 });
 
+test("the board shows an administrator what visitors read", async ({ page, browser, baseURL }) => {
+  test.slow();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => { if (!/Transition was aborted/.test(error.message)) errors.push(error.message); });
+  const visitor = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, userAgent: "Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/140.0 Safari/537.36" });
+  try {
+    expect((await visitor.request.get("/api/board")).status()).toBe(401);
+    await page.goto("/");
+    await openMenu(page, "工作台");
+    await page.getByRole("link", { name: "大盘", exact: true }).click();
+    await expect(page).toHaveURL(/\/board\/$/);
+    await expect(page.locator("#rings-art")).toHaveAttribute("data-ready", "", { timeout: 20000 });
+    await expect(page.locator("#board-state")).toHaveAttribute("data-level", /good|warning|critical/);
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(4, 6, 15)");
+    const reads = () => page.locator("#views-number").evaluate((node) => Number(node.dataset.value));
+    await expect.poll(reads).toBeGreaterThanOrEqual(0);
+    // A visit appears within seconds, by the name of the article.
+    const guest = await visitor.newPage();
+    await ready(guest, `/blog/${shelf.first.id}/`);
+    await expect(page.locator("#now-events li").filter({ hasText: "QA 目录甲" }).first()).toBeVisible({ timeout: 15000 });
+    await page.getByRole("button", { name: "今天" }).click();
+    await expect(page.getByRole("button", { name: "今天" })).toHaveAttribute("aria-pressed", "true");
+    await page.locator("#rings-row button").first().focus();
+    await expect(page.locator("#rings-name")).toContainText("Kubernetes");
+    await page.locator(".board-table summary").click();
+    await expect(page.locator("#board-table td").first()).toBeVisible();
+    expect(await still(page)).toBeLessThanOrEqual(0);
+    expect(errors).toEqual([]);
+  } finally {
+    await visitor.close();
+  }
+});
+
 test("the front does not jump while the classification loads", async ({ page }) => {
   await page.addInitScript(() => {
     (window as unknown as { shifts: number[] }).shifts = [];

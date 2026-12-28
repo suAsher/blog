@@ -18,6 +18,9 @@ func (h *Handler) Count(c Counter) { h.counter = c }
 
 var automatic = regexp.MustCompile(`(?i)bot|spider|crawl|slurp|preview|monitor|curl|wget|python|headless`)
 
+// Automatic recognises common crawlers and scripts by what they call themselves.
+func Automatic(agent string) bool { return agent == "" || automatic.MatchString(agent) }
+
 func (h *Handler) count(r *http.Request, event string) {
 	if h.counter == nil || r.Method != http.MethodGet || automatic.MatchString(r.UserAgent()) || r.Header.Get("Sec-Purpose") != "" {
 		return

@@ -13,13 +13,6 @@
 .cat-side:has(> .cat-pin) {
   padding-top: 0;
 }
-/* The colour of a chapter: the one its rings have, for small marks only. */
-[data-hue="0"] { --hue: #4763e8; }
-[data-hue="1"] { --hue: #1996b8; }
-[data-hue="2"] { --hue: #23a274; }
-[data-hue="3"] { --hue: #805bea; }
-[data-hue="4"] { --hue: #e0603f; }
-[data-hue="5"] { --hue: #e09a2c; }
 .cat-tree {
   font-size: max(12px, 0.875rem);
   line-height: 1.5;

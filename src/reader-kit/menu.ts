@@ -38,9 +38,6 @@ export function initMenu(header: HTMLElement) {
     const item = event.target;
     if (!(item instanceof HTMLDetailsElement) || !item.open || small()) return;
     closeAll(item);
-    // The drawing is only fetched by readers who open it, and have room for it.
-    const stage = item.querySelector<HTMLElement>('[data-stage]');
-    if (stage) void import('./stage').then(({ initList }) => initList(stage)).catch(() => { /* The names are links without it. */ });
   }, true);
   document.addEventListener('click', (event) => {
     if (!small() && event.target instanceof Element && !event.target.closest('.menu-item')) closeAll();

@@ -61,6 +61,10 @@ func main() {
 	store.Shelf = directory.shelf
 	handler.field = http.HandlerFunc(store.FieldHTTP)
 	handler.directory = directory
+	handler.meter = store.Meter()
+	machine := newMachine(dataRoot)
+	go machine.run()
+	handler.board = &boardAPI{server: handler, store: store, directory: directory, machine: machine}
 	if os.Getenv("PUBLIC_SITE") != "off" {
 		site := public.New(store, public.Site{
 			Origin: c.origin, Title: os.Getenv("PUBLIC_SITE_TITLE"),

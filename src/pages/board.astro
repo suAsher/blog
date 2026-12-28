@@ -1,0 +1,83 @@
+---
+import Layout from '../layouts/Layout.astro';
+import '../styles/board.css';
+import { version } from '../../package.json';
+---
+<Layout title="大盘" active="board" description="访问、内容和服务器的实时情况，只有管理员能看。">
+  <div class="board" id="board" aria-busy="true">
+    <header class="board-head">
+      <h1>大盘</h1>
+      <p class="board-state" id="board-state" role="status"><i></i><span>正在连接…</span></p>
+      <p class="board-facts"><span id="board-up"></span><span>版本 {version}</span></p>
+      <div class="board-range" role="group" aria-label="统计范围">
+        <button type="button" data-range="1" aria-pressed="false">今天</button>
+        <button type="button" data-range="7" aria-pressed="true">7 天</button>
+        <button type="button" data-range="30" aria-pressed="false">30 天</button>
+      </div>
+      <time id="board-clock" class="board-clock"></time>
+      <button type="button" id="board-full" class="board-full">全屏</button>
+    </header>
+
+    <div class="board-grid">
+      <section class="tile tile-views" aria-labelledby="views-title">
+        <h2 id="views-title">访客阅读</h2>
+        <p class="hero-number" id="views-number">–</p>
+        <p class="tile-note" id="views-note"></p>
+        <h3>从哪里来</h3><div id="views-from" class="bars"></div>
+        <h3>用什么看</h3><div id="views-device" class="bars"></div>
+      </section>
+
+      <section class="rings" aria-labelledby="rings-title">
+        <h2 id="rings-title" class="sr-only">各章的文章和阅读</h2>
+        <canvas id="rings-art" aria-hidden="true"></canvas>
+        <p class="rings-name" id="rings-name" aria-live="polite"></p>
+        <div class="rings-row" id="rings-row" role="group" aria-label="章节"></div>
+      </section>
+
+      <section class="tile tile-now" aria-labelledby="now-title">
+        <h2 id="now-title">此刻</h2>
+        <dl class="figures" id="now-figures"></dl>
+        <div id="now-chart" class="chart"></div>
+        <h3>刚刚发生</h3>
+        <ol id="now-events" class="events"></ol>
+      </section>
+
+      <section class="tile tile-trend" aria-labelledby="trend-title">
+        <h2 id="trend-title">每天的访客阅读</h2><p class="tile-note" id="trend-note"></p>
+        <div id="trend-chart" class="chart"></div>
+      </section>
+      <section class="tile tile-top" aria-labelledby="top-title">
+        <h2 id="top-title">读得最多</h2><p class="tile-note" id="top-note"></p>
+        <ol id="top-list" class="top"></ol>
+      </section>
+      <section class="tile tile-machine" aria-labelledby="machine-title">
+        <h2 id="machine-title">服务器</h2>
+        <div id="machine" class="meters"></div>
+      </section>
+
+      <section class="tile tile-week" aria-labelledby="week-title">
+        <h2 id="week-title">什么时候有人读</h2><p class="tile-note">最近四周，按星期和小时合计</p>
+        <div id="week-chart" class="chart"></div>
+      </section>
+      <section class="tile tile-growth" aria-labelledby="growth-title">
+        <h2 id="growth-title">知识库</h2>
+        <dl class="figures" id="content-figures"></dl>
+        <div id="growth-chart" class="chart"></div>
+      </section>
+      <section class="tile tile-safe" aria-labelledby="safe-title">
+        <h2 id="safe-title">需要留意</h2>
+        <ul id="safe-list" class="checks"></ul>
+      </section>
+
+      <section class="tile tile-year" aria-labelledby="year-title">
+        <h2 id="year-title">一年的写作</h2><p class="tile-note" id="year-note"></p>
+        <div id="year-chart" class="chart"></div>
+      </section>
+    </div>
+
+    <details class="board-table"><summary>每天的数据表</summary><div id="board-table"></div></details>
+    <p class="board-privacy">只累计次数和耗时，不记录访客、IP 和搜索词。登录后的浏览不算进访客阅读，常见爬虫单独计数。</p>
+    <div id="board-tip" class="board-tip" role="tooltip" hidden></div>
+  </div>
+  <script>import '../scripts/board/index';</script>
+</Layout>

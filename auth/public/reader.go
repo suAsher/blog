@@ -35,10 +35,10 @@ const (
 
 var readerFile = regexp.MustCompile(`^[\w.-]+-[\w-]{8}\.(js|css)$`)
 
-// StaticPath reports files that never change under their address. They carry no
+// StaticPath reports the fixed files of the pages, styles included. They carry no
 // article text, so they do not count towards a reader's request allowance.
 func StaticPath(requested string) bool {
-	return strings.HasPrefix(requested, readerPath) && readerFile.MatchString(strings.TrimPrefix(requested, readerPath))
+	return requested == "/blog/style.css" || requested == "/blog/theme.js" || strings.HasPrefix(requested, readerPath) && readerFile.MatchString(strings.TrimPrefix(requested, readerPath))
 }
 
 func (h *Handler) readerAsset(w http.ResponseWriter, requested string) {

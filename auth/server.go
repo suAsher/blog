@@ -1,6 +1,7 @@
 package main
 
 import (
+	"asher.space/auth/content"
 	"asher.space/auth/public"
 	"encoding/json"
 	"io"
@@ -29,6 +30,8 @@ type authServer struct {
 	directory      http.Handler
 	field          http.Handler
 	ai             http.Handler
+	board          http.Handler
+	meter          *content.Meter // nil counts nothing
 	publicRequests map[string]attempt
 }
 
@@ -53,7 +56,7 @@ func fail(w http.ResponseWriter, status int, message string) {
 	respond(w, status, map[string]any{"ok": false, "message": message})
 }
 
-func (s *authServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+func (s *authServer) serve(w http.ResponseWriter, r *http.Request) {
 	if s.public != nil && public.Matches(r.URL.Path) {
 		if !public.StaticPath(r.URL.Path) && !s.allowPublic(clientIP(r)) {
 			w.Header().Set("Retry-After", "60")

@@ -12,15 +12,19 @@ import (
 )
 
 // Pages a reader cannot use: they edit or organise the shared space.
-var readerBlockedPages = []string{"/manage", "/inbox", "/workspaces", "/lab", "/learn", "/field"}
+var readerBlockedPages = []string{"/manage", "/inbox", "/workspaces", "/lab", "/learn", "/field", "/board"}
 
 // pageRedirect sends a role away from private shell pages it cannot use. The
 // shells hold no content; this is navigation, the API is the real boundary.
 func pageRedirect(role, uri string) string {
+	u, err := url.Parse(uri)
 	if role != roleReader {
+		// The board belongs to whoever runs the site.
+		if role != roleAdmin && (err != nil || u.Path == "/board" || strings.HasPrefix(u.Path, "/board/")) {
+			return "/"
+		}
 		return ""
 	}
-	u, err := url.Parse(uri)
 	if err != nil {
 		return "/articles/"
 	}
@@ -46,6 +50,9 @@ var (
 // read-only endpoints, each forced onto the published view so drafts,
 // working copies, history and personal state stay invisible.
 func authorizeAPI(role string, r *http.Request) bool {
+	if strings.HasPrefix(r.URL.Path, "/api/board") {
+		return role == roleAdmin && (r.Method == http.MethodGet || r.Method == http.MethodHead)
+	}
 	switch role {
 	case roleAdmin, roleEditor:
 		return true

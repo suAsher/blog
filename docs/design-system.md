@@ -46,7 +46,7 @@ One classification is shown to readers: the chapters of the directory, in the or
 
 A category is drawn as rings of metal, one for each of its sections (for a course, one for each chapter), as wide and as tall as that section is rich. The title seeds the outline, so a category always looks the same. `stage/shape.ts` holds the numbers, `shaders.ts` the material, `stage.ts` the drawing in plain WebGL 2 without a library, and `index.ts` the behaviour.
 
-- **Front:** all names are visible at once on the left; the one pointed at stands on the stage with its first articles. Nothing changes by itself. The names stand by chapter number, as in the directory, with air between groups; colours follow the order of the index. On a phone the name of the site, one line, two ways in and all categories come first, and the sculpture is the air behind them.
+- **Front:** all names stand in one row along the foot, a column for each group; the one pointed at stands on the stage, with its name and first articles on the left. Nothing changes by itself. The names stand by chapter number, as in the directory, with air between groups; colours follow the order of the index. On a phone the name of the site, one line, two ways in and all categories come first, and the sculpture is the air behind them.
 - **One category:** the plan of its rings on the left, its sections and articles on the right. The ring of the section being read stands up; a ring can be pressed to go to its section.
 - **Long categories:** more than 20 articles bring a bar that stays in sight, with a field for words or a lesson number and a list of sections (`stage/tools.ts`).
 - **One set of rules:** `terms.ts` repeats the word rules of `auth/catalog/search.go`; a unit test compares their short names.
@@ -59,6 +59,10 @@ A category is drawn as rings of metal, one for each of its sections (for a cours
 The signed-in bar adds 工作台, which holds everything that is not reading by subject, a search field, a new note, and one menu for appearance, account and signing out. The classification it last showed is kept in the tab's session storage and removed when signing out.
 
 An article's cover says where the text belongs, its title and its length; tags follow the text, and the toolbar keeps the rarer actions under 更多.
+
+### The board
+
+`/board/` is the administrator's page (`src/scripts/board/`, `src/styles/board.css`). It is dark in both appearances by redefining the tokens on `body:has(.board)`. Its sculpture is the same stage with a ring for each chapter (`rings.ts`): width from the number of articles, height from the reads. Amounts use one colour in steps; green, amber and red are kept for states and always come with a sign and words. Every mark names its value when pointed at, and the days also stand in a table. Before anything was counted, a chart says since when it counts instead of showing zeros.
 
 ## Tokens and ownership
 

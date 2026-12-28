@@ -63,7 +63,7 @@ test.describe('appearance', () => {
     test(`every section keeps readable contrast in ${theme}`, async ({ page }) => {
       await page.addInitScript(value => localStorage.setItem('asher-theme', value), theme);
       const low: unknown[] = [];
-      for (const path of ['/', '/learn/', '/lab/', '/library/', '/inbox/', '/workspaces/', '/ask/', '/search/', '/account/', '/about/', '/offline/', '/blog/']) {
+      for (const path of ['/', '/learn/', '/lab/', '/library/', '/inbox/', '/workspaces/', '/ask/', '/search/', '/account/', '/about/', '/offline/', '/board/', '/blog/']) {
         await page.goto(path);
         await expect(page.locator('h1').first()).toBeVisible();
         const result = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();

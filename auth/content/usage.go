@@ -71,7 +71,13 @@ func (u *Usage) Flush() {
 	if err != nil || !dirty || len(data) > maxUsageBytes {
 		return
 	}
-	directory, err := u.store.openReadingRoot()
+	u.store.writeState("usage.json", data)
+}
+
+// writeState replaces a file of plain totals. Losing one changes nothing a
+// reader or writer sees, so a failure is left for the next minute.
+func (s *Store) writeState(name string, data []byte) {
+	directory, err := s.openReadingRoot()
 	if err != nil {
 		return
 	}
@@ -80,15 +86,15 @@ func (u *Usage) Flush() {
 	if err != nil {
 		return
 	}
-	name := ".usage-" + id
-	file, err := directory.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	fresh := "." + name + "-" + id
+	file, err := directory.OpenFile(fresh, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {
 		return
 	}
-	defer directory.Remove(name)
+	defer directory.Remove(fresh)
 	_, err = file.Write(data)
 	if file.Close() == nil && err == nil {
-		_ = directory.Rename(name, "usage.json")
+		_ = directory.Rename(fresh, name)
 	}
 }
 

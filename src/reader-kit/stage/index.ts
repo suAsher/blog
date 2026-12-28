@@ -10,7 +10,7 @@ function read(node: HTMLElement): Shape {
   return shape;
 }
 const small = () => matchMedia('(max-width: 860px)').matches;
-const STANDING = (): Framing => (small() ? { x: 0.3, y: 0.34, distance: 4.6 } : { x: innerWidth > 1180 ? 0.38 : 0.46, y: 0.24, distance: innerWidth > 1180 ? 4.5 : 5.2 });
+const STANDING = (): Framing => (small() ? { x: 0.3, y: 0.34, distance: 4.6 } : { x: innerWidth > 1180 ? 0.36 : 0.42, y: 0.3, distance: innerWidth > 1180 ? 4.7 : 5.4 });
 
 /** The list of categories: whichever is pointed at or focused stands on the
  * stage. On a phone the first one stays. Choosing one is an ordinary link. */
@@ -111,7 +111,6 @@ function initPlan(art: HTMLElement) {
 export function initStages(root: ParentNode = document) {
   root.querySelectorAll<HTMLElement>('[data-stage]').forEach((host) => {
     if (host.dataset.stage === 'flat') initPlan(host);
-    else if (host.dataset.stage !== 'menu') initList(host);
+    else initList(host);
   });
 }
-export { initList };

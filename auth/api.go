@@ -50,6 +50,10 @@ func (s *authServer) serveContent(w http.ResponseWriter, r *http.Request) {
 		s.field.ServeHTTP(w, r)
 		return
 	}
+	if s.board != nil && strings.HasPrefix(r.URL.Path, "/api/board") {
+		s.board.ServeHTTP(w, r)
+		return
+	}
 	if s.directory != nil && strings.HasPrefix(r.URL.Path, "/api/catalog/") {
 		s.directory.ServeHTTP(w, r)
 		return
