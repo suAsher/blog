@@ -130,8 +130,9 @@ function checks(): [Level, string][] {
   if (last(machine.memory) >= 0) out.push(last(machine.memory) >= 90 ? ['warning', `内存用了 ${last(machine.memory)}%`] : ['good', '内存够用']);
   out.push(today.refused >= 10 ? ['warning', `今天有 ${today.refused} 次登录失败`] : ['good', today.refused ? `今天有 ${today.refused} 次登录失败` : '今天没有登录失败']);
   if (today.limited) out.push(['warning', `今天有 ${today.limited} 个请求被限流`]);
-  const problems = Object.values(wide.problems).reduce((sum, value) => sum + value, 0);
-  out.push(problems ? ['warning', `目录有 ${problems} 处待整理`] : ['good', '目录没有问题']);
+  const problems = Object.entries(wide.problems);
+  if (!problems.length) out.push(['good', '目录没有问题']);
+  for (const [kind, many] of problems) out.push(['warning', kind === '没有归类' ? `有 ${many} 篇文章没有归到任何一章` : `目录：${kind} ${many} 处`]);
   return out;
 }
 function state(level: Level | 'lost', text: string) {
@@ -175,7 +176,7 @@ function spark(values: number[]) {
 
 function drawLive() {
   if (!live) return;
-  figures(at('now-figures'), [['近一小时请求', count(live.total)], ['一般耗时', live.total ? spell(live.p50) : '–'], ['较慢的 5%', live.total ? `${spell(live.p95)}以上` : '–'], ['登录中的设备', count(live.sessions)]]);
+  figures(at('now-figures'), [['近一小时请求', count(live.total)], ['一般耗时', live.total ? spell(live.p50) : '–'], ['较慢的 5% 超过', live.total ? spell(live.p95) : '–'], ['登录中的设备', count(live.sessions)]]);
   const now = Date.parse(live.now);
   columns(at('now-chart'), { values: live.requests, bad: live.errors, label: (index) => new Date(now - (59 - index) * 60000).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }), name: '近一小时每分钟的请求', unit: '个请求', height: 120, marks: [[0, '一小时前'], [30, '半小时前'], [59, '现在']] });
   drawEvents(live.events); drawMachine(live.machine); drawChecks();

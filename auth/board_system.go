@@ -81,6 +81,18 @@ func memInfo(info string) (total, free int64) {
 	return
 }
 
+// inUse leaves out the files the system keeps in memory only until somebody
+// needs the room. Counting them would show a healthy service as nearly full.
+func inUse(current int64, stat string) int64 {
+	for _, line := range strings.Split(stat, "\n") {
+		if name, value, ok := strings.Cut(line, " "); ok && name == "inactive_file" {
+			n, _ := strconv.ParseInt(strings.TrimSpace(value), 10, 64)
+			return max(0, current-n)
+		}
+	}
+	return current
+}
+
 func (m *machine) read() {
 	busy, all := cpuTimes(text("/proc/stat"))
 	total, free := memInfo(text("/proc/meminfo"))
@@ -119,7 +131,7 @@ func (m *machine) state() machineState {
 		out.DiskFree = int64(disk.Bavail) * int64(disk.Bsize)
 	}
 	if n, err := strconv.ParseInt(strings.TrimSpace(text("/sys/fs/cgroup/memory.current")), 10, 64); err == nil {
-		out.Service = n
+		out.Service = inUse(n, text("/sys/fs/cgroup/memory.stat"))
 	}
 	if n, err := strconv.ParseInt(strings.TrimSpace(text("/sys/fs/cgroup/memory.max")), 10, 64); err == nil {
 		out.ServiceOf = n

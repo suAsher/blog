@@ -63,7 +63,10 @@ var (
 func (s *authServer) hitOf(r *http.Request, path string, status int) (content.Hit, bool) {
 	h := content.Hit{Status: status, Robot: public.Automatic(r.UserAgent())}
 	_, h.Member = s.authenticated(r)
-	opened := r.Method == http.MethodGet && r.Header.Get("Sec-Purpose") == "" && r.Header.Get("Sec-Fetch-Dest") != "empty"
+	// Pages that pass the offline worker look like background requests, but still
+	// ask for a document; what a script fetches does not.
+	document := r.Header.Get("Sec-Fetch-Dest") != "empty" || strings.Contains(r.Header.Get("Accept"), "text/html")
+	opened := r.Method == http.MethodGet && r.Header.Get("Sec-Purpose") == "" && document
 	switch {
 	case path == "/auth/verify":
 		// Every file of the signed-in pages asks here; only the pages count.

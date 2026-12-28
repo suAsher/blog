@@ -92,9 +92,40 @@ func TestMachineReadsWhatLinuxTells(t *testing.T) {
 	if total, free := memInfo("MemTotal:  2048 kB\nMemFree: 10 kB\nMemAvailable: 1024 kB\n"); total != 2048<<10 || free != 1024<<10 {
 		t.Error(total, free)
 	}
+	if n := inUse(119<<20, "anon 63963136\nfile 59768832\ninactive_file 57671680\nactive_file 1048576\n"); n != 64<<20 {
+		t.Errorf("the service uses %d MB", n>>20)
+	}
+	if n := inUse(5, ""); n != 5 {
+		t.Error(n)
+	}
 	m := newMachine(t.TempDir())
 	m.read()
 	if state := m.state(); state.DiskUsed < 0 || state.DiskFree <= 0 || state.Tasks == 0 || time.Since(m.started) > time.Minute {
 		t.Errorf("%+v", state)
+	}
+}
+
+func TestPagesBehindTheOfflineWorkerAreCounted(t *testing.T) {
+	s, admin, _, _, _, _ := accountServer(t)
+	store, err := content.NewStore(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.meter = store.Meter()
+	ask := func(uri, accept, dest string) {
+		r := httptest.NewRequest("GET", "https://space.example/auth/verify", nil)
+		r.Header.Set("X-Forwarded-Uri", uri)
+		r.Header.Set("Accept", accept)
+		r.Header.Set("Sec-Fetch-Dest", dest)
+		r.Header.Set("User-Agent", "Mozilla/5.0 Chrome/140.0 Safari/537.36")
+		r.AddCookie(admin)
+		s.ServeHTTP(httptest.NewRecorder(), r)
+	}
+	ask("/board/", "text/html,application/xhtml+xml", "document")
+	ask("/articles/", "text/html,application/xhtml+xml", "empty") // through the worker
+	ask("/inbox/", "*/*", "empty")                                // fetched by a script
+	ask("/_astro/app.js", "*/*", "script")
+	if _, days := s.meter.Series(1); days[0].Members != 2 || days[0].Views != 0 {
+		t.Errorf("%+v", days[0])
 	}
 }
