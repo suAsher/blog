@@ -39,7 +39,7 @@ func decodeReadingBatch(w http.ResponseWriter, r *http.Request) ([]readingOperat
 func (h *handler) readingState(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case "GET", "HEAD":
-		data, err := h.store.ReadingState()
+		data, err := h.store.ReadingState(person(r).Key)
 		if err != nil {
 			respondError(w, err)
 			return
@@ -51,7 +51,7 @@ func (h *handler) readingState(w http.ResponseWriter, r *http.Request) {
 			respondError(w, err)
 			return
 		}
-		data, err := h.store.updateReading(operations)
+		data, err := h.store.updateReading(person(r).Key, operations)
 		if err != nil {
 			respondError(w, err)
 			return
@@ -72,7 +72,7 @@ func (h *handler) reviews(w http.ResponseWriter, r *http.Request) {
 		respondError(w, err)
 		return
 	}
-	data, err := h.store.dueReviews(limit)
+	data, err := h.store.dueReviews(person(r).Key, limit)
 	if err != nil {
 		respondError(w, err)
 		return
@@ -80,10 +80,10 @@ func (h *handler) reviews(w http.ResponseWriter, r *http.Request) {
 	respond(w, 200, data)
 }
 
-func (s *Store) dueReviews(limit int) (ReviewsData, error) {
+func (s *Store) dueReviews(who string, limit int) (ReviewsData, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	state, err := s.loadReadingLocked()
+	state, err := s.loadReadingLocked(who)
 	if err != nil {
 		return ReviewsData{}, err
 	}

@@ -12,7 +12,7 @@ import (
 )
 
 // Pages a reader cannot use: they edit or organise the shared space.
-var readerBlockedPages = []string{"/manage", "/inbox", "/workspaces", "/lab", "/learn", "/field", "/board"}
+var readerBlockedPages = []string{"/manage", "/inbox", "/workspaces", "/board"}
 
 // pageRedirect sends a role away from private shell pages it cannot use. The
 // shells hold no content; this is navigation, the API is the real boundary.
@@ -32,6 +32,10 @@ func pageRedirect(role, uri string) string {
 	if path == "" || path == "/" || path == "/index.html" {
 		return "/articles/"
 	}
+	// The cards are edited there; what they say is on the public page.
+	if path == "/field" || strings.HasPrefix(path, "/field/") {
+		return "/blog/field/"
+	}
 	for _, prefix := range readerBlockedPages {
 		if path == prefix || strings.HasPrefix(path, prefix+"/") || strings.HasPrefix(path, prefix+".") {
 			return "/articles/"
@@ -42,13 +46,15 @@ func pageRedirect(role, uri string) string {
 
 var (
 	readerDocument = regexp.MustCompile(`^/api/documents/[a-f0-9]{32}$`)
+	readerPractice = regexp.MustCompile(`^/api/learning-paths/[a-f0-9]{32}/practice$`)
 	readerLinks    = regexp.MustCompile(`^/api/documents/[a-f0-9]{32}/links$`)
 )
 
 // authorizeAPI decides whether a role may call a content or AI endpoint.
 // Editors and admins share the whole space. Readers get an allowlist of
 // read-only endpoints, each forced onto the published view so drafts,
-// working copies, history and personal state stay invisible.
+// working copies and history stay invisible. What a reader keeps and marks is
+// theirs alone and may be written.
 func authorizeAPI(role string, r *http.Request) bool {
 	if strings.HasPrefix(r.URL.Path, "/api/board") {
 		return role == roleAdmin && (r.Method == http.MethodGet || r.Method == http.MethodHead)
@@ -63,6 +69,12 @@ func authorizeAPI(role string, r *http.Request) bool {
 	path := r.URL.Path
 	read := r.Method == http.MethodGet || r.Method == http.MethodHead
 	switch {
+	// One's own reading and marks: kept for this account, of published articles.
+	case path == "/api/reading-state", path == "/api/places", path == "/api/reviews", path == "/api/annotations", strings.HasPrefix(path, "/api/annotations/"):
+		return true
+	// The routes of the space, read only; an exercise is ticked for oneself.
+	case readerPractice.MatchString(path):
+		return r.Method == http.MethodPut
 	case path == "/api/ai/search" || path == "/api/ai/ask":
 		return r.Method == http.MethodPost
 	case path == "/api/ai/status":
@@ -76,7 +88,7 @@ func authorizeAPI(role string, r *http.Request) bool {
 		path == "/api/graph", path == "/api/link-targets":
 		forceQuery(r, "view", "published")
 		return true
-	case path == "/api/random", path == "/api/search/passages", strings.HasPrefix(path, "/api/catalog/") && path != "/api/catalog/check", strings.HasPrefix(path, "/api/assets/"):
+	case path == "/api/learning-paths", strings.HasPrefix(path, "/api/learning-paths/"), path == "/api/random", path == "/api/search/passages", strings.HasPrefix(path, "/api/catalog/") && path != "/api/catalog/check", strings.HasPrefix(path, "/api/assets/"):
 		return true
 	}
 	return false

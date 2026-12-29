@@ -70,7 +70,7 @@ export function initField(page: HTMLElement) {
   });
 }
 
-const MOST = 4;
+const MOST = 4, KEPT = 'asher-compare-v1';
 const ROWS = [['读数', '.figure'], ['没有覆盖', '.void dd'], ['条件', '.f-c dd'], ['代价', '.f-p dd'], ['状态', '.st']] as const;
 
 /** Two to four cards side by side. A chosen card stays chosen when a filter
@@ -82,7 +82,7 @@ function initCompare(page: HTMLElement) {
   const code = (card: HTMLElement) => (one('.kick', card) || one('h3', card))!.textContent || '';
   const go = control('并排看', '', open), clear = control('清空', '', () => {
     const [first] = chosen.keys();
-    chosen.clear(); sync();
+    chosen.clear(); keep(); sync();
     const back = document.getElementById(first);
     if (back) pick(back).focus();
   });
@@ -92,6 +92,20 @@ function initCompare(page: HTMLElement) {
   box.setAttribute('aria-labelledby', 'side-h');
   box.addEventListener('click', (event) => { if (event.target === box) box.close(); });
   document.body.append(tray, box);
+
+  /* What was chosen outlives a filter, an article and the way back. It is kept
+     for this tab, in the order in which it was chosen. */
+  const keep = () => { try { if (chosen.size) sessionStorage.setItem(KEPT, JSON.stringify([...chosen].map(([id, card]) => [id, card.outerHTML]))); else sessionStorage.removeItem(KEPT); } catch { /* It lasts as long as the page. */ } };
+  const recall = () => {
+    chosen.clear();
+    try {
+      for (const [id, html] of JSON.parse(sessionStorage.getItem(KEPT) || '[]') as [string, string][]) {
+        // The page's own card when it is there: it may be newer than the copy.
+        const card = [...all('.card', page)].find((one) => one.id === id) || new DOMParser().parseFromString(html, 'text/html').querySelector<HTMLElement>('.card');
+        if (card && chosen.size < MOST) chosen.set(id, card);
+      }
+    } catch { /* Nothing usable was kept. */ }
+  };
 
   function sync() {
     const full = chosen.size === MOST;
@@ -146,10 +160,10 @@ function initCompare(page: HTMLElement) {
     const input = event.target as HTMLInputElement, card = input.closest<HTMLElement>('.card');
     if (!card || !input.matches('[data-pick]')) return;
     if (input.checked && chosen.size < MOST) chosen.set(card.id, card); else chosen.delete(card.id);
-    sync();
+    keep(); sync();
   });
-  // Going back, a browser fills the boxes in again.
-  for (const card of all('.card', page)) if (pick(card).checked && chosen.size < MOST) chosen.set(card.id, card);
-  sync();
+  recall(); sync();
+  // A page the browser had only put aside: the choice may have changed since.
+  addEventListener('pageshow', (event) => { if (event.persisted) { recall(); sync(); } });
   return sync;
 }

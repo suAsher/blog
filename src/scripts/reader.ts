@@ -1,4 +1,5 @@
 import { getState, patchEntry, toast } from './shared';
+import { change, here, isMember, item } from '../public-reader/own/shelf';
 import { performReadingReview } from './reading-sync';
 import { reviewedToday, reviewUndoAction, type ReadingReviewAction } from '../lib/reading-sync';
 import { initReadingTools } from './reading-tools';
@@ -20,6 +21,7 @@ const mark = document.getElementById('mark-read');
 const endRead = document.getElementById('end-read');
 const focus = document.getElementById('focus-toggle');
 const exit = document.getElementById('exit-focus');
+let toldAt = 0, reading: HTMLElement | undefined;
 let lastSaved = getState()[id]?.progress || 0;
 let progress = 0;
 let pendingScroll = false;
@@ -179,6 +181,12 @@ function saveProgress() {
   if (progress === 0 || Math.abs(lastSaved - progress) < .4) return;
   lookup = false;
   lastSaved = progress; patchEntry(id, { progress });
+  // Where, and by which route: the public pages and other devices go on from it.
+  if (!isMember() || !/^[0-9a-f]{32}$/.test(id)) return;
+  const asked = new URLSearchParams(location.search);
+  // Without a name: whether the article is public, and called what, the public pages find out.
+  change(id, item(id)?.title || '', { at: Date.now(), progress: Math.round(progress), slug: reading?.id || undefined, part: reading?.textContent?.trim().slice(0, 60), trail: asked.get('trail') || undefined, by: asked.get('step') || undefined });
+  if (Date.now() - toldAt > 10000) { toldAt = Date.now(); void here(id); }
 }
 function updateProgress() {
   scheduled = false;
@@ -192,6 +200,7 @@ function updateProgress() {
   document.querySelector('[role="progressbar"]')?.setAttribute('aria-valuenow', String(Math.round(progress)));
   const headings = [...body.querySelectorAll<HTMLElement>('h2,h3')];
   const active = [...headings].reverse().find(h => h.getBoundingClientRect().top <= 150) || headings[0];
+  reading = active;
   document.querySelectorAll<HTMLAnchorElement>('.toc-sidebar nav a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === `#${active?.id}`));
   if (pendingScroll) {
     clearTimeout(saveTimer); saveTimer = setTimeout(saveProgress, 350);
@@ -210,7 +219,9 @@ window.addEventListener('resize', updateProgress);
 function flushProgress() {
   if (scheduled) updateProgress();
   clearTimeout(saveTimer);
+  const waiting = pendingScroll;
   saveProgress();
+  if (waiting && isMember()) void here(id);
 }
 window.addEventListener('pagehide', flushProgress);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushProgress(); });

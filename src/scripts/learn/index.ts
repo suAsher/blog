@@ -51,7 +51,7 @@ export async function loadLearningPaths(selectId?: string) {
     }
     if (!currentId && paths.length) currentId = paths[0].id;
     get("learn-status").textContent = paths.length
-      ? `${paths.length} 个方向 · 阅读状态与现有书架共用并随账号同步。`
+      ? `${paths.length} 个方向，是空间里共用的路线。已读和实践完成只记在你自己的账号里。`
       : "";
     renderPaths();
     renderDetail();
@@ -219,7 +219,9 @@ function renderDetail() {
     );
   else if (progress.total)
     actions.append(element("span", "", "这一程已读完，随时回来重温。"));
-  actions.append(button("整理章节", () => editLearningPath(path), "整理章节"));
+  const edit = button("整理章节", () => editLearningPath(path), "整理章节");
+  edit.dataset.requires = "editor";
+  actions.append(edit);
   overview.append(text, actions);
   const practiceSummary = element("div", "learn-practice-summary");
   practiceSummary.append(
@@ -336,7 +338,7 @@ function renderDetail() {
       renderPaths();
       renderDetail();
     }));
-    section.append(practiceRecords({ path, chapter, documents, onSaved: (saved, document) => {
+    if (document.documentElement.dataset.role !== "reader") section.append(practiceRecords({ path, chapter, documents, onSaved: (saved, document) => {
       paths = paths.map((item) => item.id === saved.id && item.version <= saved.version ? saved : item);
       if (document && !documents.some((item) => item.id === document.id)) documents = [...documents, document];
       renderPaths();

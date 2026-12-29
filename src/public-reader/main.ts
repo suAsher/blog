@@ -8,12 +8,14 @@ import { enhanceImages } from '../reader-kit/image';
 import { enhanceTables } from '../reader-kit/table';
 import { initLeaving, initPanel, initSharing } from '../reader-kit/nav';
 import { rememberArticle } from '../reader-kit/recent';
+import { initRoute } from './route';
 import { initContents, initStrip } from './toc';
 
 const body = document.querySelector<HTMLElement>('.prose');
 initContents();
 initStrip();
 rememberArticle();
+initRoute();
 
 /* The chapters over the page, and the way out of a route. */
 const tree = document.querySelector<HTMLElement>('.cat-tree');

@@ -3,6 +3,8 @@ package catalog
 import (
 	"fmt"
 	"html/template"
+	"net/url"
+	"regexp"
 	"strings"
 )
 
@@ -23,3 +25,27 @@ func (w *Way) Dots() template.HTML {
 	out.WriteString(`</svg>`)
 	return template.HTML(out.String())
 }
+
+// Along keeps the links of an article on the route that is being followed: one
+// that leads to another step of it leads there as that step.
+func (c *Catalog) Along(site Site, key, body string) string {
+	t := c.Trail(key)
+	if t == nil {
+		return body
+	}
+	steps := map[string]string{}
+	for _, s := range t.Steps {
+		steps[s.ID] = s.Key
+	}
+	return articleLink.ReplaceAllStringFunc(body, func(link string) string {
+		m := articleLink.FindStringSubmatch(link)
+		step, on := steps[m[3]]
+		if !on || m[2] != site.Article {
+			return link
+		}
+		return `href="` + m[1] + m[2] + m[3] + "/?trail=" + url.QueryEscape(t.Key) + "&amp;step=" + url.QueryEscape(step) + m[4] + `"`
+	})
+}
+
+// Articles name one another with or without the address of the site.
+var articleLink = regexp.MustCompile(`href="(https?://[^/"]+)?(/blog/|/articles/)([a-f0-9]{32})/(#[^"]*)?"`)

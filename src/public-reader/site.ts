@@ -5,6 +5,8 @@ import { wordWrap } from '../reader-kit/headline';
 import { initLevels } from '../reader-kit/levels';
 import { initFeel } from './feel';
 import { openMenu } from './feel/layers';
+import { isMember } from '../reader-kit/owner';
+import { keepPlace, returnToPlace } from './place';
 
 const root = document.documentElement;
 const one = <T extends HTMLElement>(what: string, within: ParentNode = document) => within.querySelector<T>(what);
@@ -37,6 +39,7 @@ sayTone();
 document.addEventListener('DOMContentLoaded', sayTone);
 initFeel();
 initLevels();
+returnToPlace();
 
 for (const title of all('h1 .ph, .c-top h1, .card h3 .ph, .row-t .ph, .trail h2, .part > header h2')) wordWrap(title);
 
@@ -161,8 +164,16 @@ addEventListener('keydown', (event) => {
 /* Somebody who works here sees the way back to the desk. The mark is left by the
    signed-in pages in this browser and says nothing else; the link is the same. */
 try {
-  const enter = one('[data-enter]');
-  if (enter && localStorage.getItem('asher-member') === '1') enter.lastElementChild!.textContent = '工作台';
+  const enter = one<HTMLAnchorElement>('[data-enter]');
+  if (enter && isMember()) { enter.lastElementChild!.textContent = '工作台'; enter.href = '/'; }
+  else {
+    // Signing in leads back to this page, and to the lines being read.
+    const back = () => {
+      if (location.pathname.startsWith('/blog/')) for (const link of all<HTMLAnchorElement>('a[href^="/login/"]')) link.href = `/login/?next=${encodeURIComponent(location.pathname + location.search)}`;
+      keepPlace();
+    };
+    for (const link of all<HTMLAnchorElement>('a[href^="/login/"]')) for (const kind of ['pointerdown', 'focus', 'click']) link.addEventListener(kind, back);
+  }
 } catch { /* It says 登录, which leads to the same place. */ }
 
 /* What only one kind of page needs is fetched by that page. */

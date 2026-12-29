@@ -73,7 +73,9 @@ export function initLens(row: HTMLElement) {
     if (!moved) return;
     const goal = !cancelled && over ? over : from;
     place(goal);
-    if (goal !== from) goal.click();
+    // Let go where it was taken up: a press with an unsteady hand is still a press.
+    if (goal === from) return;
+    goal.click();
     // The click that ends the drag belongs to the drag.
     dragged = true;
     setTimeout(() => { dragged = false; });

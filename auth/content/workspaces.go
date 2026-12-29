@@ -85,7 +85,7 @@ func (h *handler) workspaces(w http.ResponseWriter, r *http.Request, path string
 func (s *Store) listWorkspaces() ([]Workspace, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	state, err := s.loadResearchLocked()
+	state, err := s.loadResearchLocked("")
 	if err != nil {
 		return nil, err
 	}
@@ -104,7 +104,7 @@ func (s *Store) listWorkspaces() ([]Workspace, error) {
 func (s *Store) getWorkspace(id string) (Workspace, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	state, err := s.loadResearchLocked()
+	state, err := s.loadResearchLocked("")
 	if err != nil {
 		return Workspace{}, err
 	}
@@ -124,7 +124,7 @@ func (s *Store) writeWorkspace(id string, input workspaceRequest) (Workspace, er
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	state, err := s.loadResearchLocked()
+	state, err := s.loadResearchLocked("")
 	if err != nil {
 		return Workspace{}, err
 	}
@@ -166,7 +166,7 @@ func (s *Store) writeWorkspace(id string, input workspaceRequest) (Workspace, er
 	}
 	value.UpdatedAt = stamp
 	state.Workspaces[id] = value
-	if err = s.saveResearchLocked(state); err != nil {
+	if err = s.saveResearchLocked("", state); err != nil {
 		return Workspace{}, err
 	}
 	return value, nil
@@ -177,7 +177,7 @@ func (s *Store) deleteWorkspace(id string, version int64) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	state, err := s.loadResearchLocked()
+	state, err := s.loadResearchLocked("")
 	if err != nil {
 		return err
 	}
@@ -189,5 +189,5 @@ func (s *Store) deleteWorkspace(id string, version int64) error {
 		return researchConflict()
 	}
 	delete(state.Workspaces, id)
-	return s.saveResearchLocked(state)
+	return s.saveResearchLocked("", state)
 }

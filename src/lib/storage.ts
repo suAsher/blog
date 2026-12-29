@@ -1,3 +1,6 @@
+// Puts away what belongs to another account before anything here is read.
+import '../reader-kit/owner';
+
 export const STORAGE_KEY = 'asher-reading-v1';
 
 export interface ReadingReview {

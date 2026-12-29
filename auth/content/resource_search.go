@@ -45,7 +45,7 @@ func (h *handler) resources(w http.ResponseWriter, r *http.Request, attachments 
 		respondError(w, bad(400, "该搜索范围仅支持关键词与分页。"))
 		return
 	}
-	data, err := h.store.searchResources(r.Context(), options, attachments)
+	data, err := h.store.searchResources(r.Context(), person(r).Key, options, attachments)
 	if err != nil {
 		respondError(w, err)
 		return
@@ -87,13 +87,13 @@ func resourceFiles(directory *os.Root) ([]os.DirEntry, error) {
 	return entries, nil
 }
 
-func (s *Store) searchResources(ctx context.Context, options PassageOptions, attachments bool) (resourcePage, error) {
+func (s *Store) searchResources(ctx context.Context, who string, options PassageOptions, attachments bool) (resourcePage, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	var page resourcePage
 	notes := map[string][]Annotation{}
 	if !attachments {
-		state, err := s.loadResearchLocked()
+		state, err := s.loadResearchLocked(who)
 		if err != nil {
 			return page, err
 		}

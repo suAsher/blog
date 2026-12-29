@@ -2,6 +2,9 @@
 export type Role = 'admin' | 'editor' | 'reader';
 
 export interface SessionUser {
+  id: string;
+  /** Took part when reading was still kept as one record for the whole space. */
+  elder: boolean;
   username: string;
   role: Role;
 }
@@ -10,9 +13,9 @@ const ROLES: readonly Role[] = ['admin', 'editor', 'reader'];
 
 export function parseSession(value: unknown): SessionUser | null {
   if (!value || typeof value !== 'object') return null;
-  const { authenticated, user } = value as { authenticated?: unknown; user?: { username?: unknown; role?: unknown } };
+  const { authenticated, user } = value as { authenticated?: unknown; user?: { id?: unknown; elder?: unknown; username?: unknown; role?: unknown } };
   if (authenticated !== true || !user || typeof user.username !== 'string' || !ROLES.includes(user.role as Role)) return null;
-  return { username: user.username, role: user.role as Role };
+  return { id: typeof user.id === 'string' ? user.id : '', elder: user.elder === true, username: user.username, role: user.role as Role };
 }
 
 /** Writing tools are for editors and admins; readers only read published work. */

@@ -113,7 +113,8 @@ test.describe('deployed cookie login', () => {
     await page.goto('/manage/');
     await expect(page.getByRole('heading', { name: '欢迎回来', exact: true })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('asher-theme'))).toBe('light');
-    expect(await page.evaluate(key => JSON.parse(localStorage.getItem('asher-reading-v1') || '{}')[key]?.bookmarked, localEntryKey)).toBe(true);
+    // Nothing of the account stays for the next person at this browser.
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('asher-reading-v1'))).toBeNull();
   });
 
   test('untrusted next values cannot redirect outside the space', async ({ page, context, baseURL }) => {

@@ -1,4 +1,5 @@
 import { ApiError, jsonRequest, requestJSON } from "../../lib/documents";
+import { canEdit, currentUser } from "../../lib/session";
 import { practiceUpdate } from "../../lib/learning-practice";
 import type { LearningChapter, LearningPath } from "../../lib/learning-paths";
 import { button, element } from "../workspaces/dom";
@@ -57,8 +58,9 @@ export function practicePanel(
     feedback.delete(key);
     status.textContent = "正在保存实践记录…";
     try {
-      const saved = await requestJSON<LearningPath>(`/api/learning-paths/${path.id}`,
-        jsonRequest("PUT", practiceUpdate(path, chapter.id, !chapter.practiced)));
+      const saved = canEdit(await currentUser())
+        ? await requestJSON<LearningPath>(`/api/learning-paths/${path.id}`, jsonRequest("PUT", practiceUpdate(path, chapter.id, !chapter.practiced)))
+        : await requestJSON<LearningPath>(`/api/learning-paths/${path.id}/practice`, jsonRequest("PUT", { chapterId: chapter.id, practiced: !chapter.practiced }));
       pending.delete(path.id);
       reveal(saved);
     } catch (error) {

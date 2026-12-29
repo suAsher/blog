@@ -46,7 +46,7 @@ func TestDirectoryAndFieldRoles(t *testing.T) {
 	if w := call(s, "POST", "/api/field/"+a.ID+"/show", `{"version":0}`, reader); w.Code != 403 {
 		t.Errorf("reader approves: %d", w.Code)
 	}
-	if to := verifyPage(s, reader, "/field/").Header().Get("Location"); to != "/articles/" {
+	if to := verifyPage(s, reader, "/field/").Header().Get("Location"); to != "/blog/field/" {
 		t.Errorf("reader opens the desk: %q", to)
 	}
 

@@ -667,3 +667,38 @@ html.viewer-open {
     display: table-header-group;
   }
 }
+
+/* The wide sheet for code: its own size, and the numbers of the lines. */
+.viewer-code.prose > pre,
+.viewer-code.prose > pre code {
+  font-size: var(--code-size, 0.875rem);
+}
+.viewer-code.prose > pre.has-numbers {
+  padding-left: calc(5ch + 20px);
+}
+.viewer-code.is-folded > pre.has-numbers {
+  padding-left: calc(5ch + 34px);
+}
+.code-numbers {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 0;
+  color: var(--muted, var(--ink-3));
+  font-family: var(--mono, monospace);
+  user-select: none;
+  pointer-events: none;
+}
+.code-numbers > i {
+  position: absolute;
+  left: 8px;
+  width: 4ch;
+  translate: 0 -50%;
+  line-height: 1;
+  font-style: normal;
+  text-align: right;
+  opacity: 0.8;
+}
+.is-folded .code-numbers + .code-folds > i,
+.viewer-code.is-folded > pre.has-numbers .code-folds > i {
+  left: calc(5ch + 14px);
+}

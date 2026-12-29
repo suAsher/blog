@@ -27,9 +27,10 @@ import { writingTemplateOptions } from '../lib/writing-templates';
     </header>
     <div class="workspace-notice" id="workspace-notice" role="status" hidden></div>
     <div class="writing-layout">
-      <aside class="document-sidebar" aria-label="我的文档">
-        <div class="sidebar-heading"><h2>我的文档</h2><span id="document-total">—</span></div>
-        <div class="document-search"><Icon name="search" size={16} /><input id="manage-search" type="search" placeholder="查找标题、正文或标签…" maxlength="256" aria-label="搜索我的文档" autocomplete="off" /></div>
+      <aside class="document-sidebar" aria-label="文档">
+        <div class="sidebar-heading"><h2>文档</h2><span id="document-total">—</span></div>
+        <div class="document-search"><Icon name="search" size={16} /><input id="manage-search" type="search" placeholder="查找标题、正文或标签…" maxlength="256" aria-label="搜索文档" autocomplete="off" /></div>
+        <div class="document-tabs document-scope" role="group" aria-label="看谁的文档"><button data-scope="space" class="active" aria-pressed="true">空间全部</button><button data-scope="mine" aria-pressed="false">我写的</button></div>
         <div class="document-tabs" role="group" aria-label="文档状态"><button data-status="all" class="active" aria-pressed="true">全部 <span id="count-all">0</span></button><button data-status="draft" aria-pressed="false">草稿 <span id="count-draft">0</span></button><button data-status="published" aria-pressed="false">已发布 <span id="count-published">0</span></button><button data-status="trash" aria-pressed="false">垃圾箱 <span id="count-trash">0</span></button></div>
         <div id="document-list" class="document-list" aria-live="polite"><p class="list-hint">正在整理你的文档…</p></div>
         <button id="load-more-documents" class="load-more-documents" hidden>加载更多文档</button>

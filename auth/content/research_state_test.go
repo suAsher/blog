@@ -415,7 +415,7 @@ func TestResearchQuotaAndRevisionExhaustion(t *testing.T) {
 		id := fmt.Sprintf("%032x", n+1)
 		state.Annotations[id] = Annotation{ID: id, DocumentID: d.ID, Quote: TextQuote{Exact: "text"}, Body: "", Color: "mint", Version: 1, CreatedAt: stamp, UpdatedAt: stamp}
 	}
-	if err := s.saveResearchLocked(state); err != nil {
+	if err := s.saveResearchLocked("", state); err != nil {
 		t.Fatal(err)
 	}
 	if w := apiCall(h, "POST", "/api/annotations", annotationInput(d.ID)); w.Code != 413 {
@@ -425,7 +425,7 @@ func TestResearchQuotaAndRevisionExhaustion(t *testing.T) {
 	a := state.Annotations[id]
 	a.Version = maxSafeRevision
 	state.Annotations[id] = a
-	if err := s.saveResearchLocked(state); err != nil {
+	if err := s.saveResearchLocked("", state); err != nil {
 		t.Fatal(err)
 	}
 	if w := apiCall(h, "PUT", "/api/annotations/"+id, map[string]any{"version": maxSafeRevision, "body": "overflow"}); w.Code != 409 {
@@ -438,7 +438,7 @@ func TestResearchQuotaAndRevisionExhaustion(t *testing.T) {
 	first := state.Workspaces[id]
 	first.Version = maxSafeRevision
 	state.Workspaces[id] = first
-	if err := s.saveResearchLocked(state); err != nil {
+	if err := s.saveResearchLocked("", state); err != nil {
 		t.Fatal(err)
 	}
 	if w := apiCall(h, "POST", "/api/workspaces", workspaceInput()); w.Code != 413 {
@@ -497,14 +497,14 @@ func TestResearchCorruptRecordsAndUnsafeDirectories(t *testing.T) {
 	s := testStore(t)
 	d := publishedResearchDoc(t, s)
 	a := researchData(t, apiCall(researchHandler(s), "POST", "/api/annotations", annotationInput(d.ID)))
-	state, err := s.loadResearchLocked()
+	state, err := s.loadResearchLocked("")
 	if err != nil {
 		t.Fatal(err)
 	}
 	value := state.Annotations[a["id"].(string)]
 	value.CreatedAt = "invalid"
 	state.Annotations[value.ID] = value
-	if err := s.saveResearchLocked(state); err == nil {
+	if err := s.saveResearchLocked("", state); err == nil {
 		t.Fatal("corrupt timestamp persisted")
 	}
 }

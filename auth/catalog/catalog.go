@@ -584,11 +584,11 @@ func (c *Catalog) TrailsWith(id string) []*Trail {
 }
 
 // Counts are recomputed for whoever is reading.
-type Counts struct{ Chapters, Sections, Texts, Tools, Jumps, Places, Trails int }
+type Counts struct{ Chapters, Sections, Texts, Tools, Jumps, Places, Trails, JumpTexts int }
 
 func (c *Catalog) Counts() Counts {
 	n := Counts{Chapters: len(c.Chapters), Trails: len(c.Trails)}
-	seen := map[string]bool{}
+	seen, texts := map[string]bool{}, map[string]bool{}
 	for _, chapter := range c.Chapters {
 		n.Sections += len(chapter.Sections)
 		n.Texts += chapter.Texts
@@ -596,10 +596,10 @@ func (c *Catalog) Counts() Counts {
 		for _, s := range chapter.Sections {
 			n.Places += len(s.Jumps)
 			for _, j := range s.Jumps {
-				seen[j.ID+j.Fragment] = true
+				seen[j.ID+j.Fragment], texts[j.ID] = true, true
 			}
 		}
 	}
-	n.Jumps = len(seen)
+	n.Jumps, n.JumpTexts = len(seen), len(texts)
 	return n
 }

@@ -123,8 +123,8 @@ func TestReaderSeesOnlyPublishedContent(t *testing.T) {
 	if w := call(s, "GET", "/api/documents/"+published+"?view=working", "", reader); w.Code != 200 {
 		t.Fatalf("reader published read: %d", w.Code)
 	}
-	for _, path := range []string{"/api/dashboard", "/api/inbox", "/api/reading-state", "/api/annotations?documentId=" + published,
-		"/api/documents/" + published + "/history", "/api/documents/" + published + "/export", "/api/learning-paths", "/api/workspaces"} {
+	for _, path := range []string{"/api/dashboard", "/api/inbox",
+		"/api/documents/" + published + "/history", "/api/documents/" + published + "/export", "/api/workspaces"} {
 		if got := call(s, "GET", path, "", reader).Code; got != 403 {
 			t.Errorf("reader GET %s: got %d, want 403", path, got)
 		}
@@ -144,7 +144,7 @@ func TestReaderSeesOnlyPublishedContent(t *testing.T) {
 
 func TestRolePagesAndAccountAdministration(t *testing.T) {
 	s, admin, editor, reader, _, _ := accountServer(t)
-	for uri, want := range map[string]string{"/": "/articles/", "/manage/": "/articles/", "/inbox/x": "/articles/", "/learn/": "/articles/", "/articles/": "", "/ask/": "", "/account/": ""} {
+	for uri, want := range map[string]string{"/": "/articles/", "/manage/": "/articles/", "/inbox/x": "/articles/", "/learn/": "", "/lab/": "", "/field/": "/blog/field/", "/workspaces/": "/articles/", "/articles/": "", "/ask/": "", "/account/": ""} {
 		w := verifyPage(s, reader, uri)
 		if got := w.Header().Get("Location"); got != want || (want == "" && w.Code != 204) {
 			t.Errorf("reader %s: %d %q, want %q", uri, w.Code, got, want)

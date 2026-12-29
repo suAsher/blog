@@ -149,20 +149,20 @@ func applyReadingOperation(entry ReadingEntry, operation readingOperation, revis
 	return entry, applied, conflicts, nil
 }
 
-func (s *Store) ReadingState() (ReadingData, error) {
+func (s *Store) ReadingState(who string) (ReadingData, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	state, err := s.loadReadingLocked()
+	state, err := s.loadReadingLocked(who)
 	if err != nil {
 		return ReadingData{}, err
 	}
 	return ReadingData{state.Revision, state.Entries}, nil
 }
 
-func (s *Store) updateReading(operations []readingOperation) (ReadingBatchData, error) {
+func (s *Store) updateReading(who string, operations []readingOperation) (ReadingBatchData, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	state, err := s.loadReadingLocked()
+	state, err := s.loadReadingLocked(who)
 	if err != nil {
 		return ReadingBatchData{}, err
 	}
@@ -207,7 +207,7 @@ func (s *Store) updateReading(operations []readingOperation) (ReadingBatchData, 
 		changed = true
 	}
 	if changed {
-		if err := s.saveReadingLocked(state); err != nil {
+		if err := s.saveReadingLocked(who, state); err != nil {
 			return ReadingBatchData{}, err
 		}
 	}

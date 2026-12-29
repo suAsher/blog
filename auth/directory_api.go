@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -74,7 +75,7 @@ func (d *directoryAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write([]byte(body))
 	case path == "page":
-		page, found, err := c.Page(memberSite, catalog.Request{Chapter: q.Get("chapter"), View: q.Get("view"), Query: q.Get("q"), Group: q.Get("group")})
+		page, found, err := c.Page(memberSite, catalog.Request{Chapter: q.Get("chapter"), View: q.Get("view"), Query: q.Get("q"), Group: q.Get("group"), In: q.Get("in"), Kind: q.Get("kind"), Sort: q.Get("sort"), Show: atoi(q.Get("show"))})
 		if err != nil {
 			log.Printf("directory page: %v", err)
 			respondCode(w, http.StatusInternalServerError, "", "目录暂时无法显示。")
@@ -148,3 +149,5 @@ func shelfOf(c *catalog.Catalog) *content.Shelf {
 	}
 	return s
 }
+
+func atoi(text string) int { n, _ := strconv.Atoi(text); return n }

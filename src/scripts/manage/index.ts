@@ -204,6 +204,8 @@ element("empty-clear").addEventListener("click", () => {
   void loadList();
   search.focus();
 });
+/** Only what this account wrote or worked on; otherwise everything in the space. */
+let mine = false;
 async function loadList(append = false) {
   const version = ++listVersion;
   const params = new URLSearchParams({
@@ -212,6 +214,7 @@ async function loadList(append = false) {
     offset: append ? String(documents.length) : "0",
   });
   if (query) params.set("q", query);
+  if (mine) params.set("mine", "1");
   try {
     const result = await requestJSON<DocumentList>(`/api/documents?${params}`);
     if (version !== listVersion) return;
@@ -470,6 +473,19 @@ element("load-more-documents").addEventListener(
   "click",
   () => void loadList(true),
 );
+document
+  .querySelectorAll<HTMLButtonElement>("[data-scope]")
+  .forEach((button, _, scopes) =>
+    button.addEventListener("click", async () => {
+      if (!(await editor.flush())) return;
+      mine = button.dataset.scope === "mine";
+      scopes.forEach((other) => {
+        other.classList.toggle("active", other === button);
+        other.setAttribute("aria-pressed", String(other === button));
+      });
+      await loadList();
+    }),
+  );
 document
   .querySelectorAll<HTMLButtonElement>("[data-status]")
   .forEach((button) =>

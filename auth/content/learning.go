@@ -18,6 +18,10 @@ func (h *handler) learningPaths(w http.ResponseWriter, r *http.Request, path str
 				respondError(w, err)
 				return
 			}
+			if values, err = h.store.forPerson(person(r), values...); err != nil {
+				respondError(w, err)
+				return
+			}
 			respond(w, 200, map[string]any{"paths": values})
 		case "POST":
 			var input learningRequest
@@ -29,18 +33,26 @@ func (h *handler) learningPaths(w http.ResponseWriter, r *http.Request, path str
 				respondError(w, bad(400, "新路线不能指定已有版本。"))
 				return
 			}
+			marks := ownMarks(person(r), &input)
 			value, err := h.store.writeLearning("", input)
+			if err == nil {
+				err = h.store.practiced(person(r), marks)
+			}
 			if err != nil {
 				respondError(w, err)
 				return
 			}
-			respond(w, 201, value)
+			h.answerPath(w, r, 201, value)
 		default:
 			method(w, "GET, HEAD, POST")
 		}
 		return
 	}
 	id := strings.TrimPrefix(path, "/api/learning-paths/")
+	if own, ok := strings.CutSuffix(id, "/practice"); ok && documentID.MatchString(own) {
+		h.learningPractice(w, r, own)
+		return
+	}
 	if !documentID.MatchString(id) {
 		respondError(w, bad(404, "路线不存在。"))
 		return
@@ -52,7 +64,7 @@ func (h *handler) learningPaths(w http.ResponseWriter, r *http.Request, path str
 			respondError(w, err)
 			return
 		}
-		respond(w, 200, value)
+		h.answerPath(w, r, 200, value)
 	case "PUT":
 		var input learningRequest
 		if err := decodeResearch(w, r, &input, 128<<10); err != nil {
@@ -63,12 +75,16 @@ func (h *handler) learningPaths(w http.ResponseWriter, r *http.Request, path str
 			respondError(w, bad(400, "路线版本无效。"))
 			return
 		}
+		marks := ownMarks(person(r), &input)
 		value, err := h.store.writeLearning(id, input)
+		if err == nil {
+			err = h.store.practiced(person(r), marks)
+		}
 		if err != nil {
 			respondError(w, err)
 			return
 		}
-		respond(w, 200, value)
+		h.answerPath(w, r, 200, value)
 	case "DELETE":
 		var input researchDelete
 		if err := decodeResearch(w, r, &input, 1024); err != nil {

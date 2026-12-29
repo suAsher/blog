@@ -214,9 +214,16 @@ func (s *Store) List(options ListOptions) (ListData, error) {
 	if err != nil {
 		return ListData{}, bad(500, "文档列表暂时无法读取。")
 	}
+	var hands *handsFile
+	if options.Mine != nil {
+		hands = s.handsLocked()
+	}
 	for _, entry := range entries {
 		name := entry.Name()
 		if !strings.HasSuffix(name, ".json") || !documentID.MatchString(strings.TrimSuffix(name, ".json")) {
+			continue
+		}
+		if hands != nil && !hands.mine(strings.TrimSuffix(name, ".json"), *options.Mine) {
 			continue
 		}
 		d, err := s.searchRecordLocked(strings.TrimSuffix(name, ".json"), options.Status == "published", len(tokens) > 0)

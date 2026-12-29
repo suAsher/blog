@@ -32,6 +32,8 @@ type authServer struct {
 	ai             http.Handler
 	board          http.Handler
 	meter          *content.Meter // nil counts nothing
+	first          string         // the account whose record is in state/ itself
+	elders         map[string]bool
 	publicRequests map[string]attempt
 }
 
@@ -104,7 +106,7 @@ func (s *authServer) serve(w http.ResponseWriter, r *http.Request) {
 				respond(w, 200, map[string]any{"authenticated": false})
 				return
 			}
-			respond(w, 200, map[string]any{"authenticated": true, "user": map[string]string{"username": user.Username, "role": user.Role}})
+			respond(w, 200, map[string]any{"authenticated": true, "user": map[string]any{"id": user.ID, "username": user.Username, "role": user.Role, "elder": s.personOf(user).Elder}})
 			return
 		}
 		if valid {

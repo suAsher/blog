@@ -8,21 +8,36 @@ import (
 )
 
 func (h *handler) annotations(w http.ResponseWriter, r *http.Request, path string) {
+	who := person(r)
 	if path == "/api/annotations" {
 		switch r.Method {
 		case "GET", "HEAD":
+			if r.URL.Query().Has("all") {
+				values, err := h.store.ownAnnotations(who)
+				if err != nil {
+					respondError(w, err)
+					return
+				}
+				respond(w, 200, map[string]any{"annotations": values})
+				return
+			}
 			ids := r.URL.Query()["documentId"]
 			if len(ids) != 1 || !documentID.MatchString(ids[0]) {
 				respondError(w, bad(400, "请指定有效的批注文档。"))
 				return
 			}
-			values, err := h.store.listAnnotations(ids[0])
+			if who.Reader && !h.store.isPublished(ids[0]) {
+				respondError(w, bad(404, "研究文档不存在或暂不可用。"))
+				return
+			}
+			values, err := h.store.listAnnotations(who.Key, ids[0])
 			if err != nil {
 				respondError(w, err)
 				return
 			}
 			data := map[string]any{"annotations": values}
-			if len(values) > 0 {
+			// The cards are drafts of the space; a reader is not told about them.
+			if len(values) > 0 && !who.Reader {
 				// The notes stay readable even when the cards cannot be listed.
 				if cards, err := h.store.annotationCards(ids[0]); err == nil {
 					data["cards"] = cards
@@ -35,7 +50,11 @@ func (h *handler) annotations(w http.ResponseWriter, r *http.Request, path strin
 				respondError(w, err)
 				return
 			}
-			a, err := h.store.createAnnotation(input)
+			if who.Reader && !h.store.isPublished(input.DocumentID) {
+				respondError(w, bad(404, "研究文档不存在或暂不可用。"))
+				return
+			}
+			a, err := h.store.createAnnotation(who.Key, input)
 			if err != nil {
 				respondError(w, err)
 				return
@@ -58,7 +77,7 @@ func (h *handler) annotations(w http.ResponseWriter, r *http.Request, path strin
 			respondError(w, err)
 			return
 		}
-		a, err := h.store.changeAnnotation(id, input, false)
+		a, err := h.store.changeAnnotation(who.Key, id, input, false)
 		if err != nil {
 			respondError(w, err)
 			return
@@ -70,7 +89,7 @@ func (h *handler) annotations(w http.ResponseWriter, r *http.Request, path strin
 			respondError(w, err)
 			return
 		}
-		if _, err := h.store.changeAnnotation(id, annotationUpdate{Version: input.Version}, true); err != nil {
+		if _, err := h.store.changeAnnotation(who.Key, id, annotationUpdate{Version: input.Version}, true); err != nil {
 			respondError(w, err)
 			return
 		}
@@ -79,13 +98,13 @@ func (h *handler) annotations(w http.ResponseWriter, r *http.Request, path strin
 		method(w, "PUT, DELETE")
 	}
 }
-func (s *Store) listAnnotations(document string) ([]Annotation, error) {
+func (s *Store) listAnnotations(who, document string) ([]Annotation, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	if err := s.researchDocumentLocked(document, true); err != nil {
 		return nil, err
 	}
-	state, err := s.loadResearchLocked()
+	state, err := s.loadResearchLocked(who)
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +122,7 @@ func (s *Store) listAnnotations(document string) ([]Annotation, error) {
 	})
 	return values, nil
 }
-func (s *Store) createAnnotation(input annotationRequest) (Annotation, error) {
+func (s *Store) createAnnotation(who string, input annotationRequest) (Annotation, error) {
 	if input.Body == nil || input.Quote == nil || !validQuote(*input.Quote) || !researchText(*input.Body, 8000, false) {
 		return Annotation{}, bad(400, "批注引文或正文无效。")
 	}
@@ -118,7 +137,7 @@ func (s *Store) createAnnotation(input annotationRequest) (Annotation, error) {
 	if err := s.researchDocumentLocked(input.DocumentID, true); err != nil {
 		return Annotation{}, err
 	}
-	state, err := s.loadResearchLocked()
+	state, err := s.loadResearchLocked(who)
 	if err != nil {
 		return Annotation{}, err
 	}
@@ -128,6 +147,10 @@ func (s *Store) createAnnotation(input annotationRequest) (Annotation, error) {
 	count := 0
 	for _, a := range state.Annotations {
 		if a.DocumentID == input.DocumentID {
+			// Sent again because the answer was lost: it is the same mark.
+			if a.Quote == *input.Quote && a.Body == *input.Body && a.Color == input.Color {
+				return a, nil
+			}
 			count++
 		}
 	}
@@ -141,18 +164,18 @@ func (s *Store) createAnnotation(input annotationRequest) (Annotation, error) {
 	stamp := s.now().UTC().Format(time.RFC3339Nano)
 	a := Annotation{ID: id, DocumentID: input.DocumentID, Quote: *input.Quote, Body: *input.Body, Color: input.Color, Version: 1, CreatedAt: stamp, UpdatedAt: stamp}
 	state.Annotations[id] = a
-	if err = s.saveResearchLocked(state); err != nil {
+	if err = s.saveResearchLocked(who, state); err != nil {
 		return Annotation{}, err
 	}
 	return a, nil
 }
-func (s *Store) changeAnnotation(id string, input annotationUpdate, remove bool) (Annotation, error) {
+func (s *Store) changeAnnotation(who, id string, input annotationUpdate, remove bool) (Annotation, error) {
 	if !validResearchVersion(input.Version) || (!remove && (input.Body == nil || !researchText(*input.Body, 8000, false) || input.Color != "" && !validColor(input.Color))) {
 		return Annotation{}, bad(400, "批注版本、正文或颜色无效。")
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	state, err := s.loadResearchLocked()
+	state, err := s.loadResearchLocked(who)
 	if err != nil {
 		return Annotation{}, err
 	}
@@ -182,8 +205,48 @@ func (s *Store) changeAnnotation(id string, input annotationUpdate, remove bool)
 		a.UpdatedAt = s.now().UTC().Format(time.RFC3339Nano)
 		state.Annotations[id] = a
 	}
-	if err = s.saveResearchLocked(state); err != nil {
+	if err = s.saveResearchLocked(who, state); err != nil {
 		return Annotation{}, err
 	}
 	return a, nil
+}
+
+func (s *Store) isPublished(id string) bool {
+	if !documentID.MatchString(id) {
+		return false
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	d, err := s.searchRecordLocked(id, false, false)
+	return err == nil && d.status == "published" && d.published != nil
+}
+
+// ownAnnotations lists every mark of one account, the latest first. A reader
+// is given those on articles that are still published.
+func (s *Store) ownAnnotations(who Person) ([]Annotation, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	state, err := s.loadResearchLocked(who.Key)
+	if err != nil {
+		return nil, err
+	}
+	open, out := map[string]bool{}, []Annotation{}
+	for _, a := range state.Annotations {
+		ok, checked := open[a.DocumentID]
+		if !checked {
+			d, err := s.searchRecordLocked(a.DocumentID, false, false)
+			ok = err == nil && d.status != "trash" && (!who.Reader || d.status == "published" && d.published != nil)
+			open[a.DocumentID] = ok
+		}
+		if ok {
+			out = append(out, a)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].UpdatedAt != out[j].UpdatedAt {
+			return out[i].UpdatedAt > out[j].UpdatedAt
+		}
+		return out[i].ID < out[j].ID
+	})
+	return out, nil
 }

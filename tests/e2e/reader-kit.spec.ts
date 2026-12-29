@@ -189,6 +189,25 @@ test("long output is shown in part, drawings keep their columns and a wide table
     await expect(more).toHaveAttribute("aria-expanded", "false");
     await expect(pre).toHaveAttribute("tabindex", "0");
     expect(await pre.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeGreaterThan(200);
+    // Enlarged, it goes on at the line that was at the top; closed, the page goes on where the sheet was left.
+    await pre.evaluate((node) => { const line = parseFloat(getComputedStyle(node.querySelector("code")!).lineHeight); node.scrollTop = line * 12; });
+    const first = (within: string) => guest.evaluate((within) => {
+      const area = document.querySelector<HTMLElement>(within)!, code = area.querySelector("code")!, node = document.createTreeWalker(code, NodeFilter.SHOW_TEXT).nextNode() as Text, edge = area.getBoundingClientRect().top + 14, range = document.createRange();
+      let from = 0, at = 0;
+      for (const line of node.data.split("\n")) { at++; range.setStart(node, from); range.setEnd(node, from + line.length); if (range.getBoundingClientRect().bottom > edge + 3) return at; from += line.length + 1; }
+      return at;
+    }, within);
+    const line = await first(".code-container pre");
+    expect(line).toBeGreaterThan(8);
+    await box.locator(".code-view").evaluate((button: HTMLButtonElement) => { button.hidden = false; button.click(); });
+    const sheet = guest.locator(".viewer-code pre");
+    await expect(sheet.locator(".code-numbers i")).toHaveCount(40);
+    expect(Math.abs(await first(".viewer-code pre") - line)).toBeLessThanOrEqual(2);
+    await guest.getByRole("button", { name: "放大字号" }).click();
+    expect(Math.abs(await first(".viewer-code pre") - line)).toBeLessThanOrEqual(2);
+    await sheet.evaluate((node) => { node.scrollTop = 0; });
+    await guest.getByRole("button", { name: "关闭" }).click();
+    await expect.poll(() => first(".code-container pre")).toBeLessThanOrEqual(3);
     await more.click();
     await expect(box.getByRole("button", { name: "收起" })).toHaveAttribute("aria-expanded", "true");
     expect(await pre.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(1);

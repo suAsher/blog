@@ -209,6 +209,19 @@ func (s *userStore) Lookup(id string) (publicAccount, bool) {
 	return publicAccount{}, false
 }
 
+// Oldest is the account the space began with.
+func (s *userStore) Oldest() string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	id, at := "", time.Time{}
+	for _, a := range s.accounts {
+		if id == "" || a.CreatedAt.Before(at) {
+			id, at = a.ID, a.CreatedAt
+		}
+	}
+	return id
+}
+
 func (s *userStore) List() []publicAccount {
 	s.mu.RLock()
 	defer s.mu.RUnlock()

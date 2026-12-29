@@ -43,6 +43,17 @@ func main() {
 	}
 	handler.users = users
 	handler.openSessions(filepath.Join(dataRoot, "accounts", "sessions.json"))
+	// Until now everybody shared one record of what was read and marked. The
+	// administrators of that time keep a copy; from here on each account has its own.
+	first, elders := users.Oldest(), []string{}
+	for _, a := range users.List() {
+		if a.Role == roleAdmin && !a.Disabled && a.ID != first {
+			elders = append(elders, a.ID)
+		}
+	}
+	if handler.first, handler.elders, err = store.SharePast(first, elders); err != nil {
+		log.Fatalf("personal records are unavailable: %v", err)
+	}
 	handler.api = content.NewHandler(store)
 	aiConfig, aiEnabled, err := ai.ConfigFromEnv()
 	if err != nil {

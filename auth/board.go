@@ -108,7 +108,7 @@ func (b *boardAPI) wide() (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	desk, err := b.store.Dashboard()
+	desk, err := b.store.Dashboard(content.Person{Everyone: true})
 	if err != nil {
 		return nil, err
 	}

@@ -114,6 +114,17 @@ export class KnowledgeGraphCanvas {
     this.zoomAt(factor, nextX, nextY);
   }
 
+  /** Brings one point into the middle, near enough to read its name. */
+  locate(id: string): boolean {
+    const found = this.positions.get(id);
+    if (!found) return false;
+    const scale = Math.max(1.35, this.view.scale);
+    this.highlighted = id;
+    this.view = { scale, x: this.canvas.clientWidth / 2 - found.x * scale, y: this.canvas.clientHeight / 2 - found.y * scale };
+    this.drawSoon();
+    return true;
+  }
+
   resetView(): void {
     this.view = { x: 0, y: 0, scale: 1 };
     this.drawSoon();

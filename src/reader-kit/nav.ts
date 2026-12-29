@@ -309,9 +309,28 @@ export function initSearch(page: HTMLElement, address: (search: string) => strin
   field.addEventListener('compositionend', () => { composing = false; soon(); });
   field.addEventListener('input', () => { if (!composing) soon(); });
   form.addEventListener('submit', (event) => { if (composing) event.preventDefault(); });
+  // Narrowing, ordering and asking for more change the results in place. The
+  // address says what is shown, so going back and sharing find the same.
+  target.addEventListener('click', (event) => {
+    const link = (event.target as Element).closest<HTMLAnchorElement>('[data-narrow]');
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    const { search } = new URL(link.href), from = Number(link.dataset.from || -1), group = link.closest('nav')?.getAttribute('aria-label');
+    request?.abort();
+    const mine = request = new AbortController();
+    void body(search, mine.signal).then((html) => {
+      if (mine !== request) return;
+      target.innerHTML = html;
+      first = html; asked = shown = field.value.trim();
+      history.replaceState(history.state, '', address(search));
+      const next = from >= 0 ? target.querySelectorAll<HTMLElement>('.cat-list.is-texts > li > a')[from] : [...target.querySelectorAll('nav')].find((nav) => nav.getAttribute('aria-label') === group)?.querySelector<HTMLElement>('[aria-current]');
+      next?.focus({ preventScroll: true });
+      announce(target.querySelector('.more-hits span')?.textContent || target.querySelector('#cat-found')?.textContent || '');
+    }).catch(() => { if (mine === request) location.assign(link.href); });
+  });
   // Coming back from a result finds the same words and the same row again.
   target.addEventListener('click', (event) => {
-    if ((event.target as Element).closest('a') && shown !== asked && shown.trim()) history.replaceState(history.state, '', address(asks(shown)));
+    if ((event.target as Element).closest('a:not([data-narrow])') && shown !== asked && shown.trim()) history.replaceState(history.state, '', address(asks(shown)));
   }, { capture: true });
 }
 
@@ -373,10 +392,25 @@ export function initSharing(pager: HTMLElement) {
   const route = Boolean(new URLSearchParams(location.search).get('trail') && document.querySelector('.on-trail'));
   row.append(share('复制文章链接', '文章链接', clean));
   if (route) row.append(share('分享当前路线', '路线链接', () => location.origin + location.pathname + location.search));
-  // The address names a part of the text only after the reader went to one.
-  const part = share('分享当前段落', '段落链接', () => (route ? location.origin + location.pathname + location.search : clean()) + location.hash);
-  const named = () => { part.hidden = !location.hash || !document.getElementById(decodeURIComponent(location.hash.slice(1))); };
-  named(); addEventListener('hashchange', named);
-  row.append(part);
+  // The part is the one the contents mark as being read, not the last one that
+  // was clicked. At the end of the page, where this button stands, that is the
+  // last part, so the one that was read before coming down here is remembered.
+  const base = () => (route ? location.origin + location.pathname + location.search : clean());
+  const marked = () => document.querySelector<HTMLAnchorElement>('.toc a[aria-current], #reader-toc a.active, .toc-sidebar nav a.active')?.getAttribute('href') || '';
+  // A short article has no contents: then the heading above the middle of the window.
+  const above = () => { const head = [...document.querySelectorAll<HTMLElement>('.prose :is(h2, h3)[id]')].findLast((node) => node.getBoundingClientRect().top < innerHeight * 0.45); return head ? `#${encodeURIComponent(head.id)}` : ''; };
+  let part = marked();
+  const button = share('分享当前段落', '段落链接', () => base() + part);
+  const named = () => {
+    const box = pager.getBoundingClientRect(), now = marked() || above();
+    if (now && (box.top > innerHeight || !part)) part = now;
+    // Somebody who opened a part by its address, and is still at it, means that one.
+    if (!part && location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)))) part = location.hash;
+    button.hidden = !part;
+    const name = part ? document.getElementById(decodeURIComponent(part.slice(1)))?.textContent?.trim() : '';
+    if (name) button.title = name;
+  };
+  named(); addEventListener('scroll', () => requestAnimationFrame(named), { passive: true }); addEventListener('hashchange', named);
+  row.append(button);
   pager.append(row);
 }

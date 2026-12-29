@@ -37,7 +37,7 @@
   // Only the kind of page is named, never a title the visitor may not see.
   const path = next.split(/[?#]/)[0];
   const purpose = [
-    [/^\/articles\/[^/]+\/?$/, '继续阅读文章'], [/^\/articles\/?$/, '返回文章列表'], [/^\/learn\//, '返回学习路线'],
+    [/^\/articles\/[^/]+\/?$/, '继续阅读文章'], [/^\/blog\/[0-9a-f]{32}\/?$/, '回到刚才那篇文章，接着读'], [/^\/blog\/me\/?$/, '回到我的阅读'], [/^\/blog\/learn\/?$/, '回到学习'], [/^\/articles\/?$/, '返回文章列表'], [/^\/learn\//, '返回学习路线'],
     [/^\/manage\//, '返回写作空间'], [/^\/inbox\//, '返回资料收件箱'], [/^\/workspaces\//, '返回专题'],
     [/^\/lab\//, '返回实验室'], [/^\/library\//, '返回我的书架'], [/^\/search\//, '返回段落检索'], [/^\/graph\//, '返回知识星图'],
   ].find(([pattern]) => pattern.test(path))?.[1];
@@ -74,6 +74,16 @@
     username.setAttribute('aria-invalid', String(invalid));
     password.setAttribute('aria-invalid', String(invalid));
   }
+  // The next page must know at once who has signed in: what this browser holds of
+  // another account is put away before anything of it is shown.
+  async function remember() {
+    try {
+      const answer = await fetch('/auth/session', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(4000) });
+      const { user } = await answer.json();
+      if (localStorage.getItem('asher-member') === '1' && !localStorage.getItem('asher-owner-v1')) localStorage.setItem('asher-owner-v1', '1');
+      if (user?.id) localStorage.setItem('asher-member', user.id);
+    } catch { /* The next page finds out by itself. */ }
+  }
   form?.addEventListener('submit', async event => {
     event.preventDefault();
     if (submit.disabled) return;
@@ -99,6 +109,7 @@
       const result = await response.json();
       if (response.ok && result.ok === true) {
         password.value = '';
+        await remember();
         location.replace(withAnchor(safeDestination(result.redirect || next)));
         return;
       }
@@ -116,6 +127,6 @@
   // A returning session skips the form. Static preview has no auth endpoint.
   void fetch('/auth/session', { credentials: 'same-origin', signal: AbortSignal.timeout(5000) })
     .then(response => response.ok && response.headers.get('content-type')?.includes('application/json') ? response.json() : null)
-    .then(session => { if (session?.authenticated === true) location.replace(withAnchor(next)); })
+    .then(async session => { if (session?.authenticated === true) { await remember(); location.replace(withAnchor(next)); } })
     .catch(() => { /* Connection errors leave the login form fully available. */ });
 })();

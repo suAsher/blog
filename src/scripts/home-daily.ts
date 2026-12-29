@@ -142,9 +142,9 @@ function renderDashboard(data: Dashboard) {
   head.append(element("h3", "", "今日概览"), element("span", "", data.today));
   const stats = element("div", "today-stat-grid");
   for (const [value, label] of [
-    [data.stats.draft, "篇草稿"],
-    [data.stats.published, "篇已发布"],
-    [data.streak.current, "天连续记录"],
+    [data.stats.draft, "篇我的草稿"],
+    [data.stats.published, "篇已发布（空间）"],
+    [data.streak.current, "天我连续记录"],
   ] as const) {
     const item = element("div");
     item.append(
@@ -216,12 +216,12 @@ function renderDashboard(data: Dashboard) {
   const lists = document.querySelector<HTMLElement>("#today-lists");
   lists?.replaceChildren(
     section(
-      "最近编辑",
+      "我最近编辑的",
       data.recent,
-      "还没有文档。写下第一条，新的想法就会出现在这里。",
+      "还没有你编辑过的文档。写下第一条，新的想法就会出现在这里。",
       true,
     ),
-    section("草稿待续", data.drafts, "目前没有待续的草稿。", true),
+    section("我的草稿", data.drafts, "目前没有待续的草稿。团队的草稿在写作空间里。", true),
   );
   updateDesk(data);
   const dueReviews = element("section", "today-list today-due-reviews");

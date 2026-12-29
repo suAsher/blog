@@ -5,7 +5,6 @@ import { initEditorialReader } from './editorial-reader';
 import { initLearningNavigation } from './learning-reader';
 import { initSeriesNavigation } from './series-reader';
 import { initAnnotations } from './annotations';
-import { canEdit, currentUser } from '../lib/session';
 import { projectPublishedSnapshot } from '../lib/offline-snapshot';
 import { waitForOfflineShellReady } from '../lib/pwa-readiness';
 import { saveSnapshot, unlockVault, vaultExists, vaultUnlocked } from '../lib/offline-vault';
@@ -238,8 +237,7 @@ async function openDocument() {
       const section = document.getElementById(id);
       if (section && body.contains(section)) requestAnimationFrame(() => section.scrollIntoView({ block: 'start', behavior: 'instant' }));
     }
-    const editing = currentUser().then((user) => !user || canEdit(user));
-    void editing.then((allowed) => { if (allowed) void initLearningNavigation(data.id); });
+    void initLearningNavigation(data.id);
     // Highlighting is optional and must not delay the title, prose or controls.
     // Set up text anchors afterwards so highlights never replace an active range.
     void Promise.all([
@@ -248,8 +246,7 @@ async function openDocument() {
       body.querySelector('.math') && optionalEnhancement(import('./math'),
         ({ renderMath }) => { rememberTeX(body); renderMath(body); enhanceFormulas(body); }),
     ])
-      .then(() => editing)
-      .then((allowed) => { if (allowed) void initAnnotations(data.id, data.version); });
+      .then(() => initAnnotations(data.id, data.version));
     void loadKnowledgeLinks(data.id);
     // The directory's order comes first; a series fills in for articles outside it.
     void initPlace(data.id, body).then((shown) => {

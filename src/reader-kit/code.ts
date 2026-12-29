@@ -59,8 +59,35 @@ function markFolds(pre: HTMLElement, code: Element) {
   pre.append(layer);
 }
 
+/** The number of each written line, drawn beside it: copying never meets them. */
+function markLines(pre: HTMLElement, code: Element, on: boolean) {
+  pre.querySelector('.code-numbers')?.remove();
+  const starts = lineStarts(code);
+  pre.classList.toggle('has-numbers', on && starts.length > 0 && starts.length <= 2000);
+  if (!pre.classList.contains('has-numbers')) return;
+  const origin = pre.getBoundingClientRect().top - pre.scrollTop + pre.clientTop, layer = make('span', 'code-numbers');
+  layer.setAttribute('aria-hidden', 'true');
+  layer.style.height = `${code.getBoundingClientRect().height}px`;
+  starts.forEach((start, index) => { const mark = make('i', '', String(index + 1)); const row = topOf(start); mark.style.top = `${row.top + row.height / 2 - origin}px`; layer.append(mark); });
+  pre.append(layer);
+}
+
+const SIZE = 'asher-code-size-v1', SIZES = [12, 13, 14, 16, 18, 21, 24];
+/** Which line stands at a height of the window. */
+function lineAt(code: Element, edge: number): number {
+  const starts = lineStarts(code);
+  let low = 0, high = Math.max(0, starts.length - 1);
+  while (low < high) { const middle = (low + high) >> 1; if (topOf(starts[middle]).bottom > edge + 2) high = middle; else low = middle + 1; }
+  return low;
+}
+const topLine = (code: Element, index: number) => { const start = lineStarts(code)[index]; return start ? topOf(start).top : code.getBoundingClientRect().top; };
+/** Where the text begins under the bar that stays on the page. */
+const underBar = () => { const bar = document.querySelector('.site-header'); return bar && /sticky|fixed/.test(getComputedStyle(bar).position) ? Math.max(0, bar.getBoundingClientRect().bottom) : 0; };
+
 function sheet(container: HTMLElement, code: Element, title: string, from: HTMLElement, source: string) {
   const pre = make('pre');
+  // The same lines, as far to the right, as on the page.
+  const inPage = container.querySelector('pre')!, at = lineAt(code, Math.max(underBar() + 8, inPage.getBoundingClientRect().top)), aside = inPage.scrollLeft;
   const copyCode = code.cloneNode(true) as HTMLElement;
   copyCode.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
   pre.append(copyCode);
@@ -71,14 +98,44 @@ function sheet(container: HTMLElement, code: Element, title: string, from: HTMLE
   body.classList.toggle('is-folded', container.classList.contains('is-folded'));
   const fold = control('折行', 'viewer-button', () => {
     fold.setAttribute('aria-pressed', String(body.classList.toggle('is-folded')));
-    markFolds(pre, copyCode);
+    const line = lineAt(copyCode, pre.getBoundingClientRect().top + 18);
+    redraw(); pre.scrollTop += topLine(copyCode, line) - pre.getBoundingClientRect().top - 18;
   });
   fold.setAttribute('aria-pressed', String(body.classList.contains('is-folded')));
   const start = control('返回行首', 'viewer-button', () => { pre.scrollLeft = 0; });
   const copy: HTMLButtonElement = control('复制代码', 'viewer-button', () => void copyExact(source, copy, copyCode));
+  let numbered = true, size = 14;
+  try { size = SIZES.find((one) => String(one) === localStorage.getItem(SIZE)) || 14; } catch { /* The usual size. */ }
+  const redraw = () => { markFolds(pre, copyCode); markLines(pre, copyCode, numbered); };
+  const resize = (by: number) => {
+    const line = lineAt(copyCode, pre.getBoundingClientRect().top + 18);
+    size = SIZES[Math.max(0, Math.min(SIZES.length - 1, SIZES.indexOf(size) + by))];
+    apply(); redraw();
+    pre.scrollTop += topLine(copyCode, line) - pre.getBoundingClientRect().top - 18;
+    try { localStorage.setItem(SIZE, String(size)); } catch { /* It holds for this block. */ }
+    announce(`字号 ${size}`);
+  };
+  const apply = () => { pre.style.setProperty('--code-size', `${size / 16}rem`); smaller.disabled = size === SIZES[0]; larger.disabled = size === SIZES[SIZES.length - 1]; };
+  const smaller = control('A−', 'viewer-button', () => resize(-1), '缩小字号'), larger = control('A＋', 'viewer-button', () => resize(1), '放大字号');
+  const numbers = control('行号', 'viewer-button', () => { numbered = !numbered; numbers.setAttribute('aria-pressed', String(numbered)); redraw(); });
+  numbers.setAttribute('aria-pressed', 'true');
+  apply();
   watchEdges(pre, copyCode, (now) => hide(start, !now.before, copy));
-  openViewer({ kind: 'sheet', title, content: body, tools: [start, fold, copy] }, from);
-  markFolds(pre, copyCode);
+  openViewer({ kind: 'sheet', title, content: body, tools: [start, numbers, smaller, larger, fold, copy], closing: () => {
+    // Back on the page, the line that was read last stands under the bar.
+    const line = lineAt(copyCode, pre.getBoundingClientRect().top + 18), left = pre.scrollLeft;
+    if (line === at) return;
+    return () => {
+      inPage.scrollLeft = left;
+      const inside = inPage.scrollHeight > inPage.clientHeight + 1;
+      if (inside) inPage.scrollTop += topLine(code, line) - inPage.getBoundingClientRect().top - 12;
+      const top = topLine(code, line), edge = underBar() + 24;
+      if (top < edge || top > innerHeight - 80) scrollBy({ top: top - edge, behavior: 'instant' });
+    };
+  } }, from);
+  redraw();
+  if (at > 0) pre.scrollTop += topLine(copyCode, at) - pre.getBoundingClientRect().top - 18;
+  pre.scrollLeft = aside;
 }
 
 /** Wraps one block with its bar. The public pages already carry the wrapper, so

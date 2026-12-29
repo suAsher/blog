@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"asher.space/auth/content"
 )
 
 func (s *authServer) serveContent(w http.ResponseWriter, r *http.Request) {
@@ -34,6 +36,7 @@ func (s *authServer) serveContent(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusServiceUnavailable, "文档服务暂时不可用，请稍后重试。")
 		return
 	}
+	r = r.WithContext(content.WithPerson(r.Context(), s.personOf(user)))
 	// A known content hash is not sufficient permission to read a draft image.
 	if user.Role == roleReader && strings.HasPrefix(r.URL.Path, "/api/assets/") {
 		assets, ok := s.api.(interface{ PublishedAsset(string) bool })
@@ -59,6 +62,16 @@ func (s *authServer) serveContent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.api.ServeHTTP(w, r)
+}
+
+// personOf names the account to the store. The first account of the space keeps
+// the place its record has always had.
+func (s *authServer) personOf(user publicAccount) content.Person {
+	key := user.ID
+	if key == s.first || s.first == "" && key == s.users.Oldest() {
+		key = ""
+	}
+	return content.Person{Key: key, Elder: key == "" || s.elders[key], Reader: user.Role == roleReader}
 }
 
 // allowPublic bounds anonymous page requests per IP. When the table is full it

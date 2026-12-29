@@ -2,6 +2,7 @@ import { ApiError, requestJSON } from '../lib/documents';
 import { initLevels } from '../reader-kit/levels';
 import { initMenu, markHere } from '../reader-kit/menu';
 import { forgetArticle } from '../reader-kit/recent';
+import { putAway, signedOut } from '../reader-kit/owner';
 
 /** The classification comes from the directory. It is kept for this tab only, so
  * the next page shows it at once; signing out removes it. */
@@ -12,7 +13,7 @@ const header = document.querySelector<HTMLElement>('.site-header');
 if (header) initMenu(header);
 initLevels();
 markHere();
-document.addEventListener('auth:clear', () => { forgetArticle(); try { sessionStorage.removeItem(KEPT); sessionStorage.removeItem('asher-levels'); for (const key of ['asher-member', 'asher-visitor-v1', 'asher-visitor-notes-v1']) localStorage.removeItem(key); } catch { /* Nothing was kept. */ } });
+document.addEventListener('auth:clear', (event) => { forgetArticle(); try { sessionStorage.removeItem(KEPT); sessionStorage.removeItem('asher-levels'); } catch { /* Nothing was kept. */ } signedOut(); if ((event as CustomEvent<{ reason?: string }>).detail?.reason === 'logout') setTimeout(() => putAway(false)); });
 
 if (place) {
   void requestJSON<{ menu: string; revision: string }>('/api/catalog/menu').then((fresh) => {

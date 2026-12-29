@@ -73,9 +73,9 @@ const deskActive = ['home', 'inbox', 'learn', 'manage', 'workspaces', 'field', '
           <details class="menu-item nav-more" data-current={deskActive ? '' : undefined}>
             <summary>工作台</summary>
             <div class="menu-panel"><div class="menu-inner">
-              <section class="menu-group" data-requires="editor"><h2>今天</h2><ul>
-                <li><a href="/" aria-current={active === 'home' ? 'page' : undefined}>首页</a></li>
-                <li><a href="/inbox/" aria-current={active === 'inbox' ? 'page' : undefined}>资料收件箱</a></li>
+              <section class="menu-group"><h2>今天</h2><ul>
+                <li data-requires="editor"><a href="/" aria-current={active === 'home' ? 'page' : undefined}>首页</a></li>
+                <li data-requires="editor"><a href="/inbox/" aria-current={active === 'inbox' ? 'page' : undefined}>资料收件箱</a></li>
                 <li><a href="/learn/" aria-current={active === 'learn' ? 'page' : undefined}>学习路线</a></li>
                 <li data-requires="admin"><a href="/board/" aria-current={active === 'board' ? 'page' : undefined}>大盘</a></li>
               </ul></section>
@@ -88,7 +88,7 @@ const deskActive = ['home', 'inbox', 'learn', 'manage', 'workspaces', 'field', '
                 <li><a href="/library/" aria-current={active === 'library' ? 'page' : undefined}>我的书架</a></li>
                 <li><a href="/ask/" aria-current={active === 'ask' ? 'page' : undefined}>知识问答</a></li>
                 <li><a href="/graph/" aria-current={active === 'graph' ? 'page' : undefined}>知识图谱</a></li>
-                <li data-requires="editor"><a href="/lab/" aria-current={active === 'lab' ? 'page' : undefined}>实验室</a></li>
+                <li><a href="/lab/" aria-current={active === 'lab' ? 'page' : undefined}>实验室</a></li>
               </ul></section>
               <section class="menu-group"><h2>其他</h2><ul>
                 <li><button type="button" id="compact-view" aria-pressed="false">紧凑列表</button></li>

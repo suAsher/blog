@@ -97,6 +97,7 @@ var pages = func() *template.Template {
 		"within":  func(p *Place, ch *Chapter) bool { return p != nil && p.Chapter == ch },
 		"branch":  func(v view, ch *Chapter) branch { return branch{v, ch, false} },
 		"join":    strings.Join,
+		"enter":   func(s Site, e Entrance) string { return e.Address(s) },
 		"stepOf":  stepOf,
 		"stepKey": func(t *Trail, id string) string { return id[:8] },
 		"dictHit": func(v view, h Hit) map[string]any { return map[string]any{"Site": v.Site, "Hit": h} },
@@ -177,7 +178,11 @@ type Page struct {
 }
 
 // Request is what an address of the directory asks for.
-type Request struct{ Chapter, View, Query, Group string }
+type Request struct {
+	Chapter, View, Query, Group string
+	In, Kind, Sort              string // narrow and order the results of a search
+	Show                        int    // how many articles of them
+}
 
 // Page renders the directory, one chapter, or the results of a search. The
 // second value is false for a chapter that does not exist.
@@ -208,6 +213,7 @@ func (c *Catalog) Page(site Site, ask Request) (Page, bool, error) {
 		page.Description, page.Canonical = v.Chapter.Note, site.chapter(v.Chapter.Key)
 	case query != "":
 		v.Mode, v.Results, name = "search", c.Search(query), "home"
+		c.narrow(site, v.Results, ask)
 		page.Title, page.Found = "搜索："+query+" · 技术目录", v.Results.Total()
 	case v.From != "":
 		v.Mode = v.From

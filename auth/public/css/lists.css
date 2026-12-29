@@ -866,3 +866,58 @@ html:not([data-theme]) .in-page select {
 .find-box:has(input:placeholder-shown) .layer-line button {
   visibility: hidden;
 }
+
+/* 搜索结果的类型、分类和排序；点了就在原处换结果 */
+.hit-by,
+.hit-in nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hit-by {
+  padding: 0 0 10px;
+}
+.hit-in {
+  display: grid;
+  gap: 10px;
+  padding: 0 0 12px;
+}
+.hit-by a,
+.hit-in a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 99px;
+  background: var(--card);
+  font-size: max(12px, 0.875rem);
+  color: var(--ink);
+}
+:is(.hit-by, .hit-in) small {
+  color: var(--ink-3);
+  font-size: max(12px, 0.8125rem);
+}
+:is(.hit-by, .hit-in) a[aria-current],
+:is(.hit-by, .hit-in) a[aria-current] small {
+  background: var(--accent-fill);
+  color: #fff;
+}
+.more-hits .start {
+  margin-right: 12px;
+}
+.guides {
+  padding-top: 28px;
+}
+.off-trail button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+}
+@media (pointer: coarse) {
+  .hit-by a,
+  .hit-in a {
+    min-height: 44px;
+  }
+}

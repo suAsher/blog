@@ -2,8 +2,7 @@
  * are narrowed in the page. A unit test keeps the short names the same. */
 export const SHORT: Record<string, string> = {
   k8s: 'kubernetes', svc: 'service', pg: 'postgresql', postgres: 'postgresql', golang: 'go', py: 'python',
-  configmaps: 'configmap', es: 'elasticsearch', ib: 'infiniband',
-};
+  configmaps: 'configmap', es: 'elasticsearch', ib: 'infiniband', js: 'javascript', prom: 'prometheus', tf: 'terraform' };
 export const fold = (text: string) => text.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
 /** "GB300实测06" asks for the same as "GB300 实测 06". */
 export const wordsOf = (query: string) => fold(query)

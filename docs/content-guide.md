@@ -129,7 +129,7 @@ related:
 2. **服务端私有数据**：整个 `/srv/asher-knowledge/data/content/`，包含文档记录、配图、活动和 `state/reading.json`；另备份 `gateway/` 的密码验证器、证书、程序、配置和 `secrets/` 的访问记录。单独加密保存，不能放进公开仓库或普通源码包。
 3. **浏览器记录**：在「我的书架」导出阅读记录 JSON，以保留尚未同步或仅本机的记录。主题、未保存编辑和 IndexedDB 加密离线副本不在服务端备份中；离线副本应联网后从服务器重建。
 
-`data/content/documents/` 的 JSON 保留 Markdown 原文、元数据、当前工作稿和发布快照；`assets/` 保存哈希图片；`state/reading.json` 保存服务端阅读状态；`tmp/` 只用于导入暂存。内容目录使用 `0700`，阅读状态文件使用 `0600`。系统没有数据库，不能只备份 `dist/` 或旧 `src/content/articles/`：前者是页面外壳，后者是静态示例，不包含站内新增文档。
+`data/content/documents/` 的 JSON 保留 Markdown 原文、元数据、当前工作稿和发布快照；`assets/` 保存哈希图片；`state/` 保存各账号的阅读状态和批注（见[离线阅读与跨设备同步](offline-and-sync.md)）；`tmp/` 只用于导入暂存。内容目录使用 `0700`，阅读状态文件使用 `0600`。系统没有数据库，不能只备份 `dist/` 或旧 `src/content/articles/`：前者是页面外壳，后者是静态示例，不包含站内新增文档。
 
 ### 创建一致的加密备份
 

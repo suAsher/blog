@@ -33,7 +33,7 @@
   </ul>
 </section>{{end}}
 
-{{define "components"}}{{$v := .}}<p class="cat-lead">{{.Counts.Jumps}} 个知识点，每个对应某篇文章里的一段。点名字会直接落到那一段。</p>
+{{define "components"}}{{$v := .}}<p class="cat-lead">{{.Counts.Jumps}} 个知识点，来自 {{.Counts.JumpTexts}} 篇文章，每个对应其中一段。点名字会直接落到那一段。</p>
 {{range .Numbered}}{{$any := false}}{{range .Sections}}{{if .Jumps}}{{$any = true}}{{end}}{{end}}{{if $any}}
 <section class="cat-group"><h2><a href="{{chapterURL $v.Site .Key}}">{{.Key}} {{.Title}}</a></h2>
   <ul class="cat-jumps">{{range .Sections}}{{range .Jumps}}<li><a href="{{fragment $v.Site .ID .Fragment}}">{{.Title}}</a></li>{{end}}{{end}}</ul>
@@ -47,11 +47,17 @@
   <ol>{{range .Steps}}<li><a href="{{step $v.Site .ID $t.Key .Key}}">{{with .Note}}{{.}}{{else}}{{.Title}}{{end}}</a>{{if .Note}} <span class="cat-note">{{.Title}}</span>{{end}}</li>{{end}}</ol>
 </section>{{end}}{{end}}
 
+{{define "narrow"}}{{$query := .Query}}{{if .Kinds}}<nav class="hit-by" aria-label="结果的类型">{{range .Kinds}}<a href="{{.Address}}" data-narrow{{if .On}} aria-current="true"{{end}}>{{.Title}} <small>{{.Count}}</small></a>{{end}}</nav>{{end}}{{end}}
+{{define "by"}}{{if or .In .Sorts}}<div class="hit-in">{{if .In}}<nav aria-label="按分类筛选">{{range .In}}<a href="{{.Address}}" data-narrow{{if .On}} aria-current="true"{{end}}>{{.Title}} <small>{{.Count}}</small></a>{{end}}</nav>{{end}}{{if .Sorts}}<nav class="hit-sort" aria-label="排序">{{range .Sorts}}<a href="{{.Address}}" data-narrow{{if .On}} aria-current="true"{{end}}>{{.Title}}</a>{{end}}</nav>{{end}}</div>{{end}}{{end}}
+{{define "more"}}{{if .More}}<p class="more-hits"><a class="start" href="{{.MoreAt}}" data-narrow data-from="{{.From}}">再看 {{.Next}} 篇</a> <span>已列出 {{len .Articles}} / {{.Texts}} 篇</span></p>{{end}}{{end}}
+
 {{define "results"}}{{$v := .}}{{with .Results}}
 <p class="cat-lead" role="status" id="cat-found">{{if .Note}}{{.Note}}{{else if .Total}}「{{.Query}}」找到 {{.Total}} 项{{else}}没有找到「{{.Query}}」{{end}}</p>
 {{if not (or .Total .Note)}}<ul class="cat-empty"><li><a href="{{$v.Site.Catalog}}">清空，回到全部章节</a></li><li><a href="{{mode $v.Site "components"}}">看全部知识点</a></li>{{if $v.Site.Paths}}<li><a href="{{$v.Site.List}}">到首页按分类看</a></li>{{else}}<li><a href="{{$v.Site.List}}?q={{.Query}}">到全部文章的正文里找</a></li>{{end}}</ul>{{end}}
+{{template "narrow" .}}
+{{if or .Chapters .Entrances}}<section class="cat-group"><h2>课程与分类</h2><ul class="cat-list">{{range .Entrances}}<li><a href="{{enter $v.Site .}}">{{.Title}}</a><span class="cat-note">{{.Note}}</span></li>{{end}}{{range .Chapters}}<li><a href="{{chapterURL $v.Site .Key}}">{{.Title}}</a><span class="cat-note">{{if .Course}}{{with .Lessons}}{{.}} 课按编号，{{end}}{{end}}{{.Texts}} 篇</span></li>{{end}}</ul></section>{{end}}
 {{if .Lessons}}<section class="cat-group"><h2>课程</h2><ul class="cat-list">{{range .Lessons}}{{template "hit" (dictHit $v .)}}{{end}}</ul></section>{{end}}
-{{if .Articles}}<section class="cat-group"><h2>讲解</h2><ul class="cat-list">{{range .Articles}}{{template "hit" (dictHit $v .)}}{{end}}</ul>{{if .More}}<p class="cat-size">还有 {{.More}} 篇，换个更具体的词会更准。</p>{{end}}</section>{{end}}
+{{if .Articles}}<section class="cat-group"><h2>讲解</h2>{{template "by" .}}<ul class="cat-list is-texts">{{range .Articles}}{{template "hit" (dictHit $v .)}}{{end}}</ul>{{template "more" .}}</section>{{end}}
 {{if .Jumps}}<section class="cat-group"><h2>知识点</h2><ul class="cat-list">{{range .Jumps}}<li><a href="{{fragment $v.Site .ID .Fragment}}">{{.Title}}</a><span class="cat-note">在《{{.Article}}》里 · {{join .Sections "、"}}</span></li>{{end}}</ul></section>{{end}}
 {{if .Sections}}<section class="cat-group"><h2>{{if .Note}}补充阅读{{else}}小节{{end}}</h2><ul class="cat-list">{{range .Sections}}<li><a href="{{sectionURL $v.Site .Section.Key}}">{{.Section.Key}} {{.Section.Title}}</a><span class="cat-note">{{.Chapter.Key}} {{.Chapter.Title}} · {{count .Section}} 篇{{with .Section.Jumps}}，直达段落 {{len .}} 个{{end}}</span></li>{{end}}</ul></section>{{end}}
 {{if .Trails}}<section class="cat-group"><h2>专题路线</h2><ul class="cat-list">{{range .Trails}}<li><a href="{{mode $v.Site "trails"}}#trail-{{.Key}}">{{.Title}}</a><span class="cat-note">{{len .Steps}} 步</span></li>{{end}}</ul></section>{{end}}

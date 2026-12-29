@@ -1,12 +1,13 @@
 import { atEnd } from '../lib/daily';
 import { parseState } from '../lib/storage';
 import { readPlace, restorePlace, returning, savePlace } from './list-place';
+import { allNotes, before, join, joinNotes, passOver, takeIn } from '../public-reader/own/shelf';
 import { getState, loadLibraryIndex, makeCard, replaceState, syncBookmarkButtons, toast, element } from './shared';
 
-type Tab = 'bookmarked' | 'continue' | 'read';
+type Tab = 'bookmarked' | 'continue' | 'read' | 'notes';
 const readTab = (): Tab => {
   const value = new URLSearchParams(location.search).get('tab');
-  return value === 'continue' || value === 'read' ? value : 'bookmarked';
+  return value === 'continue' || value === 'read' || value === 'notes' ? value : 'bookmarked';
 };
 /** The open shelf is part of the address, so reloading or coming back stays on it. */
 let tab = readTab();
@@ -19,9 +20,37 @@ const others = document.getElementById('library-empty-continue');
 const area = document.getElementById('library-results');
 const empty = document.getElementById('library-empty');
 const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-library-tab]')];
+/** Every mark of this account, with the article it stands in. */
+function renderNotes(articles: Awaited<ReturnType<typeof loadLibraryIndex>>) {
+  const titles = new Map(articles.map(article => [article.id, article.title])), all = Object.entries(allNotes()).flatMap(([id, list]) => titles.has(id) ? list.map(note => ({ id, note })) : []).sort((a, b) => b.note.at - a.note.at);
+  area?.replaceChildren(...all.map(({ id, note }) => {
+    const card = element('article', 'library-note'), quote = element('blockquote', '', note.quote.exact.slice(0, 200)), link = element('a', '', titles.get(id)!);
+    link.href = `/articles/${id}/${note.remote ? `#annotation-${note.id}` : ''}`;
+    card.append(quote, ...(note.body ? [element('p', '', note.body)] : []), link);
+    return card;
+  }));
+  if (empty) empty.hidden = all.length > 0;
+  const title = empty?.querySelector('h2'), hint = empty?.querySelector('p');
+  if (title) title.textContent = '还没有批注'; if (hint) hint.textContent = '读文章时选中一句话，就能高亮它，或者在旁边记一句。';
+  if (others) others.hidden = true;
+}
+/** What was read here before signing in is offered once, never taken by itself. */
+function offerBefore() {
+  const box = document.getElementById('library-before'), old = before();
+  if (!box) return;
+  box.hidden = !old;
+  if (!old) return;
+  const what = [old.read ? `读过 ${old.read} 篇` : '', old.saved ? `收藏 ${old.saved} 篇` : '', old.notes ? `批注 ${old.notes} 条` : ''].filter(Boolean).join('，');
+  const take = element('button', 'button button-primary', '并入我的账号'), leave = element('button', 'quiet-link', '不是我的');
+  take.type = leave.type = 'button';
+  take.addEventListener('click', async () => { take.disabled = true; const left = await takeIn(); toast(left < 0 ? '没有并入，记录还在原处。' : left ? '已并入，还有几项等联网后存上。' : '已并入你的账号。'); if (left >= 0) location.reload(); else take.disabled = false; });
+  leave.addEventListener('click', () => { passOver(); offerBefore(); });
+  box.replaceChildren(element('p', '', `登录之前，这个浏览器里留下过记录：${what}。是你的吗？`), take, leave);
+}
 async function renderLibrary() {
   try {
     const articles = await loadLibraryIndex();
+    if (tab === 'notes') { renderNotes(articles); return; }
     const state = getState();
     const on = (shelf: Tab) => articles.filter(a => {
       const entry = state[a.id];
@@ -80,3 +109,4 @@ document.getElementById('import-reading')?.addEventListener('change', async even
 document.addEventListener('reading:change', renderLibrary);
 showTab(tab);
 void renderLibrary();
+void join().then(joined => { if (!joined) return; offerBefore(); void joinNotes().then(() => { if (tab === 'notes') void renderLibrary(); }); });

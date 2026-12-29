@@ -7,8 +7,10 @@ import { displayMatches } from "./search-highlight";
 import { requestJSON, type DocumentList } from "../lib/documents";
 import { reviewDocuments } from "../lib/daily";
 import { clearPrivateSession, releaseLogoutIntent } from '../lib/auth-lifecycle';
-import { initReadingSync } from './reading-sync';
+import { initReadingSync, settleReadingSync } from './reading-sync';
 import { canEdit, currentUser } from '../lib/session';
+import { confirmOwner, putAside, unsent } from '../reader-kit/owner';
+import { flush } from '../public-reader/own/shelf';
 import './pwa/client';
 import './action-menu';
 import {
@@ -83,9 +85,35 @@ const chooseTheme = (mode: "light" | "dark" | "system") =>
   document.dispatchEvent(new CustomEvent("asher:choose-theme", { detail: mode }));
 
 const logoutButton = document.querySelector<HTMLButtonElement>("[data-logout]");
+/** Asks what to do with what the account has not received. */
+function askUnsent(count: number): Promise<"again" | "keep" | "stay"> {
+  const box = document.createElement("dialog");
+  box.className = "unsent-dialog";
+  box.setAttribute("aria-labelledby", "unsent-title");
+  box.innerHTML = `<h2 id="unsent-title">还有记录没有存到账号</h2><p></p><div class="dialog-actions"><button type="button" class="button button-primary" value="again">再试一次</button><button type="button" class="button" value="keep">先退出，下次登录时补存</button><button type="button" class="button" value="stay">不退出</button></div>`;
+  box.querySelector("p")!.textContent = `收藏、已读、进度或批注里有 ${count} 项还没存上：可能是网络断了，也可能和另一台设备上的改动对不上，要先在页脚选一个。先退出的话，它们留在这个浏览器里，别的账号看不到，等你下次在这里登录再存。`;
+  document.body.append(box);
+  box.showModal();
+  return new Promise((resolve) => {
+    box.addEventListener("click", (event) => { const button = (event.target as Element).closest("button"); if (button) box.close(button.value); });
+    box.addEventListener("close", () => { box.remove(); resolve((box.returnValue || "stay") as "again" | "keep" | "stay"); });
+  });
+}
+async function sendEverything(): Promise<number> {
+  await Promise.allSettled([settleReadingSync(), flush()]);
+  return unsent();
+}
 logoutButton?.addEventListener("click", async () => {
   if (logoutButton.disabled) return;
   logoutButton.disabled = true;
+  let left = await sendEverything();
+  while (left) {
+    const choice = await askUnsent(left);
+    if (choice === "stay") { logoutButton.disabled = false; return; }
+    if (choice === "keep") break;
+    left = await sendEverything();
+  }
+  putAside();
   // Device protection follows the user's intent even if the network loses the
   // logout response. Server-session termination is confirmed separately.
   const cleanup = clearPrivateSession('logout');
@@ -378,7 +406,7 @@ async function resourceSearch(scope: "annotations" | "attachments", term: string
   const label = attachments ? "图片附件" : "批注";
   const hint = attachments
     ? "查找正文和封面引用的站内图片，含草稿与工作稿。可搜原名（如有）、说明、格式、来源或标题，不识别图中文字。"
-    : "查找已发布文章的批注，编辑和管理员可见。可搜批注内容、保存的原文摘录或文章标题。";
+    : "查找你自己写的批注。可搜批注内容、保存的原文摘录或文章标题。";
   results.append(element("p", "resource-hint", hint));
   searchStatus.textContent = "仅编辑和管理员可查阅";
   if (!term) return;
@@ -682,13 +710,13 @@ document.addEventListener("click", (event) => {
 syncBookmarkButtons();
 
 // Mark the page with the account's role so writing tools can be hidden from
-// readers. Reading progress syncs to the shared space, so only editors sync.
+// readers. What one reads and keeps belongs to the account, whatever its role.
 void currentUser().then((user) => {
-  if (user) { document.documentElement.dataset.role = user.role; try { localStorage.setItem("asher-member", "1"); } catch { /* The public pages say 登录 then. */ } }
+  if (user) { document.documentElement.dataset.role = user.role; if (user.id && confirmOwner(user)) { location.reload(); return; } }
   editorAccess = canEdit(user);
   if (scopes) scopes.hidden = !editorAccess || usingExamples();
   if (dialog?.open && editorAccess) void quickSearch();
-  if (!user || canEdit(user)) initReadingSync();
+  initReadingSync();
 });
 
 const density = document.querySelector<HTMLButtonElement>("#compact-view");

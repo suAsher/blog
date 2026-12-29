@@ -92,6 +92,7 @@ type ListOptions struct {
 	Topic                                       string // a division, a group or a chapter's number
 	Reading                                     bool   // leave indexes and guides out
 	Shelf                                       *Shelf
+	Mine                                        *Person // only what this account wrote or worked on
 	Limit, Offset                               int
 }
 type record struct {

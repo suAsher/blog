@@ -299,18 +299,16 @@ test.describe('cross-device reading state and spaced review', () => {
     }).toBe(true);
   });
 
-  test('logout removes private sync metadata but preserves reading and theme preferences', async ({ page }) => {
+  test('logout leaves nothing of the account behind and preserves the theme', async ({ page }) => {
     const key = `logout-preserve-${Date.now()}`;
-    await page.addInitScript(key => {
+    await page.goto('/');
+    await page.evaluate(key => {
       localStorage.setItem('asher-reading-v1', JSON.stringify({
         [key]: { bookmarked: true, read: false, progress: 0, updatedAt: 1 },
       }));
       localStorage.setItem('asher-theme', 'light');
-    }, key);
-    await page.goto('/');
-    await page.evaluate(() => {
       localStorage.setItem('asher-reading-sync-v1', JSON.stringify({ private: 'queue' }));
-    });
+    }, key);
     await openAccountMenu(page);
     await page.getByRole('button', { name: '退出登录', exact: true }).click();
     await expect(page).toHaveURL(/\/login\/\?reason=logout/);
@@ -319,7 +317,7 @@ test.describe('cross-device reading state and spaced review', () => {
       sync: localStorage.getItem('asher-reading-sync-v1'),
       theme: localStorage.getItem('asher-theme'),
     }), key)).toEqual({
-      reading: true,
+      reading: undefined,
       sync: null,
       theme: 'light',
     });

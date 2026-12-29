@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -32,13 +33,25 @@ type Results struct {
 	Lessons     []Hit
 	Articles    []Hit
 	More        int // article hits beyond the ones listed
+	Next, From  int // how many of them the next step adds, and after which
+	MoreAt      string
+	Texts       int // article hits in the chosen category
+	All         int // before narrowing by kind
+	Chapters    []*Chapter
+	Entrances   []Entrance
+	Kinds       []Facet
+	In          []Facet
+	Sorts       []Facet
 	Jumps       []JumpHit
 	Sections    []SectionHit
 	Trails      []*Trail
 }
 
 func (r *Results) Total() int {
-	return len(r.Lessons) + len(r.Articles) + r.More + len(r.Jumps) + len(r.Sections) + len(r.Trails)
+	if r.All > 0 {
+		return r.All
+	}
+	return len(r.Lessons) + len(r.Articles) + r.More + len(r.Jumps) + len(r.Sections) + len(r.Trails) + len(r.Chapters) + len(r.Entrances)
 }
 
 const listedHits = 30
@@ -46,7 +59,7 @@ const listedHits = 30
 // Short names readers type for the words the titles use.
 var synonyms = map[string]string{
 	"k8s": "kubernetes", "svc": "service", "pg": "postgresql", "postgres": "postgresql", "golang": "go", "py": "python",
-	"configmaps": "configmap", "es": "elasticsearch", "ib": "infiniband",
+	"configmaps": "configmap", "es": "elasticsearch", "ib": "infiniband", "js": "javascript", "prom": "prometheus", "tf": "terraform",
 }
 
 var lessonQuery = regexp.MustCompile(`^(\S+?)\s*0*(\d{1,4})$`)
@@ -120,7 +133,7 @@ func lastRune(s string) rune {
 // hasAll reports whether every word is present, and whether all were real words.
 func hasAll(text string, words []string) bool {
 	for _, w := range words {
-		if !has(text, w) {
+		if !hasOne(text, w) {
 			return false
 		}
 	}
@@ -141,6 +154,28 @@ func (c *Catalog) Search(query string) *Results {
 		if full := synonyms[w]; full != "" {
 			words[i] = full
 		}
+	}
+	for _, e := range entrances {
+		if slices.Contains(strings.Fields(e.words), strings.Join(words, "")) || strings.Contains(fold(e.Title), strings.Join(words, "")) {
+			r.Entrances = append(r.Entrances, e)
+		}
+	}
+	about, asked := aboutOf(words)
+	if asked && len(about) == 0 {
+		// Only the kind was named: every route, or every course there is.
+		if !slices.Contains(words, "课程") && !slices.Contains(words, "教程") {
+			r.Trails = append(r.Trails, c.Trails...)
+		}
+		for _, ch := range c.Numbered() {
+			if ch.Course != "" && !slices.Contains(words, "专题") && !slices.Contains(words, "专题路线") {
+				r.Chapters = append(r.Chapters, ch)
+			}
+		}
+		if len(r.Entrances)+len(r.Trails)+len(r.Chapters) > 0 {
+			return r
+		}
+	} else if asked {
+		words = about
 	}
 	// "k8s svc" and "k8s service" are the same question as "service".
 	narrow := words
@@ -165,6 +200,13 @@ func (c *Catalog) Search(query string) *Results {
 	}
 	jumps := map[string]int{}
 	for _, chapter := range c.Chapters {
+		group := ""
+		if g := c.GroupOf(chapter); g != nil {
+			group = g.Title
+		}
+		if hasAll(fold(chapter.Key+" "+chapter.Title+" "+chapter.Course), words) || hasAll(fold(group), words) {
+			r.Chapters = append(r.Chapters, chapter)
+		}
 		for _, s := range chapter.Sections {
 			if hasAll(fold(s.Key+" "+s.Title), narrow) {
 				r.Sections = append(r.Sections, SectionHit{chapter, s})
@@ -203,10 +245,6 @@ func (c *Catalog) Search(query string) *Results {
 	}
 	sort.SliceStable(r.Articles, func(i, j int) bool { return r.Articles[i].score > r.Articles[j].score })
 	sort.SliceStable(r.Jumps, func(i, j int) bool { return r.Jumps[i].score > r.Jumps[j].score })
-	if len(r.Articles) > listedHits {
-		r.More = len(r.Articles) - listedHits
-		r.Articles = r.Articles[:listedHits]
-	}
 	return r
 }
 

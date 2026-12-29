@@ -152,6 +152,7 @@ export function initAnnotations(
   const save = document.getElementById("annotation-save") as HTMLButtonElement;
   const list = document.getElementById("annotation-list")!;
   const quickNote = node("button", "随手记", "reader-tool reader-quick-note");
+  quickNote.dataset.requires = "editor";
   quickNote.type = "button";
   quickNote.setAttribute("aria-label", "新建随手记");
   quickNote.addEventListener("click", () => {
@@ -422,12 +423,14 @@ export function initAnnotations(
           begin(annotation.quote, annotation),
         );
         const excerpt = node("button", "摘录为新笔记");
+        excerpt.dataset.requires = "editor";
         excerpt.type = "button";
         excerpt.addEventListener("click", () => {
           void convert(annotation, excerpt, row);
         });
         const existing = cards.filter((card) => card.annotationId === annotation.id);
         const recall = node("button", existing.length ? "再做一张问题卡" : "制作问题卡");
+        recall.dataset.requires = "editor";
         recall.type = "button";
         recall.addEventListener("click", () => {
           openRecallComposer(annotation, recall, signal, (note) => {
@@ -493,7 +496,7 @@ export function initAnnotations(
         message(
           annotations.length
             ? `${annotations.length} 条批注 · 选中正文可继续记录。`
-            : "选中正文，留下一条批注。编辑和管理员可见，读者看不到。",
+            : "选中正文，留下一条批注。只有你自己看得到。",
         );
       const hashId = /^#annotation-([a-f0-9]{32})$/.exec(location.hash)?.[1];
       const linked = hashId && document.getElementById(`annotation-${hashId}`);
@@ -592,7 +595,7 @@ export function initAnnotations(
           ) || article;
         }
         closePanel();
-        message("批注已保存，编辑和管理员可见。");
+        message("批注已存到你的账号。");
         toast("批注已保存，可在文末查看。");
         if (!loaded) void load();
       } catch (error) {

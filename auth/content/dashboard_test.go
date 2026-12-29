@@ -64,7 +64,7 @@ func TestDashboardTimezoneStreakNoopAndLifecycleActivity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := s.Dashboard()
+	result, err := s.Dashboard(Person{Elder: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestDashboardTimezoneStreakNoopAndLifecycleActivity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err = s.Dashboard()
+	result, err = s.Dashboard(Person{Elder: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestDashboardTimezoneStreakNoopAndLifecycleActivity(t *testing.T) {
 	}
 	result.Recent[0].Tags[0] = "caller mutation"
 	result.Review.Random.Tags[0] = "caller mutation"
-	result, err = s.Dashboard()
+	result, err = s.Dashboard(Person{Elder: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestDashboardRecentBoundOnThisDayAndNoLegacyHistory(t *testing.T) {
 		}
 		now = now.Add(time.Minute)
 	}
-	result, err := s.Dashboard()
+	result, err := s.Dashboard(Person{Elder: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +135,7 @@ func TestDashboardRecentBoundOnThisDayAndNoLegacyHistory(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	result, err = s.Dashboard()
+	result, err = s.Dashboard(Person{Elder: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -154,11 +154,11 @@ func TestDashboardRejectsCorruptDocumentsAndActivity(t *testing.T) {
 	value["activity"] = []map[string]string{{"date": "2026-10-26", "firstAt": "bad", "lastAt": "bad"}}
 	bytes, _ = json.Marshal(value)
 	_ = os.WriteFile(name, bytes, 0600)
-	if _, err := s.Dashboard(); err == nil {
+	if _, err := s.Dashboard(Person{Elder: true}); err == nil {
 		t.Fatal("malformed activity hidden")
 	}
 	_ = os.WriteFile(name, []byte(strings.Repeat("x", 10)), 0600)
-	if _, err := s.Dashboard(); err == nil {
+	if _, err := s.Dashboard(Person{Elder: true}); err == nil {
 		t.Fatal("corrupt document ignored")
 	}
 }
@@ -173,7 +173,7 @@ func TestFailedWriteDoesNotPersistActivity(t *testing.T) {
 	if _, err := s.Update(d.ID, input("not saved"), d.Version); err == nil {
 		t.Fatal("write unexpectedly succeeded")
 	}
-	result, err := s.Dashboard()
+	result, err := s.Dashboard(Person{Elder: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,7 +201,7 @@ func TestMetadataOnlyAndBlankBodyUpdatesDoNotCountWriting(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := s.Dashboard()
+	result, err := s.Dashboard(Person{Elder: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,7 +212,7 @@ func TestMetadataOnlyAndBlankBodyUpdatesDoNotCountWriting(t *testing.T) {
 	if _, err := s.Update(d.ID, c, d.Version); err != nil {
 		t.Fatal(err)
 	}
-	result, err = s.Dashboard()
+	result, err = s.Dashboard(Person{Elder: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -232,7 +232,7 @@ func TestDailyReviewExcludesPublishedNotes(t *testing.T) {
 	if _, err := s.Action(d.ID, "publish", d.Version); err != nil {
 		t.Fatal(err)
 	}
-	result, err := s.Dashboard()
+	result, err := s.Dashboard(Person{Elder: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -246,7 +246,7 @@ func TestDailyReviewExcludesPublishedNotes(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i := 0; i < 8; i++ {
-		result, err = s.Dashboard()
+		result, err = s.Dashboard(Person{Elder: true})
 		if err != nil {
 			t.Fatal(err)
 		}

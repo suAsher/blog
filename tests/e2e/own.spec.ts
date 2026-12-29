@@ -96,27 +96,27 @@ test("an article begun at the desk can be gone on with here", async ({ browser, 
   const other = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: like.viewportSize()!, storageState: await owner.storageState() }), page = await other.newPage();
   try {
     await page.goto("/");
-    await expect.poll(() => page.evaluate(() => localStorage.getItem("asher-member"))).toBe("1");
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("asher-member"))).toMatch(/^[0-9a-f]{32}$/);
     await page.goto("/blog/me/");
     await expect(page.locator(".go-on").filter({ hasText: "QA 自己的阅读" })).toContainText("42%");
-    await expect.poll(() => page.evaluate((id) => JSON.parse(localStorage.getItem("asher-visitor-v1") || "{}")[id]?.title, id)).toBe("QA 自己的阅读");
+    await expect.poll(() => page.evaluate((id) => JSON.parse(localStorage.getItem("asher-own-v1") || "{}")[id]?.title, id)).toBe("QA 自己的阅读");
   } finally { await other.close(); }
 });
 
 test("signed in, the same record is at the desk, and signing out leaves none here", async ({ page }) => {
   await page.goto("/");
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("asher-member"))).toBe("1");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("asher-member"))).toMatch(/^[0-9a-f]{32}$/);
   await page.goto(`/blog/${id}/`);
-  await expect(page.getByRole("link", { name: "在个人空间打开" })).toHaveAttribute("href", `/articles/${id}/`);
+  await expect(page.getByRole("link", { name: "在工作台打开" })).toHaveAttribute("href", `/articles/${id}/`);
   await page.getByRole("button", { name: "收藏" }).click();
   await choose(page, "这一句会被标出来");
   await page.getByRole("toolbar", { name: "选中的文字" }).getByRole("button", { name: "高亮" }).click();
   await expect.poll(async () => (await (await page.request.get("/api/reading-state")).json()).data.entries[id]?.bookmarked).toBe(true);
   await expect.poll(async () => (await (await page.request.get(`/api/annotations?documentId=${id}`)).json()).data.annotations.length).toBe(1);
   await page.goto("/blog/me/");
-  await expect(page.locator("[data-where]")).toContainText("接上");
+  await expect(page.locator("[data-where]")).toContainText("存在你的账号里");
   await expect(page.getByRole("link", { name: "写作空间" })).toBeVisible();
   await page.goto("/");
   await page.evaluate(() => document.dispatchEvent(new CustomEvent("auth:clear", { detail: { reason: "logout" } })));
-  expect(await page.evaluate(() => ["asher-member", "asher-visitor-v1", "asher-visitor-notes-v1"].map((key) => localStorage.getItem(key)))).toEqual([null, null, null]);
+  await expect.poll(() => page.evaluate(() => ["asher-member", "asher-own-v1", "asher-own-notes-v1", "asher-reading-v1"].map((key) => localStorage.getItem(key)))).toEqual([null, null, null, null]);
 });

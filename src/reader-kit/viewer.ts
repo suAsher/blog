@@ -3,17 +3,19 @@ import { announce, control, make, overlayEntry } from './dom';
 /** One dialog for everything that needs more room than the text column: images
  * and diagrams on a plane that zooms, code and tables in a wide sheet. */
 interface Picture { kind: 'picture'; src: string; title: string; caption?: string; width: number; height: number; plate?: boolean }
-interface Sheet { kind: 'sheet'; title: string; content: HTMLElement; tools?: HTMLElement[] }
+interface Sheet { kind: 'sheet'; title: string; content: HTMLElement; tools?: HTMLElement[]; closing?: () => (() => void) | undefined }
 
 let dialog: HTMLDialogElement | undefined;
 let release: (() => void) | undefined;
 let opener: HTMLElement | undefined;
+let closing: Sheet['closing'];
 let leave: (() => void) | undefined;
 const MARK = 'asherViewer';
 
-function finish() {
+function finish(after?: () => void) {
   release?.();
   release = undefined;
+  after?.();
   document.documentElement.classList.remove('viewer-open');
   dialog?.replaceChildren();
   // Back to the same button, without moving the page under the reader.
@@ -24,14 +26,21 @@ function finish() {
 function frame(): HTMLDialogElement {
   if (dialog) return dialog;
   dialog = make('dialog', 'viewer');
+  // What it shows can be measured only while it is still open.
+  let settled: (() => void) | undefined;
+  const last = () => { settled = closing?.(); closing = undefined; };
+  dialog.addEventListener('cancel', last);
+  dialog.addEventListener('viewer:closing', last);
   dialog.addEventListener('close', () => {
-    finish();
+    finish(settled); settled = undefined;
     // Only our own temporary entry is taken back, never one the reader made.
     leave?.(); leave = undefined;
   });
-  window.addEventListener('popstate', () => { if (dialog?.open && !history.state?.[MARK]) dialog.close(); });
+  window.addEventListener('popstate', () => { if (dialog?.open && !history.state?.[MARK]) shut(dialog); });
   return dialog;
 }
+
+const shut = (box: HTMLDialogElement) => { box.dispatchEvent(new Event('viewer:closing')); box.close(); };
 
 export function openViewer(view: Picture | Sheet, from: HTMLElement): void {
   const box = frame();
@@ -43,11 +52,12 @@ export function openViewer(view: Picture | Sheet, from: HTMLElement): void {
   title.id = 'viewer-title';
   box.setAttribute('aria-labelledby', title.id);
   const tools = make('div', 'viewer-tools');
-  const close = control('关闭', 'viewer-button viewer-close', () => box.close());
+  const close = control('关闭', 'viewer-button viewer-close', () => shut(box));
   const bar = make('header', 'viewer-bar');
   bar.append(title, tools, close);
   box.className = `viewer is-${view.kind}`;
   box.replaceChildren(bar);
+  closing = view.kind === 'sheet' ? view.closing : undefined;
   if (view.kind === 'sheet') {
     tools.append(...(view.tools || []));
     const sheet = make('div', 'viewer-sheet');

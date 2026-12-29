@@ -202,7 +202,7 @@ func TestReadingReceiptWindowAndEvictedReplayStillUsesCAS(t *testing.T) {
 		readingPost(t, s, batch...)
 	}
 	s.mu.RLock()
-	stored, err := s.loadReadingLocked()
+	stored, err := s.loadReadingLocked("")
 	s.mu.RUnlock()
 	if err != nil {
 		t.Fatal(err)
@@ -252,7 +252,7 @@ func TestDueReviewResponseIsOrderedBoundedAndFresh(t *testing.T) {
 	if due["total"] != float64(2) || len(due["due"].([]any)) != 1 || due["due"].([]any)[0].(map[string]any)["key"] != "a" {
 		t.Fatal("review pagination/order failed", due)
 	}
-	state, err := s.ReadingState()
+	state, err := s.ReadingState("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -260,7 +260,7 @@ func TestDueReviewResponseIsOrderedBoundedAndFresh(t *testing.T) {
 	entry.Progress = 99
 	*entry.Review.DueAt = "caller corruption"
 	state.Entries["a"] = entry
-	state, err = s.ReadingState()
+	state, err = s.ReadingState("")
 	if err != nil || state.Entries["a"].Progress != 0 || *state.Entries["a"].Review.DueAt == "caller corruption" {
 		t.Fatal("getter leaked mutable authoritative state")
 	}

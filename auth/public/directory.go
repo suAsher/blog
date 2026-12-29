@@ -4,6 +4,7 @@ import (
 	"log"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"asher.space/auth/catalog"
@@ -47,7 +48,7 @@ func (h *Handler) directory(w http.ResponseWriter, r *http.Request, rest string)
 		return
 	}
 	q := r.URL.Query()
-	answer, found, err := index.directory.Page(site, catalog.Request{Chapter: strings.TrimSuffix(rest, "/"), View: q.Get("view"), Query: q.Get("q"), Group: q.Get("group")})
+	answer, found, err := index.directory.Page(site, catalog.Request{Chapter: strings.TrimSuffix(rest, "/"), View: q.Get("view"), Query: q.Get("q"), Group: q.Get("group"), In: q.Get("in"), Kind: q.Get("kind"), Sort: q.Get("sort"), Show: atoi(q.Get("show"))})
 	if err != nil {
 		log.Printf("directory failed: %v", err)
 		http.Error(w, "page unavailable", http.StatusInternalServerError)
@@ -139,3 +140,5 @@ func quietNav(body string) string {
 	body = backTail.ReplaceAllString(backLine.ReplaceAllString(body, ""), "")
 	return courseRun.ReplaceAllString(body, `<blockquote class="run-line">$1`)
 }
+
+func atoi(text string) int { n, _ := strconv.Atoi(text); return n }

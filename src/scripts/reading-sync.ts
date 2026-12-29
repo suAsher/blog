@@ -254,10 +254,10 @@ function renderStatus() {
   const detail = document.getElementById('reading-sync-detail');
   const conflicts = document.getElementById('reading-sync-conflicts');
   const labels: Record<SyncPhase, string> = {
-    local: status.pending ? `${status.pending} 项等待同步` : '阅读记录保存在本机',
+    local: status.pending ? `${status.pending} 项等待存到账号` : '阅读记录存在账号里',
     offline: `离线 · ${status.pending} 项待同步`,
     syncing: `正在同步${status.pending ? ` · ${status.pending} 项` : ''}`,
-    synced: '已跨设备同步',
+    synced: '已存到账号',
     conflict: `${status.conflicts} 项需要选择`,
     unavailable: '服务器未启用阅读同步',
     error: `同步暂停${status.pending ? ` · ${status.pending} 项待处理` : ''}`,
@@ -457,6 +457,20 @@ export async function refreshReadingState() {
   if (store.outbox.length) void flushOutbox();
 }
 
+/** Before signing out: sends what waits, and says how much could not be sent. */
+export async function settleReadingSync(limit = 8000): Promise<number> {
+  const until = Date.now() + limit;
+  await drainJournals();
+  clearTimeout(progressTimer);
+  retryCounts.clear();
+  while (store.outbox.length && online() && !stopped && Date.now() < until) {
+    if (!flushing) await flushOutbox();
+    if (phase === 'error' || phase === 'unavailable') break;
+    if (store.outbox.length) await new Promise(resolve => setTimeout(resolve, 150));
+  }
+  return store.outbox.length + store.conflicts.length;
+}
+
 export function performReadingReview(key: string, action: ReadingReviewAction): boolean {
   const previous = getState()[key];
   const fallback: ReadingEntry = { bookmarked: false, read: false, progress: 0, updatedAt: 0 };
@@ -516,6 +530,8 @@ export function initReadingSync() {
     restartPolling();
     if (!document.hidden) void refreshReadingState();
   });
+  // A page that is left soon after reading still tells how far it got.
+  window.addEventListener('pagehide', () => { if (store.outbox.length) void flushOutbox(); });
   window.addEventListener('focus', () => void refreshReadingState());
   window.addEventListener('online', () => { phase = 'local'; void flushOutbox().then(() => refreshReadingState()); });
   window.addEventListener('offline', () => { phase = 'offline'; renderStatus(); });

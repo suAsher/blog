@@ -6,6 +6,7 @@ import { growthRings, ringsForMinutes, toneOf } from '../lib/rings';
 import { ApiError, requestJSON, type DocumentList } from '../lib/documents';
 import { progressLabel } from '../lib/daily';
 import { shouldUseExamples } from '../lib/examples';
+import { isMember, item } from '../public-reader/own/shelf';
 
 let current = readState();
 let indexPromise: Promise<SearchArticle[]> | undefined;
@@ -126,7 +127,9 @@ export function element<K extends keyof HTMLElementTagNameMap>(tag: K, className
   return node;
 }
 export function articleUrl(id: string, resume = false) {
-  return `/articles/${id.split('/').map(encodeURIComponent).join('/')}/${resume ? '?resume=1' : ''}`;
+  // Going on means by the same route as before.
+  const known = resume && isMember() ? item(id) : undefined, way = known?.trail && known.by ? `trail=${encodeURIComponent(known.trail)}&step=${encodeURIComponent(known.by)}&` : '';
+  return `/articles/${id.split('/').map(encodeURIComponent).join('/')}/${resume ? `?${way}resume=1` : ''}`;
 }
 export function syncBookmarkButtons() {
   document.querySelectorAll<HTMLButtonElement>('[data-bookmark]').forEach(button => {

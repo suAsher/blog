@@ -1,13 +1,16 @@
 import { normalizeGraphSnapshot, type GraphSnapshot } from '../../lib/graph';
 import { KnowledgeGraphCanvas } from '../../scripts/graph/canvas';
-import { make } from '../../reader-kit/dom';
+import { control, make } from '../../reader-kit/dom';
+import { names } from './shelf';
 
 /** The articles and the links between them. The list beside the drawing holds
  * the same articles for the keyboard and for reading aloud. */
 export function initGraph(page: HTMLElement) {
   const one = <T extends HTMLElement>(what: string) => page.querySelector<T>(what)!;
   const stage = one('.g-stage'), say = one('.g-say'), list = one('.g-list'), field = one<HTMLInputElement>('#g-q'), picks = [...page.querySelectorAll<HTMLAnchorElement>('[data-chapter]')];
-  let graph: KnowledgeGraphCanvas | undefined, turn = 0;
+  let graph: KnowledgeGraphCanvas | undefined, turn = 0, wanted = '';
+  const count = one('.g-count'), others = one('.g-others');
+  const all: Promise<Record<string, [string, string]>> = names().catch(() => ({}));
   const show = async (chapter: string) => {
     const mine = ++turn;
     say.hidden = false; say.textContent = '正在读取文章之间的连线…';
@@ -29,7 +32,9 @@ export function initGraph(page: HTMLElement) {
       say.textContent = '这一章的文章还没有和别处互相引用。';
       stage.dataset.count = String(snapshot.nodes.length);
       graph = snapshot.nodes.length ? new KnowledgeGraphCanvas(canvas, stage, snapshot, (id) => `/blog/${id}/`) : undefined;
-      field.dispatchEvent(new Event('input'));
+      void find();
+      // The points need a moment to find their places before one can be shown.
+      if (wanted) { const id = wanted, drawing = graph; wanted = ''; for (const wait of [250, 900, 1800]) setTimeout(() => { if (drawing === graph) drawing?.locate(id); }, wait); }
     } catch { if (mine === turn) say.textContent = '星图暂时读不出来，按分类和标签找不受影响。'; }
   };
   picks.forEach((pick) => pick.addEventListener('click', (event) => {
@@ -39,11 +44,32 @@ export function initGraph(page: HTMLElement) {
     void show(pick.dataset.chapter!);
   }));
   page.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach((button) => button.addEventListener('click', () => { const by = Number(button.dataset.zoom); if (by) graph?.zoomBy(by); else graph?.resetView(); }));
-  field.addEventListener('input', () => {
-    const words = field.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean), links = [...list.querySelectorAll('a')];
-    links.forEach((link) => { link.hidden = !words.every((word) => link.textContent!.toLocaleLowerCase().includes(word)); });
-    const first = words.length ? links.find((link) => !link.hidden) : undefined;
+  /** Looks in this drawing first, then among every article of the space. */
+  const find = async () => {
+    const typed = field.value.trim(), words = typed.toLocaleLowerCase().split(/\s+/).filter(Boolean), fits = (title: string) => words.every((word) => title.toLocaleLowerCase().includes(word));
+    const links = [...list.querySelectorAll('a')], here = new Set(links.map((link) => /[0-9a-f]{32}/.exec(link.href)![0]));
+    links.forEach((link) => { link.hidden = !fits(link.textContent!); });
+    const shown = links.filter((link) => !link.hidden), first = words.length ? shown[0] : undefined;
     graph?.setHighlighted(first ? /[0-9a-f]{32}/.exec(first.href)![0] : '');
+    if (!words.length) { count.textContent = `图里 ${links.length} 篇。输入标题里的词，会在全部文章里找。`; others.replaceChildren(); return; }
+    const titles = await all;
+    if (field.value.trim() !== typed) return;
+    const away = Object.entries(titles).filter(([id, [title]]) => !here.has(id) && fits(title));
+    count.textContent = shown.length || away.length ? `图里 ${shown.length} 篇，图外 ${away.length} 篇` : `没有标题包含「${typed}」的文章。`;
+    others.replaceChildren(...away.slice(0, 40).map(([id, [title, chapter]]) => {
+      const pick = picks.find((one) => one.textContent === chapter), text = [make('span', '', title), make('small', '', pick ? `${chapter}，点开定位` : '没有和别的文章相连，直接打开')];
+      if (pick) { const go = control('', '', () => { wanted = id; pick.click(); }, `在图里定位：${title}`); go.append(...text); return go; }
+      const link = make('a'); link.href = `/blog/${id}/`; link.append(...text); return link;
+    }));
+    if (away.length > 40) others.append(make('p', '', `还有 ${away.length - 40} 篇，再加一个词会更准。`));
+    if (!shown.length && !away.length) { const link = make('a', '', '到搜索里找：标签、课程和知识点也能搜'); link.href = `/blog/catalog/?q=${encodeURIComponent(typed)}`; others.append(link); }
+  };
+  field.addEventListener('input', () => void find());
+  field.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    const first = [...list.querySelectorAll('a')].find((link) => !link.hidden);
+    if (first) graph?.locate(/[0-9a-f]{32}/.exec(first.href)![0]); else others.querySelector<HTMLElement>('button, a')?.click();
   });
   // Three hundred points need room; a phone begins with one chapter.
   const small = matchMedia('(max-width: 640px)').matches && (picks.find((pick) => /GPU/.test(pick.textContent!)) || picks[1]);

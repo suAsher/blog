@@ -330,7 +330,8 @@ test("every category stands on the front, and opens beside its own plan", async 
   await expect(page).toHaveURL(/topic=01/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kubernetes");
   await expect(page.locator(".part h2")).toHaveText(["对象与流量"]);
-  await expect(page.locator(".part ol a")).toHaveText(titles);
+  // A row may also say how far this account has read.
+  await expect(page.locator(".part ol a")).toHaveText(titles.map((title) => new RegExp(`^${title}`)));
   await expect(page.locator("#article-list")).toBeHidden();
   expect(await still(page)).toBeLessThanOrEqual(0);
 
@@ -339,7 +340,7 @@ test("every category stands on the front, and opens beside its own plan", async 
   await expect(page.locator("#article-results h3")).toHaveCount(3);
   await expect(page.locator(".split")).toHaveCount(0);
   await page.locator("#article-sort").selectOption("chapter");
-  await expect(page.locator(".part ol a")).toHaveText(titles);
+  await expect(page.locator(".part ol a")).toHaveText(titles.map((title) => new RegExp(`^${title}`)));
 
   // A search leaves the picture, and clearing it brings the picture back.
   await page.goto("/articles/");
@@ -386,7 +387,7 @@ test("every category stands on the front, and opens beside its own plan", async 
     }
     await chapter.click();
     await expect(guest).toHaveURL(/\/blog\/catalog\/01\/$/);
-    await expect(guest.locator(".part ol a")).toHaveText(titles);
+    await expect(guest.locator(".part ol a")).toHaveText(titles.map((title) => new RegExp(`^${title}`)));
     // An old address of a division lists what belongs to it.
     await guest.goto("/blog/?topic=" + encodeURIComponent("技术专题"));
     await expect(guest.locator("main").getByRole("link", { name: "Kubernetes", exact: true })).toHaveAttribute("href", "/blog/catalog/01/");
@@ -731,5 +732,30 @@ test("without scripts the directory is a page of links", async ({ context, baseU
     await expect(page.locator("main").getByRole("link", { name: /Service 详解/ }).first()).toBeVisible();
   } finally {
     await plain.close();
+  }
+});
+
+test("the tab of the present part is a link like the others, also for a slow press", async ({ page }) => {
+  await page.goto("/blog/catalog/?view=tags");
+  const tab = page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "文章", exact: true });
+  await expect(tab).toHaveAttribute("aria-current", "page");
+  const box = (await tab.boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.waitForTimeout(150);
+  await page.mouse.move(x + 3, y + 1);
+  await page.mouse.up();
+  await expect(page).toHaveURL(/\/blog\/catalog\/$/);
+});
+
+test("no window is so narrow that the tabs stand on the name, the way back or the tools", async ({ page }) => {
+  await page.goto("/blog/me/");
+  for (const width of [1280, 1100, 1024, 940, 900]) {
+    await page.setViewportSize({ width, height: 800 });
+    const gaps = await page.evaluate(() => {
+      const box = (what: string) => document.querySelector(what)!.getBoundingClientRect(), lead = [...document.querySelectorAll<HTMLElement>(".lead > :not(.inline-title)")].filter((one) => one.offsetWidth);
+      return [box(".tabs").left - Math.max(...lead.map((one) => one.getBoundingClientRect().right)), box(".tools").left - box(".tabs").right, innerWidth - box(".tools").right];
+    });
+    expect(Math.min(...gaps), `at ${width}: ${gaps}`).toBeGreaterThanOrEqual(4);
   }
 });

@@ -22,8 +22,11 @@ func researchID() (string, error) {
 
 // Existing installs acquire empty research state lazily. All paths are confined
 // to a checked private directory and all reads reject symlinks and file changes.
-func (s *Store) loadResearchLocked() (*researchFile, error) {
-	directory, err := s.openReadingRoot()
+func (s *Store) loadResearchLocked(who string) (*researchFile, error) {
+	directory, err := s.openPersonRoot(who, false)
+	if os.IsNotExist(err) {
+		return newResearchFile(), nil
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +71,7 @@ func readResearchFile(directory *os.Root, name string, limit int64, private bool
 	}
 	return data, nil
 }
-func (s *Store) saveResearchLocked(state *researchFile) error {
+func (s *Store) saveResearchLocked(who string, state *researchFile) error {
 	if err := validateResearchFile(state); err != nil {
 		return err
 	}
@@ -81,7 +84,7 @@ func (s *Store) saveResearchLocked(state *researchFile) error {
 		return err
 	}
 	defer release()
-	directory, err := s.openReadingRoot()
+	directory, err := s.openPersonRoot(who, true)
 	if err != nil {
 		return err
 	}

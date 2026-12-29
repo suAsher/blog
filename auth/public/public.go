@@ -228,7 +228,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case path == "/blog/about/":
 		h.aboutPage(w)
 	case path == "/feed.xml":
-		h.feed(w)
+		h.feed(w, r.URL.Query().Has("all"))
 	case path == "/sitemap.xml":
 		h.sitemap(w)
 	case strings.HasPrefix(path, "/blog/assets/"):
@@ -364,6 +364,9 @@ func (h *Handler) article(w http.ResponseWriter, r *http.Request, id string) {
 	if around.Known {
 		article.HTML = quietNav(dropOwnPager(quietNav(article.HTML), around.Defaults))
 	}
+	if around.Following {
+		article.HTML = index.directory.Along(site, r.URL.Query().Get("trail"), article.HTML)
+	}
 	strip := sectionOf(article.HTML, article.Headings)
 	article.HTML = units(shape(h.prepare(w, article.HTML)))
 	around.Pager = template.HTML(units(string(around.Pager)))
@@ -443,7 +446,8 @@ func day(timestamp string) string {
 	return ""
 }
 
-func (h *Handler) feed(w http.ResponseWriter) {
+// feed lists the latest articles; asked for all, the guides and indexes too.
+func (h *Handler) feed(w http.ResponseWriter, all bool) {
 	index, err := h.index()
 	if err != nil {
 		h.unavailable(w)
@@ -488,11 +492,19 @@ func (h *Handler) feed(w http.ResponseWriter) {
 	if channel.Description == "" {
 		channel.Description = h.site.Title
 	}
-	channel.Self = atomLink{Href: h.site.Origin + "/feed.xml", Rel: "self", Type: "application/rss+xml"}
+	self := "/feed.xml"
+	if all {
+		self += "?all=1"
+		channel.Title += "（含导读和索引）"
+	}
+	channel.Self = atomLink{Href: h.site.Origin + self, Rel: "self", Type: "application/rss+xml"}
 	channel.Updated = h.now().UTC().Format(time.RFC1123Z)
-	for i, d := range index.Documents {
-		if i == 20 {
+	for _, d := range index.Documents {
+		if len(channel.Items) == 20 {
 			break
+		}
+		if !all && index.aside[d.ID] {
+			continue
 		}
 		article, err := h.store.PublicArticle(d.ID, public)
 		if err != nil {

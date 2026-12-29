@@ -38,8 +38,11 @@ func (s *Store) openReadingRoot() (*os.Root, error) {
 	return directory, nil
 }
 
-func (s *Store) loadReadingLocked() (*readingFile, error) {
-	directory, err := s.openReadingRoot()
+func (s *Store) loadReadingLocked(who string) (*readingFile, error) {
+	directory, err := s.openPersonRoot(who, false)
+	if os.IsNotExist(err) {
+		return emptyReadingFile(), nil
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -121,7 +124,7 @@ func validateReadingShape(data []byte) error {
 	return nil
 }
 
-func (s *Store) saveReadingLocked(state *readingFile) error {
+func (s *Store) saveReadingLocked(who string, state *readingFile) error {
 	if err := validateReadingFile(state); err != nil {
 		return err
 	}
@@ -134,7 +137,7 @@ func (s *Store) saveReadingLocked(state *readingFile) error {
 		return err
 	}
 	defer release()
-	directory, err := s.openReadingRoot()
+	directory, err := s.openPersonRoot(who, true)
 	if err != nil {
 		return err
 	}

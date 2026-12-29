@@ -132,6 +132,16 @@ test("two to four cards stand side by side", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(open).toBeFocused();
+  // So it does while an article is read, together with the filter and the order.
+  const names = (await tray.locator("p").textContent())!;
+  await at(page, 2).locator("h3 a").click();
+  await expect(page).toHaveURL(/\/blog\/[0-9a-f]{32}\//);
+  await page.goBack();
+  await expect(page).toHaveURL(/project=GB300/);
+  await expect(tray.locator("p")).toHaveText(names);
+  await open.click();
+  await expect(dialog.getByRole("columnheader")).toHaveCount(2);
+  await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "全部 5" }).click();
   await pick(1).check();
   await pick(3).check();

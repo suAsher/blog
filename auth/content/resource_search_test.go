@@ -27,7 +27,7 @@ func TestResourceSearchAnnotationSnapshots(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := strings.Repeat("内容", 300) + "TestMarker"
-	a, err := s.createAnnotation(annotationRequest{DocumentID: d.ID, Quote: &TextQuote{Exact: "原文摘录"}, Body: &body})
+	a, err := s.createAnnotation("", annotationRequest{DocumentID: d.ID, Quote: &TextQuote{Exact: "原文摘录"}, Body: &body})
 	if err != nil {
 		t.Fatal(err)
 	}

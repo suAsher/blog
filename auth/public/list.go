@@ -19,6 +19,8 @@ type listPage struct {
 	Front        *frontPage
 	Documents    []content.PublicSummary
 	Rows         []listRow // one page of the documents
+	Guides       []listRow // indexes and guides with the same tag, counted apart
+	Total        int
 	Older, Newer string
 	Page, Pages  int
 }
@@ -70,6 +72,16 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 			h.notFound(w, index.about)
 			return
 		}
+		// The list of tags counts articles; what only leads to them stands apart.
+		aside := func(d content.PublicSummary) bool { return directory && index.directory.Place(d.ID) == nil }
+		if texts := slices.DeleteFunc(slices.Clone(view.Documents), aside); len(texts) > 0 {
+			for _, d := range view.Documents {
+				if aside(d) {
+					view.Guides = append(view.Guides, index.row(d))
+				}
+			}
+			view.Documents = texts
+		}
 		canonical, title = "/blog/?tag="+url.QueryEscape(view.Tag), "标签："+view.Tag+" · "+h.site.Title
 		section, description = "catalog", "带「"+view.Tag+"」标签的文章。"
 	case latest || !directory:
@@ -120,7 +132,10 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		if n < last {
 			view.Older = link(n + 1)
 		}
-		view.Page, view.Pages = n, last
+		view.Page, view.Pages, view.Total = n, last, len(view.Documents)
+		if n > 1 {
+			view.Guides = nil
+		}
 		for _, d := range view.Documents[(n-1)*pageSize : min(n*pageSize, len(view.Documents))] {
 			view.Rows = append(view.Rows, index.row(d))
 		}

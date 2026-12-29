@@ -74,6 +74,11 @@ export async function initPlace(id: string, body: HTMLElement): Promise<boolean>
     pager.innerHTML = around.pager;
     side.hidden = false;
     quietNav(body, around.defaults, around.unit);
+    // A step of the route that the text itself leads to is opened as that step.
+    if (around.following) {
+      const steps = new Map([...pager.querySelectorAll<HTMLAnchorElement>('a[href*="trail="]')].map((link) => [/\/([a-f0-9]{32})\//.exec(link.pathname)?.[1], link.search]));
+      body.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((link) => { const step = steps.get(/^\/articles\/([a-f0-9]{32})\/$/.exec(link.pathname)?.[1]); if (step && !link.search) link.search = step; });
+    }
     if (tree) initTree(tree);
   }
   dress();

@@ -41,6 +41,13 @@ var publicFuncs = template.FuncMap{
 		}
 		return out
 	},
+	"jumpTexts": func(all []Jump) int {
+		seen := map[string]bool{}
+		for _, j := range all {
+			seen[j.ID] = true
+		}
+		return len(seen)
+	},
 	"texts": func(i Item) (n int) {
 		for _, p := range i.Parts {
 			for _, a := range p.Articles {

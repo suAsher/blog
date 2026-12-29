@@ -1,6 +1,6 @@
 import { announce, control, make } from '../../reader-kit/dom';
 import { createQuoteResolver, createQuoteSelector } from '../../lib/annotations';
-import { change, dropNote, isMember, item, join, joinNotes, notes, saveNote, tell, type Note } from './shelf';
+import { change, dropNote, here, isMember, item, join, joinNotes, notes, saveNote, tell, type Note } from './shelf';
 
 /** What a reader does with an article: keep it, tick it, mark a sentence, set
  * the type, and come back to where the reading stopped. */
@@ -85,18 +85,21 @@ export function initArticle(bar: HTMLElement) {
     const count = notes(key).length;
     noted.lastElementChild!.textContent = count ? `批注 ${count}` : '批注';
   };
-  const before = item(key);
-  change(key, title, { at: Date.now() });
+  const member = isMember(), asked = new URLSearchParams(location.search), route = { trail: asked.get('trail') || undefined, by: asked.get('step') || undefined };
+  let before = item(key);
+  // The account may know a later place, from another device: it is asked first.
+  if (!member) change(key, title, { at: Date.now(), ...route });
   show();
   addEventListener('asher:shelf', show);
   save.addEventListener('click', () => { const on = !item(key)?.saved; change(key, title, { saved: on ? Date.now() : undefined }); void tell(key, { bookmarked: on }); announce(on ? '已收藏，在「我的」里' : '已取消收藏'); });
-  read.addEventListener('click', () => { const on = !item(key)?.read; change(key, title, on ? { read: Date.now(), progress: 100, step: 0, due: undefined } : { read: undefined }); void tell(key, { read: on }); announce(on ? '已标为读过，过几天会提醒你再看一眼' : '已改回没读过'); });
+  read.addEventListener('click', () => { const on = !item(key)?.read; change(key, title, on ? { read: Date.now(), progress: 100, ...(isMember() ? {} : { step: 0, due: undefined }) } : { read: undefined }); void tell(key, on ? { read: on, progress: 100 } : { read: on }); announce(!on ? '已改回没读过' : isMember() ? '已标为读过' : '已标为读过，过几天会提醒你再看一眼'); });
   let type: HTMLDialogElement | undefined;
   one('[data-type]').addEventListener('click', () => (type ||= typeSheet()).showModal());
   if (isMember()) { const desk = bar.querySelector<HTMLAnchorElement>('[data-desk]')!; desk.href = `/articles/${key}/`; desk.title = '复习卡、批注整理和专题在那里'; void join().then((inside) => { desk.hidden = !inside; }); }
 
   /* Where the reading stopped. */
   const heads = [...body.querySelectorAll<HTMLElement>('h2[id], h3[id]')];
+  const goOn = () => {
   if (before && !before.read && before.progress >= 8 && before.progress < 95 && !location.hash && before.slug) {
     const goal = document.getElementById(before.slug), wayback = make('button', 'r-resume');
     if (goal) {
@@ -106,18 +109,28 @@ export function initArticle(bar: HTMLElement) {
       bar.append(wayback);
     }
   }
-  let timer = 0, most = before?.progress || 0, sent = most;
+  };
+  let timer = 0, most = before?.progress || 0, sent = most, told = 0, moved = false;
+  if (!member) goOn();
+  else void join().then(() => {
+    if (moved) return;
+    before = item(key); most = sent = before?.progress || 0;
+    goOn();
+    change(key, title, { at: Date.now(), ...route });
+  });
   const measure = () => {
     timer = 0;
     const box = body.getBoundingClientRect(), progress = Math.round(Math.min(1, Math.max(0, (innerHeight * 0.7 - box.top) / box.height)) * 100);
     if (scrollY < 200) return;
+    moved = true;
     const head = heads.findLast((node) => node.getBoundingClientRect().top < innerHeight * 0.45);
     most = Math.max(most, progress);
-    change(key, title, { at: Date.now(), progress: most, slug: head?.id, part: head?.textContent?.trim().slice(0, 60) });
+    change(key, title, { at: Date.now(), progress: most, slug: head?.id, part: head?.textContent?.trim().slice(0, 60), ...route });
+    if (Date.now() - told > 10000) { told = Date.now(); void here(key); }
     if (most - sent >= 10 || most > 97 && sent <= 97) { sent = most; void tell(key, { progress: most }); }
   };
   addEventListener('scroll', () => { timer ||= window.setTimeout(measure, 700); }, { passive: true });
-  addEventListener('pagehide', () => { if (timer) { clearTimeout(timer); measure(); } });
+  addEventListener('pagehide', () => { if (timer) { clearTimeout(timer); measure(); } if (moved) { if (most > sent) void tell(key, { progress: most }); void here(key); } });
 
   /* Marked sentences. They are drawn over the text, which itself is not touched. */
   const paint = 'highlights' in CSS && typeof Highlight === 'function';

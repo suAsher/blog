@@ -658,3 +658,67 @@ html:not([data-theme]) .r-tools {
 .me-body > section + section {
   padding-top: 38px;
 }
+
+/* Something the reader is asked, or told is still waiting. */
+.own-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: 20px;
+  padding: 16px 20px;
+  border-radius: 22px;
+  background: var(--card);
+}
+.own-ask p {
+  flex: 1 1 20em;
+}
+.own-ask button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--fill);
+  color: var(--accent);
+}
+.own-ask .start {
+  background: var(--accent-fill);
+  color: #fff;
+}
+
+/* 星图：图里的在前，图外的跟着，点了就换到那一章并定位 */
+.g-count {
+  padding: 8px 16px 6px;
+  color: var(--ink-3);
+  font-size: max(12px, 0.875rem);
+}
+.g-others :is(a, button) {
+  display: block;
+  width: 100%;
+  padding: 9px 16px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: max(12px, 0.875rem);
+  line-height: 1.4;
+  text-align: left;
+}
+.g-others :is(a, button):is(:hover, :focus-visible) {
+  background: var(--fill);
+  outline-offset: -3px;
+}
+.g-others small {
+  display: block;
+  color: var(--ink-3);
+  font-size: max(12px, 0.8125rem);
+}
+.g-others p {
+  padding: 9px 16px;
+  color: var(--ink-3);
+}
+.l-head .sub a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

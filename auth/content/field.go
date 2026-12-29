@@ -155,12 +155,17 @@ func (s *Store) saveFieldLocked(state *fieldFile) error {
 
 // replaceFieldLocked writes a file of the field log whole or not at all.
 func (s *Store) replaceFieldLocked(target string, data []byte) error {
+	return s.replacePersonal("", target, data)
+}
+
+// replacePersonal is replaceFieldLocked in the folder of one account.
+func (s *Store) replacePersonal(who, target string, data []byte) error {
 	release, err := s.reserveSpace(int64(len(data)))
 	if err != nil {
 		return err
 	}
 	defer release()
-	directory, err := s.openReadingRoot()
+	directory, err := s.openPersonRoot(who, true)
 	if err != nil {
 		return err
 	}

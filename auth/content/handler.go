@@ -79,6 +79,8 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.importReports(w, r)
 	case path == "/api/offline-revisions":
 		h.offlineRevisions(w, r)
+	case path == "/api/places":
+		h.places(w, r)
 	case path == "/api/reading-state":
 		h.readingState(w, r)
 	case path == "/api/reviews":
@@ -90,7 +92,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			method(w, "GET, HEAD")
 			return
 		}
-		result, err := h.store.Dashboard()
+		result, err := h.store.Dashboard(person(r))
 		if err != nil {
 			respondError(w, err)
 			return
@@ -147,6 +149,10 @@ func (h *handler) documents(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		options := ListOptions{Status: q.Get("status"), Query: q.Get("q"), Tag: q.Get("tag"), Category: q.Get("category"), Series: q.Get("series"), Order: q.Get("sort"), Limit: limit, Offset: offset, Topic: q.Get("topic"), Reading: q.Has("reading")}
+		if q.Has("mine") {
+			who := person(r)
+			options.Mine = &who
+		}
 		// Asked for before the store is locked: working it out reads the store.
 		if h.store.Shelf != nil && (options.Status == "" || options.Status == "published") {
 			options.Shelf = h.store.Shelf()
@@ -173,6 +179,7 @@ func (h *handler) documents(w http.ResponseWriter, r *http.Request) {
 			respondError(w, err)
 			return
 		}
+		h.store.signed(person(r), []string{document.ID}, true)
 		respond(w, 201, document)
 	default:
 		method(w, "GET, HEAD, POST")
@@ -219,6 +226,7 @@ func (h *handler) document(w http.ResponseWriter, r *http.Request, path string) 
 			respondError(w, err)
 			return
 		}
+		h.store.signed(person(r), []string{id}, false)
 		respond(w, 200, document)
 		return
 	}
@@ -249,6 +257,7 @@ func (h *handler) document(w http.ResponseWriter, r *http.Request, path string) 
 			respondError(w, err)
 			return
 		}
+		h.store.signed(person(r), []string{id}, false)
 		respond(w, 200, document)
 	case "DELETE":
 		var value struct {

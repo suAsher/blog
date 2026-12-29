@@ -1,23 +1,32 @@
 import { announce, control, make } from '../../reader-kit/dom';
-import { again, ago, allNotes, due, forget, isMember, items, join, names, type Item } from './shelf';
+import { again, ago, allNotes, before, due, flush, forget, isMember, items, join, joinNotes, names, passOver, role, takeIn, type Item } from './shelf';
+import { unsent } from '../../reader-kit/owner';
 
 const all = <T extends HTMLElement>(what: string, within: ParentNode = document) => [...within.querySelectorAll<T>(what)];
 type Entry = [string, Item];
 type Titles = Record<string, [string, string]>;
+
+const END = 97; // the last lines are often not scrolled to
 
 /** How far a route or a chapter has been read. */
 function fill() {
   const known = items(), read = (id: string) => Boolean(known[id]?.read);
   const short = new Set(Object.keys(known).filter(read).map((id) => id.slice(0, 8)));
   all('[data-route]').forEach((box) => {
-    const ids = box.dataset.route!.split(' '), done = ids.filter(read).length, next = ids.findIndex((id) => !read(id));
+    const ids = box.dataset.route!.split(' '), done = ids.filter(read).length;
     const meter = box.querySelector<HTMLElement>('.meter')!, go = box.querySelector<HTMLAnchorElement>('[data-first]')!, at = box.querySelector<HTMLElement>('.route-at')!;
-    const steps = [...box.querySelector('template')!.content.querySelectorAll('a')], begun = done > 0 || ids.some((id) => known[id]);
+    const steps = [...box.querySelector('template')!.content.querySelectorAll('a')], unit = box.querySelector('small')!.textContent!.trim().slice(-1);
+    // Where one last was on this route. A step read to its end leads on to the
+    // next one, whether it was ticked or not; ticking is what counts as read.
+    const over = (id: string) => read(id) || (known[id]?.progress || 0) >= END, visited = ids.map((id, index) => ({ id, index, one: known[id] })).filter(({ one }) => one && (one.progress >= 5 || one.read)).sort((a, b) => b.one.at - a.one.at)[0];
+    const place = !visited ? -1 : !over(visited.id) ? visited.index : ids.findIndex((id, index) => index > visited.index && !over(id)), to = place >= 0 ? place : ids.findIndex((id) => !over(id));
     meter.hidden = !done; (meter.firstElementChild as HTMLElement).style.width = `${(done / ids.length) * 100}%`;
-    at.textContent = done ? `读过 ${done} / ${ids.length}` : '';
-    if (!begun) return;
-    go.textContent = next < 0 ? '再读一遍' : `接着第 ${next + 1} ${box.querySelector('small')!.textContent!.trim().slice(-1)}`;
-    go.href = steps[Math.max(next, 0)].getAttribute('href')!;
+    const now = visited && known[visited.id];
+    at.textContent = [done ? `已读 ${done} / ${ids.length}` : '', now && !now.read ? `上次在第 ${visited.index + 1} ${unit}，${now.progress >= END ? '看到了文末' : `${now.progress}%`}` : ''].filter(Boolean).join('，');
+    if (!visited) return;
+    const next = Math.max(to, 0), part = known[ids[next]];
+    go.textContent = to < 0 ? '再读一遍' : `接着第 ${next + 1} ${unit}`;
+    go.href = steps[next].getAttribute('href')! + (to >= 0 && part?.slug && !over(ids[next]) ? `#${part.slug}` : '');
   });
   all('[data-shelf]').forEach((row) => {
     const ids = row.dataset.shelf!.split(' '), done = ids.filter((id) => short.has(id)).length, meter = row.querySelector<HTMLElement>('.meter')!;
@@ -27,14 +36,16 @@ function fill() {
 }
 export function initRoutes() { fill(); addEventListener('asher:shelf', fill); void join(); }
 
+/** The article as it was being read: by the same route, at the same heading. */
+const address = (id: string, one: Item) => `/blog/${id}/${one.trail && one.by ? `?${new URLSearchParams({ trail: one.trail, step: one.by })}` : ''}${one.slug && !one.read ? `#${one.slug}` : ''}`;
 const card = (id: string, one: Item, note: string) => {
   const link = make('a', 'go-on'), meter = make('span', 'meter'), bar = make('i');
-  link.href = `/blog/${id}/${one.slug && !one.read ? `#${one.slug}` : ''}`;
+  link.href = address(id, one);
   bar.style.width = `${one.progress}%`; meter.append(bar);
-  link.append(make('small', '', note), make('b', '', one.title), ...(one.part && !one.read ? [make('span', 'go-part', `读到：${one.part}`)] : []), meter);
+  link.append(make('small', '', note), make('b', '', one.title), ...(one.part && !one.read ? [make('span', 'go-part', `读到：${one.part}`)] : []), ...(one.trail ? [make('span', 'go-part', '沿专题路线读')] : []), meter);
   return link;
 };
-const going = (known: Record<string, Item>) => (Object.entries(known) as Entry[]).filter(([, one]) => one.title && !one.read && one.progress >= 5 && one.progress < 97).sort((a, b) => b[1].at - a[1].at);
+const going = (known: Record<string, Item>) => (Object.entries(known) as Entry[]).filter(([, one]) => one.title && !one.read && one.progress >= 5 && one.progress < END).sort((a, b) => b[1].at - a[1].at);
 
 /** The front page of somebody who has been here: where they stopped. */
 export function initContinue(box: HTMLElement) {
@@ -49,9 +60,12 @@ export function initContinue(box: HTMLElement) {
   };
   show();
   addEventListener('asher:shelf', show);
+  void join();
 }
 
 const DESK: [string, string][] = [['工作台', '/'], ['写作空间', '/manage/'], ['资料收件箱', '/inbox/'], ['学习路线', '/learn/'], ['研究专题', '/workspaces/'], ['我的书架', '/library/'], ['知识问答', '/ask/'], ['知识图谱', '/graph/'], ['实验室', '/lab/'], ['账号设置', '/account/']];
+
+const WRITING = ['/', '/manage/', '/inbox/', '/workspaces/'];
 
 export async function initMe(page: HTMLElement) {
   const body = page.querySelector<HTMLElement>('.me-body')!, where = page.querySelector<HTMLElement>('[data-where]')!;
@@ -59,7 +73,7 @@ export async function initMe(page: HTMLElement) {
   const section = (title: string, note: string, ...rows: Node[]) => { const box = make('section'), head = make('header', 'h'); head.append(make('h2', '', title), ...(note ? [make('p', '', note)] : [])); box.append(head, ...rows); return box; };
   const row = (id: string, one: Item, note: string, ...tools: Node[]) => {
     const li = make('li'), link = make('a'), name = titles[id]?.[0] || one.title;
-    link.href = `/blog/${id}/`; link.append(make('span', '', name), make('small', '', [titles[id]?.[1], note].filter(Boolean).join('，')));
+    link.href = address(id, one); link.append(make('span', '', name), make('small', '', [titles[id]?.[1], note].filter(Boolean).join('，')));
     li.append(link, ...tools);
     return li;
   };
@@ -67,11 +81,21 @@ export async function initMe(page: HTMLElement) {
     // Articles only a signed-in reader may open are counted, not named, on a public page.
     const known = Object.fromEntries((Object.entries(items()) as Entry[]).filter(([id, one]) => titles[id] || !whole && one.title).map(([id, one]) => [id, { ...one, title: titles[id]?.[0] || one.title }])), rows = Object.entries(known) as Entry[];
     const other = whole ? (Object.entries(items()) as Entry[]).filter(([id, one]) => !titles[id] && (one.saved || one.read)).length : 0;
-    const parts: HTMLElement[] = [];
+    const parts: HTMLElement[] = [], earlier = before(), late = isMember() ? unsent() : 0;
+    if (late) {
+      const box = make('div', 'own-ask');
+      box.append(make('p', '', `有 ${late} 项还没有存到账号，先留在这个浏览器里。`), control('再试一次', 'start', () => { void flush().then((left) => announce(left ? '还是没有存上，请检查网络' : '都存到账号了')); }));
+      parts.push(box);
+    }
+    if (earlier && inside) {
+      const box = make('div', 'own-ask'), what = [earlier.read ? `读过 ${earlier.read} 篇` : '', earlier.saved ? `收藏 ${earlier.saved} 篇` : '', earlier.notes ? `批注 ${earlier.notes} 条` : ''].filter(Boolean).join('，');
+      box.append(make('p', '', `登录之前，这个浏览器里留下过记录：${what}。是你的吗？`), control('并入我的账号', 'start', () => { void takeIn().then((left) => announce(left < 0 ? '没有并入，记录还在原处' : left ? '已并入，还有几项等联网后存上' : '已并入你的账号')); }), control('不是我的', '', passOver));
+      parts.push(box);
+    }
     if (inside) {
       const list = make('ul', 'desk-list');
-      list.append(...DESK.map(([name, href]) => { const li = make('li'), link = make('a', '', name); link.href = href; li.append(link); return li; }));
-      parts.push(section('个人空间', '写作、复习卡、专题和实验在那里', list));
+      list.append(...DESK.filter(([, href]) => role !== 'reader' || !WRITING.includes(href)).map(([name, href]) => { const li = make('li'), link = make('a', '', name); link.href = href; li.append(link); return li; }));
+      parts.push(section('工作台', role === 'reader' ? '同一个账号，另外几处入口' : '写作、复习卡、专题和实验在那里', list));
     }
     const open = going(known);
     if (open.length) { const box = make('div', 'go-row'); box.append(...open.slice(0, 6).map(([id, one]) => card(id, one, `${ago(one.at)}，${one.progress}%`))); parts.push(section('接着读', '', box)); }
@@ -100,14 +124,14 @@ export async function initMe(page: HTMLElement) {
     if (!past.length && !kept.length) { const box = make('div', 'none'), link = make('a', 'start', '找一篇来读'); link.href = document.querySelector("[data-cats]") ? "/blog/catalog/" : "/blog/"; box.append(make('p', '', '还没有记录。打开一篇文章，读到哪里、收藏了什么，都会出现在这里。'), link); parts.push(box); }
     else {
       const foot = make('p', 'own-foot');
-      foot.append(...(other ? [make('span', '', `另有 ${other} 篇只在个人空间里能看。`)] : []), control('清空这台设备上的记录', '', () => { if (confirm(inside ? '清空这台设备上的阅读记录？个人空间里的不受影响。' : '清空收藏、批注和阅读记录？清空后找不回来。')) { forget(); announce('已清空'); } }));
+      foot.append(...(other ? [make('span', '', `另有 ${other} 篇只在登录后的文章页能看。`)] : []), isMember() ? make('span', '', '退出登录时，这台设备上的副本会清掉，账号里的留着。') : control('清空这台设备上的记录', '', () => { if (confirm('清空收藏、批注和阅读记录？清空后找不回来。')) { forget(); announce('已清空'); } }));
       parts.push(foot);
     }
     body.replaceChildren(...parts);
   };
   show(); fill();
   addEventListener('asher:shelf', () => { show(); fill(); });
-  if (isMember() && await join()) { inside = true; where.textContent = '已经和你的个人空间接上：收藏、已读、进度和批注两边一样。'; }
+  if (isMember() && await join()) { inside = true; where.textContent = '已登录。读到哪里、收藏、已读和批注都存在你的账号里，和工作台的「我的书架」是同一份，换设备登录也在。'; void joinNotes(); }
   try { titles = await names(); whole = true; } catch { /* The titles kept with the record do. */ }
   show(); fill();
 }

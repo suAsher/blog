@@ -67,7 +67,7 @@ func TestReadingStateBudgetsCountBytesAndSafeRevisions(t *testing.T) {
 		state.Entries[fmt.Sprintf("note-%05d", i)] = ReadingEntry{}
 	}
 	s.mu.Lock()
-	err := s.saveReadingLocked(state)
+	err := s.saveReadingLocked("", state)
 	s.mu.Unlock()
 	if err != nil {
 		t.Fatal(err)
@@ -84,7 +84,7 @@ func TestReadingStateBudgetsCountBytesAndSafeRevisions(t *testing.T) {
 		state.Entries[strings.Repeat("x", 230)+fmt.Sprintf("%09d", i)] = ReadingEntry{FieldRevisions: FieldRevisions{Review: 1}, Review: &ReadingReview{Enabled: true, DueAt: &stamp, LastReviewedAt: &stamp}}
 	}
 	s.mu.Lock()
-	err = s.saveReadingLocked(state)
+	err = s.saveReadingLocked("", state)
 	s.mu.Unlock()
 	if known, ok := err.(*apiError); !ok || known.Status != 413 {
 		t.Fatal("serialized state budget not enforced", err)
@@ -92,7 +92,7 @@ func TestReadingStateBudgetsCountBytesAndSafeRevisions(t *testing.T) {
 	state = emptyReadingFile()
 	state.Revision = maxSafeRevision
 	s.mu.Lock()
-	err = s.saveReadingLocked(state)
+	err = s.saveReadingLocked("", state)
 	s.mu.Unlock()
 	if err != nil {
 		t.Fatal(err)
