@@ -48,8 +48,23 @@ test.describe('appearance', () => {
     await page.goto('/blog/');
     const peer = await context.newPage();
     await peer.goto('/about/');
-    await chooseTheme(page, '暗色');
-    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(18, 21, 30)');
+    // The public blog has a button with a menu of three, and colours of its own.
+    const tone = page.locator('[data-tone]');
+    const brightness = () => page.locator('body').evaluate(node => (getComputedStyle(node).backgroundColor.match(/[\d.]+/g) || []).slice(0, 3).reduce((sum, part) => sum + Number(part), 0));
+    await expect(tone).toHaveAccessibleName(/^外观：跟随系统/);
+    const choose = async (name: string) => { await tone.click(); await page.getByRole('menuitemradio', { name }).click(); await expect(page.getByRole('menu')).toHaveCount(0); };
+    await tone.click();
+    await expect(page.getByRole('menuitemradio', { name: '跟随系统' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(tone).toBeFocused();
+    await choose('浅色');
+    await expect(tone).toHaveAccessibleName(/^外观：浅色/);
+    expect(await brightness()).toBeGreaterThan(650);
+    const bar = await page.locator('meta[name="theme-color"]').getAttribute('content');
+    await choose('深色');
+    await expect(tone).toHaveAccessibleName(/^外观：深色/);
+    await expect.poll(brightness).toBeLessThan(120);
+    await expect(page.locator('meta[name="theme-color"]')).not.toHaveAttribute('content', bar!);
     await expect(peer.locator(html)).toHaveAttribute('data-theme', 'dark');
     await expect(peer.locator('body')).toHaveCSS('background-color', 'rgb(18, 21, 30)');
     await peer.close();

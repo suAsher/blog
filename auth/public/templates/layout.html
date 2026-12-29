@@ -1,7 +1,9 @@
+{{define "mark"}}<svg class="mark" viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><path d="M5 26V10.5L11 4.5H17L23 10.5V26" class="mk-a"/><path d="M5 17H23" class="mk-b"/></svg>{{end}}
 {{define "head"}}<!doctype html>
 <html lang="{{.Site.Language}}">
 <head>
 <meta charset="utf-8">
+<script src="{{scriptURL}}"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Title}}</title>
 {{if .Description}}<meta name="description" content="{{.Description}}">{{end}}
@@ -12,62 +14,32 @@
 {{if .Description}}<meta property="og:description" content="{{.Description}}">{{end}}
 <meta property="og:type" content="{{if .Type}}{{.Type}}{{else}}website{{end}}">
 <meta property="og:locale" content="zh_CN">
-{{if .Image}}<meta property="og:image" content="{{abs .Image}}">
-<meta name="twitter:card" content="summary_large_image">{{else}}<meta name="twitter:card" content="summary">{{end}}
+{{if .Image}}<meta property="og:image" content="{{abs .Image}}">{{else}}<meta property="og:image" content="{{abs (static "share.png")}}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">{{end}}
+<meta name="twitter:card" content="summary_large_image">
 {{if .Published}}<meta property="article:published_time" content="{{.Published}}">{{end}}
 {{if .Modified}}<meta property="article:modified_time" content="{{.Modified}}">{{end}}
 {{if .Site.Author}}<meta name="author" content="{{.Site.Author}}">{{end}}
 <link rel="alternate" type="application/rss+xml" title="{{.Site.Title}}" href="{{abs "/feed.xml"}}">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f2f4fa">
-<script src="{{scriptURL}}"></script>
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="theme-color" content="#f2f2f7">
+<link rel="icon" type="image/svg+xml" href="{{static "mark.svg"}}">
+<link rel="apple-touch-icon" href="{{static "icon.png"}}">
+<script src="{{static "turn.js"}}"></script>
 <link rel="stylesheet" href="{{styleURL}}">
-{{if and .Menu reader.Nav}}<link rel="stylesheet" href="{{readerURL reader.NavStyle}}">
-<script type="module" src="{{readerURL reader.Nav}}"></script>{{end}}
+{{if reader.Site}}<script type="module" src="{{readerURL reader.Site}}"></script>{{end}}
 {{if and .Article reader.Script}}<link rel="stylesheet" href="{{readerURL reader.Style}}">
 <script type="module" src="{{readerURL reader.Script}}"></script>{{end}}
 </head>
-<body{{if .Article}} class="is-article" data-tone="{{.Cover.Tone}}"{{end}}>
+<body{{if .Article}} class="is-article"{{else if .Front}} class="home"{{else if .Field}} class="work"{{end}}>
 <a class="skip" href="#main">跳到正文</a>
-<header class="site-header">
-  <div class="header-row">
-    <a class="brand" href="/blog/"><svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true"><rect class="brand-tile" width="48" height="48" rx="14"/><path fill="#fff" d="M15 20c0-8 19-8 19 1v14h-5v-3c-7 7-18 2-16-5 1-6 10-7 16-5v-2c0-4-8-4-9 0zm14 6c-5-2-11-1-11 3 0 4 11 3 11-3"/></svg><span>{{brand .Site.Title}}<span class="brand-rest">{{brandRest .Site.Title}}</span></span></a>
-    <nav id="site-nav" class="site-nav" aria-label="站点">
-      {{if .Menu}}{{.Menu}}{{else}}<a href="/blog/"{{if eq .Section "articles"}} aria-current="page"{{end}}>文章</a>{{end}}
-      {{if .HasField}}<a href="/blog/field/"{{if eq .Section "field"}} aria-current="page"{{end}}>案例</a>{{end}}
-      {{if .About}}<a href="/blog/about/"{{if .IsAbout}} aria-current="page"{{end}}>关于</a>{{end}}
-    </nav>
-    <div class="header-tools">
-      {{if .Menu}}<form class="header-search" role="search" action="/blog/catalog/" method="get"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg><input type="search" name="q" aria-label="搜索标题、知识点或课号" placeholder="搜标题、知识点或课号" maxlength="100" autocomplete="off" enterkeyhint="search"></form>
-      <a class="nav-search" href="/blog/catalog/#cat-q" aria-label="搜索" title="搜索"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg></a>{{end}}
-      <details class="theme-menu" data-theme-menu hidden>
-        <summary aria-label="外观" title="外观"><svg data-theme-icon="light" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg><svg data-theme-icon="dark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg><svg data-theme-icon="system" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H4zM9 20h6m-3-4v4"/></svg></summary>
-        <div class="theme-panel" role="group" aria-label="外观">
-          <button type="button" data-theme-choice="light" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg><span>亮色</span><svg class="theme-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button>
-          <button type="button" data-theme-choice="dark" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg><span>暗色</span><svg class="theme-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button>
-          <button type="button" data-theme-choice="system" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H4zM9 20h6m-3-4v4"/></svg><span>跟随系统</span><svg class="theme-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button>
-        </div>
-      </details>
-      <button type="button" class="menu-button" aria-controls="site-nav" aria-expanded="false" aria-label="打开菜单" hidden></button>
-    </div>
-  </div>
-</header>
-<main id="main">{{end}}
+<header class="top site-header"><div class="lead">{{with .Back}}<a class="back glass" href="{{.}}" aria-label="返回上一级" data-back><svg viewBox="0 0 24 24" aria-hidden="true" class="ic"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></a>{{end}}<a class="name" href="/blog/"{{if .Front}} aria-current="page"{{end}}><span class="app">{{template "mark"}}</span><span class="app-name">{{.Site.Title}}</span></a><p class="inline-title" aria-hidden="true"></p></div>
+<nav class="tabs glass seg" aria-label="主导航">{{if .HasDirectory}}<a href="/blog/catalog/"{{if eq .Section "catalog"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true" class="ic"><path d="M4 6.2c2.6-1 5.4-.9 8 .7 2.6-1.6 5.4-1.7 8-.7v12.1c-2.6-1-5.4-.9-8 .7-2.6-1.6-5.4-1.7-8-.7zM12 6.9V19"/></svg><span>文章</span></a>{{end}}<a href="/blog/?view=latest"{{if eq .Section "latest"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true" class="ic"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.3V12l3.2 2.1"/></svg><span>最近发布</span></a>{{if .HasField}}<a href="/blog/field/"{{if eq .Section "field"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true" class="ic"><path d="M5.9 18.1a8.6 8.6 0 1 1 12.2 0"/><path d="M12 12.6l3.6-4"/><circle cx="12" cy="12.9" r="1.3"/></svg><span>工程现场</span></a>{{end}}{{if .About}}<a href="/blog/about/"{{if .IsAbout}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true" class="ic"><circle cx="12" cy="8.6" r="3.7"/><path d="M4.9 19.3c.9-3.4 3.7-5.1 7.1-5.1s6.2 1.7 7.1 5.1"/></svg><span>关于</span></a>{{end}}</nav>
+<div class="tools">{{if .HasDirectory}}<a class="find glass" href="/blog/catalog/#cat-q" data-find><svg viewBox="0 0 24 24" aria-hidden="true" class="ic"><circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.5 15.5L20 20"/></svg><span>搜索</span><kbd aria-hidden="true">/</kbd></a>{{end}}<button class="tone glass" type="button" data-tone><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 1 0 12z" class="half"/></svg><span>跟随系统</span></button></div></header>
+<main id="main" tabindex="-1">{{end}}
 
 {{define "foot"}}</main>
-<footer class="site-footer">
-  <div class="wrap">
-    <p>{{if .Site.Author}}© {{.Site.Author}} · {{end}}<a href="/blog/">文章</a> · {{if .HasDirectory}}<a href="/blog/catalog/">技术目录</a> · {{end}}{{if .HasField}}<a href="/blog/field/">工程现场</a> · {{end}}<a href="/feed.xml">订阅 RSS</a></p>
-  </div>
-</footer>
+<footer class="foot"><div class="wrap">{{template "mark"}}<p>{{with .Site.Author}}© {{.}} · {{end}}{{.Site.Title}}</p>{{if .HasDirectory}}<p class="q">{{.Size.Chapters}} 章，{{.Size.Texts}} 篇。图是照着文章里的盘点和实测画的，没有记录的地方留空。</p>{{end}}<nav aria-label="页脚">{{if .HasDirectory}}<a href="/blog/catalog/">文章</a><a href="/blog/catalog/?view=components">知识点速查</a>{{if .Size.Trails}}<a href="/blog/catalog/?view=trails">专题路线</a>{{end}}{{end}}{{if .HasField}}<a href="/blog/field/">工程现场</a>{{end}}<a href="/feed.xml">RSS 订阅</a><button type="button" data-keys>按键 <kbd aria-hidden="true">?</kbd></button></nav></div></footer>
 </body>
 </html>{{end}}
-
-{{define "notfound"}}{{template "head" .}}
-<section class="wrap empty">
-  <h1>页面不存在</h1>
-  <p>这篇文章可能尚未公开，或已经撤回。</p>
-  <p><a class="button" href="/blog/">返回文章列表</a></p>
-</section>
-{{template "foot" .}}{{end}}

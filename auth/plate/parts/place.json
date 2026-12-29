@@ -1,0 +1,13 @@
+{
+ "Kubernetes": "sched",
+ "推理服务与智能体": "infer",
+ "训练平台与分布式训练": "train",
+ "Docker 与容器": "box",
+ "Linux 与 Shell": "os",
+ "GPU、互联与 RDMA": "gpu",
+ "可观测性与 SRE": "watch",
+ "实测、交付与复盘": "measure",
+ "网络与高可用": "net",
+ "数据库与缓存": "db",
+ "分布式系统与数据处理": "dist"
+}

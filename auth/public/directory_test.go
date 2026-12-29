@@ -54,7 +54,7 @@ func TestDirectoryIsPublicAndHidesPrivateArticles(t *testing.T) {
 	for path, want := range map[string]string{
 		"/blog/catalog/":                 "Kubernetes",
 		"/blog/catalog/01/":              "先认识对象",
-		"/blog/catalog/?view=components": "Service",
+		"/blog/catalog/?view=components": "小节在这里",
 		"/blog/catalog/?view=trails":     "Service 从原理到排障",
 		"/blog/catalog/?q=k8s+svc":       "Service 详解",
 		"/blog/catalog/tree/01/":         "最后看网关",
@@ -94,8 +94,9 @@ func TestDirectoryPolicyAndIndexing(t *testing.T) {
 	if page.Header().Get("X-Robots-Tag") != "" || get(t, s.handler, "/blog/catalog/?q=x").Header().Get("X-Robots-Tag") == "" {
 		t.Error("the directory may be indexed, its search results may not")
 	}
-	if strings.Contains(get(t, s.handler, "/blog/").Header().Get("Content-Security-Policy"), "connect-src") {
-		t.Error("the list has no reason to fetch anything")
+	// Every page has the search over it, which asks this site and no other.
+	if !strings.Contains(get(t, s.handler, "/blog/").Header().Get("Content-Security-Policy"), "connect-src 'self';") {
+		t.Error("the search over the front page cannot ask for anything")
 	}
 }
 
@@ -176,10 +177,11 @@ func TestTotalsHoldNamesAndNothingElse(t *testing.T) {
 	}
 }
 
-func TestFrontPageStandsByTopic(t *testing.T) {
+func TestFrontPagePutsChaptersAtTheirPart(t *testing.T) {
 	s := shelve(t, nil)
 	front := get(t, s.handler, "/blog/").Body.String()
-	for _, want := range []string{`data-stage`, `data-rings=`, "Kubernetes", "最新文章", "先认识对象"} {
+	for _, want := range []string{`class="plate plate-wide"`, `class="plate plate-medium"`, `class="plate plate-narrow"`, `<a href="/blog/catalog/01/" class="lk lk-m"`,
+		`data-note="01"`, "Kubernetes，3 篇", "最近发布", "先认识对象", `<body class="home">`} {
 		if !strings.Contains(front, want) {
 			t.Errorf("front page misses %q", want)
 		}
@@ -187,12 +189,59 @@ func TestFrontPageStandsByTopic(t *testing.T) {
 	if strings.Contains(front, "私密笔记") || strings.Contains(front, s.secret) || strings.Contains(front, "技术栈索引") {
 		t.Error("the front page shows a private article or an index among the newest")
 	}
-	topic := get(t, s.handler, "/blog/?topic=平台").Body.String()
-	if !strings.Contains(topic, `href="/blog/catalog/01/"`) || strings.Index(topic, "先认识对象") > strings.Index(topic, "最后看网关") {
-		t.Error("a topic opens each chapter in reading order")
+	// None of the chosen articles exists here, so their parts are left out as a whole.
+	for _, gone := range []string{"data-path=", "data-trace=", "在机器上量过的", "从遇到的问题进", "图上还没有位置", "787.79", "style=", "<script>"} {
+		if strings.Contains(front, gone) {
+			t.Errorf("front page has %q", gone)
+		}
 	}
-	if !strings.Contains(get(t, s.handler, "/blog/?view=latest").Body.String(), `class="post"`) || get(t, s.handler, "/blog/?topic=没有").Code != 404 {
+	topic := get(t, s.handler, "/blog/?topic=平台").Body.String()
+	if !strings.Contains(topic, `href="/blog/catalog/01/"`) || !strings.Contains(topic, "对象与流量") || strings.Contains(topic, "data-stage") {
+		t.Error("the old address of a topic lists its chapters")
+	}
+	if !strings.Contains(get(t, s.handler, "/blog/?view=latest").Body.String(), `class="row"`) || get(t, s.handler, "/blog/?topic=没有").Code != 404 {
 		t.Error("latest list or unknown topic")
+	}
+}
+
+func TestChapterPageKeepsReadingOrder(t *testing.T) {
+	s := shelve(t, nil)
+	chapter := get(t, s.handler, "/blog/catalog/01/").Body.String()
+	first, second, third := strings.Index(chapter, s.first), strings.Index(chapter, "Service 详解"), strings.Index(chapter, "最后看网关")
+	if first < 0 || first > second || second > third {
+		t.Error("the order of the guide")
+	}
+	for _, want := range []string{`class="plate band"`, `id="01.01"`, "从对象开始。", "直达段落", "#%E5%B0%8F%E8%8A%82", "1 个小节，3 篇"} {
+		if !strings.Contains(chapter, want) {
+			t.Errorf("chapter misses %q", want)
+		}
+	}
+	if strings.Contains(chapter, "cat-tree") || strings.Contains(chapter, "data-stage") || strings.Contains(chapter, "split-tools") {
+		t.Error("no tree, no rings, and no field for three articles")
+	}
+	if empty := get(t, s.handler, "/blog/catalog/?q=没有这个词").Body.String(); !strings.Contains(empty, "没有找到") || !strings.Contains(empty, `href="/blog/#problems"`) {
+		t.Error("an empty answer leads on")
+	}
+	if missing := get(t, s.handler, "/blog/nothing/"); missing.Code != 404 || !strings.Contains(missing.Body.String(), `action="/blog/catalog/"`) {
+		t.Error("a missing page offers the search")
+	}
+}
+
+func TestFrontPageWithoutADirectory(t *testing.T) {
+	f := setup(t)
+	front := get(t, f.handler, "/blog/").Body.String()
+	for _, want := range []string{`class="plate band is-tall"`, "右边是同一个集群", `class="row"`, `<body class="home">`} {
+		if !strings.Contains(front, want) {
+			t.Errorf("misses %q", want)
+		}
+	}
+	for _, gone := range []string{"/blog/catalog/", "plate-wide", "图外的工具"} {
+		if strings.Contains(front, gone) {
+			t.Errorf("leads to a directory that is not there: %q", gone)
+		}
+	}
+	if missing := get(t, f.handler, "/blog/nothing/").Body.String(); strings.Contains(missing, "/blog/catalog/") {
+		t.Error("nor does a missing page")
 	}
 }
 

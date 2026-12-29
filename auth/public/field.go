@@ -1,6 +1,8 @@
 package public
 
 import (
+	"fmt"
+	"html/template"
 	"net/http"
 	"net/url"
 	"slices"
@@ -16,7 +18,24 @@ type fieldCard struct {
 	content.FieldFacts
 	ID, Title, Description, Chapter, ChapterURL string
 	RelatedTitle                                string
+	Part                                        string // of the machine it measures
+	Figure                                      *content.FieldFigure
 }
+
+// A title names its series before "｜"; a card sets the two apart.
+func (c fieldCard) Series() string {
+	if series, _, ok := strings.Cut(c.Title, "｜"); ok {
+		return series
+	}
+	return ""
+}
+
+func (c fieldCard) Heading() template.HTML {
+	return headline(strings.TrimPrefix(c.Title, c.Series()+"｜"))
+}
+
+func (c fieldCard) Short() string { return c.ID[:8] }
+func (c fieldCard) Proof() string { return strings.Join(c.Evidence, "、") }
 
 type fieldOption struct {
 	Name    string
@@ -29,24 +48,39 @@ type fieldFilter struct {
 	Options    []fieldOption
 	More       []fieldOption // the rarer ones, behind a second step
 	Total      int
+	Several    bool // some card has more than one, so the numbers add up to more than the cards
 }
 
 type fieldPage struct {
 	Total, Found int
 	Filters      []fieldFilter
 	Chosen       []fieldChoice
-	Picks, Cards []fieldCard
 	Recent       bool
-	Intents      []fieldIntent
+	Machines     []fieldMachine
+	Both         bool // the two machines there is a drawing of
+	Only         bool // and no other
+	ByPart       bool
+	Bars, Calc   bool // whether any card has them, so that the note explains only what is there
+	Groups       []fieldGroup
 }
-
-const fieldShown = 8 // options of one filter before 展开全部
 
 type fieldChoice struct{ Name, Without string }
-type fieldIntent struct {
-	Name, About string
-	Count       int
+
+type fieldMachine struct {
+	Name, URL string
+	Count     int
+	Current   bool
 }
+
+type fieldGroup struct {
+	Key, Name string
+	Cards     []fieldCard
+}
+
+const (
+	fieldShown    = 8 // options of one filter before 展开其余
+	fieldMachines = 6 // links to one machine; the rest are among the filters
+)
 
 var fieldKeys = []struct {
 	key, title string
@@ -76,7 +110,10 @@ func (h *Handler) fieldCards(index library) []fieldCard {
 	for i := range index.Documents {
 		known[index.Documents[i].ID] = &index.Documents[i]
 	}
-	cards := []fieldCard{}
+	if len(records) == 0 {
+		return nil
+	}
+	figures, cards := h.store.FieldFigures(), []fieldCard{}
 	for _, r := range records {
 		d := known[r.ID]
 		if d == nil || r.Shown == nil {
@@ -90,6 +127,10 @@ func (h *Handler) fieldCards(index library) []fieldCard {
 			card.RelatedTitle = other.Title
 		} else {
 			card.Related = ""
+		}
+		// The author may have changed the card since; then it is its sentence again.
+		if figure, ok := figures[d.ID]; ok && figure.Check(d.Title, r.Shown) == nil {
+			card.Figure, card.Part = &figure, figure.Part
 		}
 		cards = append(cards, card)
 	}
@@ -106,6 +147,79 @@ func chosen(q url.Values, key string) []string {
 	return out
 }
 
+// without is the address of this page after one choice, or a whole filter, is taken back.
+func without(q url.Values, key, value string) url.Values {
+	rest := url.Values{}
+	for _, k := range []string{"kind", "project", "component", "evidence", "status", "sort"} {
+		for _, v := range chosen(q, k) {
+			if k != key || value != "" && v != value {
+				rest.Add(k, v)
+			}
+		}
+	}
+	return rest
+}
+
+func fieldView(q url.Values) string {
+	if len(q) == 0 {
+		return fieldPath
+	}
+	return fieldPath + "?" + q.Encode()
+}
+
+// machines are the links to one project each. They keep every other choice,
+// and count what they lead to.
+func machines(q url.Values, projects, here map[string]int) []fieldMachine {
+	names, all := []string{}, 0
+	for name := range projects {
+		if all += here[name]; name != "" {
+			names = append(names, name)
+		}
+	}
+	if len(names) == 0 {
+		return nil
+	}
+	slices.Sort(names)
+	if len(names) > fieldMachines {
+		slices.SortStableFunc(names, func(a, b string) int { return projects[b] - projects[a] })
+		names = names[:fieldMachines]
+		slices.Sort(names)
+	}
+	want, to := chosen(q, "project"), without(q, "project", "")
+	links := []fieldMachine{{"", fieldView(to), all, len(want) == 0}}
+	for _, name := range names {
+		to.Set("project", name)
+		links = append(links, fieldMachine{name, fieldView(to), here[name], len(want) == 1 && want[0] == name})
+	}
+	return links
+}
+
+// groups sorts the cards under what they measure. Where no card says so yet,
+// the kind of the record takes its place.
+func groups(all, matched []fieldCard) (list []fieldGroup, byPart bool) {
+	names := content.FieldKinds
+	of := func(c fieldCard) string { return c.Kinds[0] }
+	if slices.ContainsFunc(all, func(c fieldCard) bool { return c.Part != "" }) {
+		names, byPart = append(slices.Clone(content.FieldParts), ""), true
+		of = func(c fieldCard) string { return c.Part }
+	}
+	for i, name := range names {
+		group := fieldGroup{Key: fmt.Sprintf("p%d", i+1), Name: name}
+		if name == "" {
+			group.Name = "其他"
+		}
+		for _, c := range matched {
+			if of(c) == name {
+				group.Cards = append(group.Cards, c)
+			}
+		}
+		if len(group.Cards) > 0 {
+			list = append(list, group)
+		}
+	}
+	return list, byPart
+}
+
 func (h *Handler) field(w http.ResponseWriter, r *http.Request) {
 	index, err := h.index()
 	if err != nil {
@@ -119,34 +233,54 @@ func (h *Handler) field(w http.ResponseWriter, r *http.Request) {
 	}
 	q := r.URL.Query()
 	view := &fieldPage{Total: len(cards), Recent: q.Get("sort") == "recent"}
-	about := map[string]string{"实测记录": "这组数字怎么测，能不能比", "故障复盘": "为什么会这样，怎样排除", "工程手记": "为什么这样选，什么时候改判"}
-	for _, name := range content.FieldKinds {
-		n := 0
-		for _, c := range cards {
-			if slices.Contains(c.Kinds, name) {
-				n++
+	want := map[string][]string{}
+	for _, f := range fieldKeys {
+		want[f.key] = chosen(q, f.key)
+	}
+	// Within one filter any choice will do; every filter must agree.
+	fits := func(c fieldCard, except string) bool {
+		for _, f := range fieldKeys {
+			if f.key != except && len(want[f.key]) > 0 && !slices.ContainsFunc(f.of(c), func(v string) bool { return slices.Contains(want[f.key], v) }) {
+				return false
 			}
 		}
-		if n > 0 {
-			view.Intents = append(view.Intents, fieldIntent{name, about[name], n})
+		return true
+	}
+	projects, here := map[string]int{}, map[string]int{}
+	for _, c := range cards {
+		projects[c.Project]++
+		if c.Figure != nil {
+			view.Bars = view.Bars || len(c.Figure.Charts) > 0
+			view.Calc = view.Calc || len(c.Figure.Calc) > 0
+		}
+		if fits(c, "project") {
+			here[c.Project]++
 		}
 	}
-	matched := cards
+	view.Both = projects["B300"] > 0 && projects["GB300"] > 0
+	view.Only = view.Both && len(projects) == 2
+	view.Machines = machines(q, projects, here)
+	// The strip already shows a single machine as chosen.
+	inStrip := slices.ContainsFunc(view.Machines[min(1, len(view.Machines)):], func(m fieldMachine) bool { return m.Current })
 	for _, f := range fieldKeys {
-		want := chosen(q, f.key)
-		counts := map[string]int{}
+		// The commonest stand first whatever is chosen; the number beside each is
+		// what it would show now.
+		filter, counts, left := fieldFilter{Key: f.key, Title: f.title}, map[string]int{}, map[string]int{}
 		for _, c := range cards {
+			filter.Several = filter.Several || len(f.of(c)) > 1
 			for _, v := range f.of(c) {
 				counts[v]++
+				if fits(c, f.key) {
+					left[v]++
+				}
 			}
 		}
-		filter := fieldFilter{Key: f.key, Title: f.title}
-		for name, n := range counts {
-			filter.Options = append(filter.Options, fieldOption{name, n, slices.Contains(want, name)})
+		for name := range counts {
+			filter.Options = append(filter.Options, fieldOption{name, left[name], slices.Contains(want[f.key], name)})
 		}
 		sort.Slice(filter.Options, func(i, j int) bool {
 			a, b := filter.Options[i], filter.Options[j]
-			return a.Count > b.Count || a.Count == b.Count && a.Name < b.Name
+			return counts[a.Name] > counts[b.Name] || counts[a.Name] == counts[b.Name] && a.Name < b.Name
 		})
 		// A long filter opens with its commonest values and with whatever is chosen.
 		if filter.Total = len(filter.Options); filter.Total > fieldShown+2 {
@@ -163,30 +297,19 @@ func (h *Handler) field(w http.ResponseWriter, r *http.Request) {
 		if len(filter.Options) > 0 {
 			view.Filters = append(view.Filters, filter)
 		}
-		if len(want) == 0 {
+		if f.key == "project" && inStrip {
 			continue
 		}
-		// Within one dimension any choice will do; every dimension must agree.
-		kept := []fieldCard{}
-		for _, c := range matched {
-			if slices.ContainsFunc(f.of(c), func(v string) bool { return slices.Contains(want, v) }) {
-				kept = append(kept, c)
-			}
-		}
-		matched = kept
-		for _, name := range want {
-			rest := url.Values{}
-			for k, values := range q {
-				for _, v := range values {
-					if k != f.key || v != name {
-						rest.Add(k, v)
-					}
-				}
-			}
-			view.Chosen = append(view.Chosen, fieldChoice{name, fieldPath + "?" + rest.Encode()})
+		for _, name := range want[f.key] {
+			view.Chosen = append(view.Chosen, fieldChoice{name, fieldView(without(q, f.key, name))})
 		}
 	}
-	matched = slices.Clone(matched)
+	matched := []fieldCard{}
+	for _, c := range cards {
+		if fits(c, "") {
+			matched = append(matched, c)
+		}
+	}
 	sort.SliceStable(matched, func(i, j int) bool {
 		a, b := matched[i], matched[j]
 		if !view.Recent && a.Pick != b.Pick {
@@ -194,13 +317,13 @@ func (h *Handler) field(w http.ResponseWriter, r *http.Request) {
 		}
 		return a.Date > b.Date // an unknown date is empty and therefore last
 	})
-	view.Found, view.Cards = len(matched), matched
-	allowFetch(w)
+	view.Found = len(matched)
+	view.Groups, view.ByPart = groups(cards, matched)
 	// A changed filter asks again in the background; that is no new visit.
 	if r.Header.Get("Sec-Fetch-Dest") != "empty" {
 		h.count(r, "打开工程现场")
 	}
-	if len(view.Chosen) > 0 {
+	if view.Found < view.Total || len(view.Chosen) > 0 {
 		w.Header().Set("X-Robots-Tag", "noindex, follow")
 	}
 	h.render(w, http.StatusOK, "field", page{Site: h.site, Title: "工程现场 · " + h.site.Title, Canonical: fieldPath, Type: "website",

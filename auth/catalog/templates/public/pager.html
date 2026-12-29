@@ -1,0 +1,16 @@
+{{define "pager"}}{{$v := .}}{{$trail := and .Way (eq .Way.Kind "trail")}}{{if or .Way .Place}}<div class="pager">
+<section class="p-near">{{if $trail}}{{with .Way}}<h2>{{.Trail.Title}}</h2>
+<p class="q">按「{{.Name}}」读，第 {{.At}} / {{.Of}} 步　<a href="{{article $v.Site $v.Current}}" data-leave-trail>退出路线</a></p>
+<ol class="chain">{{$t := .Trail}}{{range $t.Steps}}{{if eq .ID $v.Current}}<li class="here" aria-current="page"><span>{{with .Note}}{{.}}{{else}}{{.Title}}{{end}}</span></li>{{else}}<li><a href="{{step $v.Site .ID $t.Key .Key}}">{{with .Note}}{{.}}{{else}}{{.Title}}{{end}}</a></li>{{end}}{{end}}</ol>{{end}}
+{{else}}{{with .Place}}<h2>{{.Section.Title}}</h2>
+<p class="q">同一小节 {{len .Section.Articles}} 篇，这是第 {{.Nth}} 篇</p>
+<ol class="chain">{{range .Section.Articles}}{{if eq .ID $v.Current}}<li class="here" aria-current="page"><span>{{.Title}}</span></li>{{else}}<li><a href="{{article $v.Site .ID}}">{{.Title}}</a></li>{{end}}{{end}}</ol>{{end}}{{end}}</section>
+{{with .Way}}<nav class="turn" aria-label="{{if $trail}}沿路线继续{{else}}上一篇和下一篇{{end}}">
+{{with .Prev}}<p><span>{{if $trail}}上一步{{else}}上一篇{{template "where" .}}{{end}}</span><a rel="prev" href="{{template "to" (dictTo $v .)}}">{{.Article.Title}}</a></p>{{end}}
+{{with .Next}}<p><span>{{if $trail}}下一步{{else}}下一篇{{template "where" .}}{{end}}</span><a rel="next" href="{{template "to" (dictTo $v .)}}">{{.Article.Title}}</a></p>
+{{else}}<p class="end"><span>{{if $trail}}这条路线读完了{{else if eq .Kind "course"}}这一组读完了{{else}}本章读到这里{{end}}</span>{{if $trail}}<a href="{{mode $v.Site "trails"}}#trail-{{.Trail.Key}}">回到路线</a>{{else}}{{with .NextChapter}}<a href="{{chapterURL $v.Site .Key}}">下一章：{{.Title}}</a>{{else}}<a href="{{chapterURL $v.Site .Chapter.Key}}">回到本章</a>{{end}}{{end}}</p>{{end}}
+{{with $v.Elsewhere}}<p class="also"><span>这篇也在路线里</span>{{range .}}<a href="{{step $v.Site $v.Current .Key (stepKey . $v.Current)}}">{{.Title}}，第 {{stepOf . $v.Current}} 步</a>{{end}}</p>{{end}}
+</nav>{{end}}
+</div>{{else if .Chapter}}<div class="pager"><nav class="turn" aria-label="这一章">{{with .Start}}<p><span>从第一篇读</span><a href="{{article $v.Site .ID}}">{{.Title}}</a></p>{{end}}<p><span>本章</span><a href="{{chapterURL .Site .Chapter.Key}}">{{.Chapter.Title}}</a></p></nav></div>
+{{else}}<div class="pager"><nav class="turn" aria-label="继续阅读"><p><a href="{{.Site.Catalog}}">按章找文章</a></p></nav></div>{{end}}{{end}}
+{{define "where"}}{{if .Article.Lesson}}，{{printf "%03d" .Article.Lesson}}{{end}}{{with .Section}}，{{.Key}} {{.Title}}{{end}}{{end}}

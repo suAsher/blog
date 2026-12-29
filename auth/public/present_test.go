@@ -86,8 +86,8 @@ func TestArticlePresentation(t *testing.T) {
 		Description: "这一句摘要与正文没有任何重合，应当显示在标题下方。这第二句只留给搜索引擎。"})
 	h := New(f.handler.store, Site{Origin: "https://blog.example", Author: "作者甲"})
 	body := get(t, h, "/blog/"+id+"/").Body.String()
-	for _, want := range []string{`<td class="align-right">12</td>`, `<span class="hl-k">return</span>`, `<nav class="contents-side" aria-label="本文目录">`,
-		`<li class="is-sub">`, `<p class="meta">约 `, `<p class="lede">这一句摘要与正文没有任何重合，应当显示在标题下方。</p>`} {
+	for _, want := range []string{`<td class="align-right">12</td>`, `<span class="hl-k">return</span>`, `<nav class="toc contents-side" aria-label="本文目录">`,
+		`<li class="is-sub">`, `<p class="meta">约 `, `<p class="sub lede">这一句摘要与正文没有任何重合，应当显示在标题下方。这第二句`, `<svg class="section"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("article misses %q", want)
 		}
@@ -100,10 +100,10 @@ func TestArticlePresentation(t *testing.T) {
 		t.Error("feeds should keep plain code and inline alignment")
 	}
 	short := get(t, h, "/blog/"+f.changed+"/").Body.String()
-	if strings.Contains(short, "contents-side") {
+	if strings.Contains(short, "contents-side") || strings.Contains(short, `class="section"`) {
 		t.Error("a short article needs no table of contents")
 	}
-	if strings.Contains(short, `class="lede"`) {
+	if strings.Contains(short, `lede"`) {
 		t.Error("an automatic summary must not repeat the text")
 	}
 }
@@ -113,7 +113,7 @@ func TestStylesheetURLFollowsContent(t *testing.T) {
 	body := get(t, f.handler, "/blog/").Body.String()
 	_, rest, found := strings.Cut(body, `rel="stylesheet" href="`)
 	href, _, _ := strings.Cut(rest, `"`)
-	if !found || !strings.HasPrefix(href, "/blog/style.css?v=") || get(t, f.handler, href).Code != 200 {
+	if !found || !strings.HasPrefix(href, "/blog/site.css?v=") || get(t, f.handler, href).Code != 200 {
 		t.Fatalf("stylesheet %q", href)
 	}
 }
@@ -122,17 +122,17 @@ func TestAppearanceSwitchIsSelfHostedAndOptional(t *testing.T) {
 	f := setup(t)
 	body := get(t, f.handler, "/blog/").Body.String()
 	_, rest, found := strings.Cut(body, `<script src="`)
-	src, tail, _ := strings.Cut(rest, `"`)
-	if !found || !strings.HasPrefix(src, "/blog/theme.js?v=") || strings.Contains(tail, "<script") {
-		t.Fatalf("expected exactly one versioned script, got %q", src)
+	src, _, _ := strings.Cut(rest, `"`)
+	if !found || !strings.HasPrefix(src, "/blog/theme.js?v=") || strings.Count(body, "<script src=") != 2 || !strings.Contains(body, `<script src="`+names["turn.js"]+`">`) {
+		t.Fatalf("expected the versioned appearance script first, got %q", src)
 	}
 	script := get(t, f.handler, src)
 	if script.Code != 200 || !strings.HasPrefix(script.Header().Get("Content-Type"), "text/javascript") || !strings.Contains(script.Body.String(), "asher-theme") {
 		t.Fatalf("theme script: %d %q", script.Code, script.Header().Get("Content-Type"))
 	}
 	// The control stays hidden until the script can make it work.
-	if !strings.Contains(body, "data-theme-menu hidden") || strings.Contains(body, "onclick") {
-		t.Error("the appearance menu must depend on the script only")
+	if !strings.Contains(body, "data-tone") || !strings.Contains(string(f.handler.css), "html:not([data-theme]) :is([data-tone]") || strings.Contains(body, "onclick") {
+		t.Error("the appearance switch must depend on the script only")
 	}
 }
 
@@ -161,8 +161,8 @@ func TestAboutPage(t *testing.T) {
 		t.Errorf("document address: %d", moved.Code)
 	}
 	list := get(t, h, "/blog/").Body.String()
-	if strings.Contains(list, id) || !strings.Contains(list, `<p class="lede">写 AI 基础设施的工程师。`) {
-		t.Error("the list should introduce the author without listing the page as an article")
+	if strings.Contains(list, id) || !strings.Contains(list, `<a href="/blog/about/">`) {
+		t.Error("the list should lead to the author without listing the page as an article")
 	}
 	if strings.Contains(get(t, h, "/feed.xml").Body.String(), "<title>关于</title>") {
 		t.Error("the about page is not a feed item")
@@ -189,8 +189,8 @@ func TestListOffersNoWallOfTagsAndNoDates(t *testing.T) {
 	if rare := get(t, h, "/blog/?tag=甲19").Body.String(); !strings.Contains(rare, "多标签") || strings.Contains(rare, "第二篇") {
 		t.Error("a tag still leads to its articles")
 	}
-	cover, rest, _ := strings.Cut(get(t, h, "/blog/"+first+"/").Body.String(), `<div class="article">`)
-	_, cover, _ = strings.Cut(cover, "<body>")
+	cover, rest, _ := strings.Cut(get(t, h, "/blog/"+first+"/").Body.String(), `<div class="prose">`)
+	_, cover, _ = strings.Cut(cover, "<main")
 	if strings.Contains(cover, `class="tag"`) || strings.Contains(cover, "2026") || strings.Count(rest, `<a class="tag"`) != shownTags {
 		t.Error("the cover carries no tags and no date; three tags follow the text")
 	}
@@ -203,7 +203,7 @@ func TestLongListsTurnPages(t *testing.T) {
 	}
 	h := New(f.handler.store, Site{Origin: "https://blog.example"})
 	first, second := get(t, h, "/blog/?tag=连载").Body.String(), get(t, h, "/blog/?page=2&tag=连载").Body.String()
-	if strings.Count(first, `class="post"`) != pageSize || strings.Count(second, `class="post"`) != 5 {
+	if strings.Count(first, `class="row"`) != pageSize || strings.Count(second, `class="row"`) != 5 {
 		t.Error("articles are missing or repeated between pages")
 	}
 	if !strings.Contains(first, `rel="next" href="/blog/?page=2`) || strings.Contains(first, `rel="prev"`) || !strings.Contains(second, `rel="prev"`) || strings.Contains(second, `rel="next"`) {

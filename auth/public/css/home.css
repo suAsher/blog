@@ -1,0 +1,918 @@
+/* 首页 */
+.home .hero .wrap,
+.home .wrap {
+  max-width: 1520px;
+}
+.say {
+  padding-block: 26px 22px;
+}
+.say h1 {
+  font-size: max(12px, 2.875rem);
+  line-height: 1.16;
+  letter-spacing: -0.022em;
+}
+.say h1 br {
+  display: none;
+}
+.say p {
+  margin-top: 8px;
+  color: var(--ink-3);
+  font-size: max(12px, 1.1875rem);
+}
+.home .board {
+  background: none;
+}
+.plates {
+  margin-inline: auto;
+  padding-block: 0;
+}
+.plates::before {
+  content: "";
+}
+.plates {
+  position: relative;
+  width: min(100% - 2 * var(--edge), 1520px - 2 * var(--edge));
+  padding: 22px 28px 0 !important;
+  background: var(--card);
+  border-radius: 34px;
+}
+.plate-medium,
+.phone,
+.at-small {
+  display: none;
+}
+.reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 18px;
+}
+.picks {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.picks > p {
+  font-size: max(12px, 0.9375rem);
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.reads {
+  min-height: 118px;
+  padding: 18px 24px;
+  background: var(--inset);
+  border-radius: 22px;
+  font-size: max(12px, 1rem);
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.reads > div {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  gap: 0 44px;
+  align-items: center;
+}
+.drawing-now .reads > div:not([hidden]) {
+  animation: swap 0.4s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+@keyframes swap {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    scale: 0.985;
+  }
+}
+.reads b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.reads .go {
+  display: inline-block;
+  margin-left: 0.5em;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.reads .only {
+  grid-column: 1 / -1;
+  max-width: 52em;
+}
+.reads .note {
+  display: block;
+}
+.note h2 {
+  font-size: max(12px, 1.25rem);
+  line-height: 1.4;
+  color: var(--ink);
+}
+.foot-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 40px;
+  padding: 14px 4px 18px;
+  font-size: max(12px, 0.875rem);
+  color: var(--ink-3);
+}
+.foot-line a {
+  color: var(--accent);
+  margin-right: 18px;
+}
+.foot-line a span {
+  color: var(--ink-3);
+  font-size: max(12px, 0.8125rem);
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.legend svg {
+  width: 28px;
+  height: 10px;
+  margin-left: 12px;
+}
+.h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 20px;
+  margin-bottom: 14px;
+}
+.h h2 {
+  font-size: max(12px, 1.75rem);
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+}
+.h a {
+  color: var(--accent);
+  font-size: max(12px, 1.0625rem);
+}
+.h p {
+  color: var(--ink-3);
+  font-size: max(12px, 0.9375rem);
+}
+.home > main > section:not(.hero) {
+  padding-top: 56px;
+}
+.home .recent {
+  padding-bottom: 40px;
+}
+
+/* 实测：一张大卡，三张小组件 */
+.m-lead,
+.m-row > article {
+  position: relative;
+  background: var(--card);
+  border-radius: var(--r-card);
+}
+.m-lead {
+  padding: 26px 30px 28px;
+}
+.m-lead h3 {
+  font-size: max(12px, 1.875rem);
+  line-height: 1.24;
+  letter-spacing: -0.014em;
+  margin: 3px 0 6px;
+}
+.m-sub {
+  color: var(--ink-3);
+  font-size: max(12px, 1rem);
+  max-width: 50em;
+  margin-bottom: 20px;
+}
+.m-sub b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.m-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px 40px;
+  margin-top: 18px;
+  align-items: start;
+}
+.m-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.m-row > article {
+  display: flex;
+  flex-direction: column;
+  padding: 22px 22px 20px;
+}
+.m-row h3 {
+  font-size: max(12px, 1.25rem);
+  line-height: 1.35;
+  margin: 3px 0 14px;
+  min-height: 2.7em;
+}
+.m-row .figure {
+  min-height: 124px;
+  margin-bottom: 12px;
+}
+.m-row .void {
+  margin-top: auto;
+  padding-top: 14px;
+}
+:is(.m-lead, .m-row, .card) h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.port-on,
+.port-off {
+  rx: 4px;
+}
+.port-on {
+  fill: var(--net);
+}
+.port-off {
+  fill: none;
+  stroke: var(--rule-2);
+  stroke-width: 1.4;
+}
+dl {
+  font-size: max(12px, 0.9375rem);
+  line-height: 1.55;
+}
+dl > div + div {
+  margin-top: 10px;
+}
+dt {
+  font-size: max(12px, 0.8125rem);
+  font-weight: 600;
+  color: var(--ink-3);
+}
+dd {
+  color: var(--ink-2);
+}
+/* 没有覆盖：iOS 用虚线圆表示「还没有」。虚线只有这一个意思 */
+.void > div {
+  padding: 12px 16px 14px;
+  border: 1.5px dashed var(--rule-2);
+  border-radius: var(--r-in);
+}
+.void dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: max(12px, 0.9375rem);
+  color: var(--ink);
+}
+.void dt .ic {
+  width: 18px;
+  height: 18px;
+}
+.void dd {
+  margin-top: 3px;
+  font-size: max(12px, 1rem);
+  line-height: 1.5;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.is-blank dd {
+  color: var(--ink-3);
+}
+
+/* 按现象找 */
+.s-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.s-list section {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: auto auto 1fr;
+  background: var(--card);
+  border-radius: var(--r-card);
+  overflow: hidden;
+}
+.slice .sheet {
+  fill: none;
+}
+.slice .gpu {
+  rx: 7px;
+}
+.slice {
+  order: 0;
+  width: 100%;
+  height: 104px;
+  padding-block: 14px 0;
+  background: none;
+}
+.slice .on {
+  fill: var(--ink);
+}
+.slice .lead {
+  stroke: var(--rule-2);
+  stroke-width: 1.2;
+}
+.s-list h3 {
+  font-size: max(12px, 1.25rem);
+  padding: 16px 20px 6px;
+}
+.s-list ul {
+  padding-bottom: 6px;
+}
+
+/* 列表行：分隔线从文字起头，按下整行变灰 */
+:is(.s-list, .rows, .secs, .list, .points, .chain) li {
+  position: relative;
+}
+:is(.s-list ul, .secs, .list, .points) a {
+  position: relative;
+  display: block;
+  min-height: 44px;
+  padding: 11px 40px 11px 20px;
+  font-size: max(12px, 1rem);
+  line-height: 1.4;
+  text-wrap: pretty;
+  transition: background-color 0.35s;
+}
+:is(.s-list ul, .secs, .list, .points) a::after,
+.row > a::after {
+  content: "";
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border: solid var(--rule-2);
+  border-width: 2px 2px 0 0;
+  rotate: 45deg;
+  border-radius: 1.5px;
+}
+:is(.s-list ul, .secs, .list, .points, .rows) li + li::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 20px;
+  right: 0;
+  top: 0;
+  height: 0.5px;
+  background: var(--rule);
+}
+:is(.s-list ul, .secs, .list, .points, .hits) a:hover {
+  background: var(--fill);
+}
+:is(.s-list ul, .secs, .list, .points, .hits) a:active {
+  background: var(--fill-2);
+  transition-duration: 0s;
+}
+.rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
+  background: var(--card);
+  border-radius: var(--r-card);
+  padding: 6px 0;
+}
+@media (min-width: 900px) {
+  .rows li:nth-child(2)::before {
+    display: none;
+  }
+}
+.row {
+  position: relative;
+  padding: 14px 44px 14px 22px;
+}
+.row > a {
+  display: block;
+  font-size: max(12px, 1.0625rem);
+  line-height: 1.4;
+  font-weight: 600;
+}
+.row > a::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.row .kick {
+  display: block;
+}
+.row p {
+  font-size: max(12px, 0.9375rem);
+  line-height: 1.5;
+  color: var(--ink-3);
+  margin-top: 3px;
+  text-wrap: pretty;
+}
+.row .row-m {
+  position: relative;
+  width: fit-content;
+  font-size: max(12px, 0.8125rem);
+}
+
+/* 横条：圆头胶囊 */
+.chart figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: max(12px, 0.875rem);
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.chart figcaption span {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+.chart + .chart {
+  margin-top: 16px;
+}
+.m-row .chart {
+  margin-bottom: 14px;
+}
+.bars {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.bars text {
+  font: max(12px, 0.875rem) var(--sans);
+  fill: var(--ink);
+}
+.bars .b-v {
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--ground, var(--card));
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+.bars .b-n {
+  fill: var(--ink-3);
+}
+.bars .b-g {
+  font-size: max(12px, 0.8125rem);
+  fill: var(--ink-3);
+}
+.bars-big text {
+  font-size: max(12px, 1.0625rem);
+}
+.bars-big .b-v {
+  font-size: max(12px, 1.5rem);
+  font-weight: 700;
+}
+.bars-big .b-g {
+  font-size: max(12px, 1.0625rem);
+}
+.bars .b-i {
+  font-weight: 600;
+  font-size: max(12px, 0.8438rem);
+  fill: var(--card);
+}
+.at-small .bars {
+  max-width: 460px;
+}
+.chart,
+.r-fig,
+.rounds {
+  --c: var(--ink-3);
+}
+.l-net {
+  --c: var(--net);
+}
+.l-comp {
+  --c: var(--comp);
+}
+.l-sto {
+  --c: var(--sto);
+}
+.reads {
+  --ground: var(--inset);
+}
+.b-main,
+.b-base,
+.b-ref {
+  rx: 5px;
+}
+.b-main {
+  fill: var(--c);
+}
+.b-base {
+  fill: color-mix(in srgb, var(--c) 38%, var(--ground, var(--card)));
+}
+.b-ref {
+  fill: var(--fill);
+  stroke: none;
+}
+.axis {
+  stroke: none;
+  fill: none;
+}
+.ln {
+  stroke: var(--ink);
+  stroke-dasharray: 3 3;
+  fill: none;
+}
+.cut {
+  stroke: var(--ink-3);
+  stroke-dasharray: 2 5;
+  fill: none;
+}
+.rounds .big-v {
+  font-size: max(12px, 1.625rem);
+  font-weight: 700;
+}
+
+/* 读数 */
+.rd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  align-content: start;
+  gap: 6px 26px;
+}
+.rd p {
+  line-height: 1.2;
+}
+.rd b {
+  font-weight: 700;
+}
+.rd b + span {
+  font-size: max(12px, 1rem);
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.rd em {
+  display: block;
+  font-style: normal;
+  font-size: max(12px, 0.8125rem);
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+.rd-1 b {
+  font-size: max(12px, 2.5rem);
+  letter-spacing: -0.02em;
+}
+.rd-2 b {
+  font-size: max(12px, 1.5625rem);
+  color: var(--ink-3);
+  letter-spacing: -0.01em;
+}
+.rd-0 {
+  padding: 4px 12px 6px;
+  border: 1.5px dashed var(--rule-2);
+  border-radius: 12px;
+}
+.rd-0 b {
+  font-size: max(12px, 1.5rem);
+}
+.rd .calc {
+  flex-basis: 100%;
+}
+.calc {
+  margin-top: 8px;
+  font-size: max(12px, 0.875rem);
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+.calc > span:first-child {
+  margin-right: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--fill);
+  font-size: max(12px, 0.75rem);
+  font-weight: 600;
+}
+.sentence dt {
+  display: none;
+}
+.sentence dd {
+  font-size: max(12px, 1.25rem);
+  line-height: 1.45;
+  font-weight: 600;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+/* 接线图 */
+.plate {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+:is(.plate, .slice, .band, .domains, .a-head svg) text {
+  font-family: var(--sans);
+  fill: var(--ink);
+}
+:is(.plate, .domains, .slice) :is(path, rect) {
+  fill: none;
+  stroke: none;
+}
+:is(.plate, .slice, .domains) .sheet {
+  fill: var(--sheet);
+  rx: 14px;
+}
+.plate path {
+  stroke-linejoin: round;
+}
+:is(.plate, .legend) .sch {
+  stroke: var(--ink-3);
+  stroke-width: 1.4;
+  stroke-dasharray: 9 3 2 3;
+  fill: none;
+}
+:is(.plate, .legend, .domains, .slice) .net {
+  stroke: var(--net);
+  stroke-width: 1.8;
+  fill: none;
+}
+.plate .eth {
+  stroke-width: 2;
+}
+.plate .eight {
+  stroke-width: 2.4;
+}
+:is(.plate, .legend, .slice) .nv {
+  stroke: var(--gpu);
+  stroke-width: 8;
+  fill: none;
+}
+.plate .thin {
+  stroke-width: 2;
+}
+.legend .nv {
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+:is(.plate, .slice) :is(.gpu, .nvbar) {
+  fill: var(--gpu);
+}
+.plate .gpu {
+  rx: 14px;
+}
+.plate .gpu[width^="11"] {
+  rx: 3px;
+}
+.plate .nvbar {
+  rx: 12px;
+}
+.plate .chip {
+  fill: var(--card);
+  rx: 6px;
+}
+:is(.plate, .slice) .pcie {
+  stroke: var(--rule-2);
+  stroke-width: 1.4;
+}
+.plate .cpu {
+  fill: var(--cpu);
+  rx: 9px;
+}
+.plate .cpu-s {
+  fill: var(--ink-3);
+  rx: 3px;
+}
+.plate .mem {
+  fill: var(--rule-2);
+  rx: 2.5px;
+}
+.plate .upi {
+  stroke: var(--cpu);
+  stroke-width: 12;
+}
+:is(.plate, .slice) .port {
+  fill: var(--net);
+  rx: 5px;
+}
+.plate .port-s {
+  fill: var(--net);
+  rx: 1.5px;
+}
+.plate .ib {
+  fill: var(--sheet);
+  stroke: var(--net);
+  stroke-width: 2.4;
+  rx: 13px;
+}
+:is(.plate, .slice) .lay {
+  fill: var(--cpu);
+  rx: 8px;
+}
+:is(.plate, .slice) .box {
+  stroke: var(--ink-3);
+  stroke-width: 1.6;
+}
+.plate .base {
+  fill: var(--ink);
+  rx: 7px;
+}
+:is(.plate, .legend) .sto {
+  stroke: var(--sto);
+  stroke-width: 1.8;
+  fill: none;
+}
+:is(.plate, .slice) .probe {
+  stroke: var(--ink-3);
+  stroke-width: 1.2;
+}
+:is(.plate, .slice) .tap {
+  fill: var(--card);
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+  rx: 3px;
+}
+.plate .cal {
+  stroke: var(--ink);
+  stroke-width: 1.8;
+}
+.plate :is(.tick, .dim) {
+  font-size: max(12px, 0.8125rem);
+  fill: var(--ink-3);
+}
+.plate .in {
+  font-size: max(12px, 0.9375rem);
+  font-weight: 600;
+}
+.plate .on-cpu {
+  paint-order: stroke;
+  stroke: var(--cpu);
+  stroke-width: 7px;
+  stroke-linejoin: round;
+}
+.plate .no {
+  font-size: max(12px, 1.5rem);
+  font-weight: 700;
+  fill: var(--on-gpu);
+  line-height: 1;
+}
+.plate .lead,
+.a-head .lead {
+  stroke: var(--rule-2);
+  stroke-width: 1;
+  fill: none;
+}
+.plate :is(.hit, .hot) {
+  fill: transparent;
+  rx: 12px;
+}
+.lk {
+  cursor: pointer;
+}
+.lk .nm {
+  font-size: max(12px, 0.9375rem);
+  font-weight: 500;
+}
+.lk .ct {
+  font-size: max(12px, 0.8125rem);
+  fill: var(--ink-3);
+}
+.lk-b .nm {
+  font-size: max(12px, 1.25rem);
+  font-weight: 700;
+}
+.lk-l .nm {
+  font-size: max(12px, 1.5625rem);
+  font-weight: 700;
+  letter-spacing: -0.014em;
+}
+.lk-l.fit-1 .nm {
+  font-size: max(12px, 1.375rem);
+}
+.lk-l.fit-2 .nm {
+  font-size: max(12px, 1.25rem);
+}
+.lk-b.fit-1 .nm {
+  font-size: max(12px, 1.125rem);
+}
+.lk-b.fit-2 .nm {
+  font-size: max(12px, 1rem);
+}
+.lk-m.fit-1 .nm {
+  font-size: max(12px, 0.875rem);
+}
+.lk-m.fit-2 .nm {
+  font-size: max(12px, 0.8125rem);
+}
+.plate .lk .hl {
+  stroke: transparent;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  transition: stroke 0.2s;
+}
+.plate .lk:is(:hover, :focus-visible) .hl {
+  stroke: var(--accent-fill);
+}
+.plate .lk .nm {
+  transition: fill 0.2s;
+}
+.plate .lk:is(:hover, :focus-visible) .nm {
+  fill: var(--accent);
+}
+.plate .lk:focus-visible {
+  outline: 0;
+}
+.plate .lk:focus-visible .hit {
+  stroke: var(--accent-fill);
+  stroke-width: 2.5;
+}
+.trace {
+  visibility: hidden;
+}
+.plate .tr {
+  stroke: var(--accent-fill);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.plate .gap {
+  stroke: var(--sheet);
+  stroke-width: 11;
+}
+.plate .un {
+  stroke-dasharray: 1 7;
+}
+.plate .one {
+  stroke-width: 2.2;
+}
+.plate .one-n {
+  font-size: max(12px, 0.875rem);
+  font-weight: 600;
+}
+.plate .tr-s {
+  fill: #fff;
+  stroke: var(--accent-fill);
+  stroke-width: 4;
+}
+.plate .tr-e {
+  fill: var(--accent-fill);
+}
+.plates:not(.told)[data-trace="cross"] [data-t="cross"],
+.plates:not(.told)[data-trace="far"] [data-t="far"],
+.plates:not(.told)[data-trace="local"] [data-t="local"] {
+  visibility: visible;
+}
+.drawing-now .trace .tr:not(.un) {
+  stroke-dasharray: 100;
+  animation: draw 0.9s cubic-bezier(0.4, 0, 0.1, 1);
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* 领头那组实测数的是托盘，方块用 GPU 的颜色 */
+.l-comp .port-on {
+  fill: var(--gpu);
+}
+.outside-name {
+  margin-right: 14px;
+}
+.foot-line .fresh {
+  flex-basis: 100%;
+}
+
+/* 最近发布：前面是这篇所在那一章的图标 */
+.row {
+  padding-left: 68px;
+}
+.row > .tile {
+  position: absolute;
+  left: 20px;
+  top: 17px;
+}
+.rows li + li::before {
+  left: 68px;
+}
+.slice .cal {
+  stroke: var(--ink-3);
+  stroke-width: 1.8;
+}
+.slice .thin {
+  stroke-width: 1.2;
+}
+.slice .on-net {
+  fill: var(--net);
+}
+.slice .lay {
+  fill: var(--cpu);
+}
+/* 按时间排的一栏到底，说明放在右边 */
+@media (min-width: 900px) {
+  .rows.is-timed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rows.is-timed li:nth-child(2)::before {
+    display: block;
+  }
+  .is-timed .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 0 40px;
+  }
+  .is-timed .row > p:not(.row-m) {
+    grid-area: 1 / 2 / span 2;
+    align-self: center;
+    margin: 0;
+  }
+}

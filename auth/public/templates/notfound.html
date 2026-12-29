@@ -1,0 +1,5 @@
+{{define "notfound"}}{{template "head" .}}
+<header class="wrap l-head"><h1>没有这个页面</h1><p class="sub">这篇文章可能还没有公开，或者已经撤回。</p></header>
+<div class="board"><div class="wrap"><svg class="plate open-end" viewBox="0 0 1280 150" role="img" aria-label="一根从网口出去的线，另一头没有接到任何东西"><rect x="0" y="20" width="210" height="110" class="sheet"/><rect x="152" y="62" width="26" height="26" class="port"/><path d="M178 75H820" class="net eth"/><path d="M820 75H1010" class="net eth un"/><circle cx="1019" cy="75" r="8" class="tap"/><rect x="1090" y="20" width="190" height="110" class="hollow"/></svg></div></div>
+<div class="wrap lost-b">{{if .HasDirectory}}<form class="search" role="search" action="/blog/catalog/" method="get"><label for="lost-q">搜标题、标签、小节、知识点和路线</label><div><input id="lost-q" name="q" type="search" maxlength="100" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="例如 Service、RDMA 带宽、Go 037"><button type="submit">搜索</button></div></form>{{end}}<ul><li><a href="/blog/">回到首页</a></li>{{if .HasDirectory}}<li><a href="/blog/catalog/">按章找文章</a></li>{{end}}<li><a href="/blog/?view=latest">看最近发布</a></li></ul></div>
+{{template "foot" .}}{{end}}

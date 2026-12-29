@@ -1,0 +1,1175 @@
+/* iOS 27 的语言：内容在下，玻璃只给浮在上面的导航和控件。变量名沿用 C，图和流程图不用改。 */
+/* 字符画里的汉字正好占两格 */
+@font-face {
+  font-family: "Grid Han";
+  src:
+    local("PingFangSC-Regular"), local("PingFang SC"), local("Microsoft YaHei"),
+    local("Noto Sans CJK SC");
+  size-adjust: 120%;
+  unicode-range: U+3000-303F, U+4E00-9FFF, U+FF00-FFEF;
+}
+@view-transition {
+  navigation: auto;
+}
+:root {
+  color-scheme: light;
+  --slide: linear(
+    0,
+    0.0264,
+    0.0899,
+    0.1728,
+    0.2635,
+    0.3544,
+    0.4411,
+    0.521,
+    0.5929,
+    0.6563,
+    0.7116,
+    0.7593,
+    0.7999,
+    0.8344,
+    0.8633,
+    0.8876,
+    0.9078,
+    0.9246,
+    0.9384,
+    0.9498,
+    0.9592,
+    0.9669,
+    0.9732,
+    0.9783,
+    0.9825,
+    0.9858,
+    0.9886,
+    0.9908,
+    0.9926,
+    0.9941,
+    0.9952,
+    0.9962,
+    0.9969,
+    0.9975,
+    1
+  );
+  --bg: #f2f2f7; /* systemGroupedBackground */
+  --card: #ffffff; /* secondarySystemGroupedBackground */
+  --inset: #f2f2f7;
+  --paper: #ffffff;
+  --board: #ffffff;
+  --board-2: #d1d1d6;
+  --sheet: #f2f2f7;
+  --ink: #000000;
+  --ink-2: #48484d;
+  --ink-3: #636368;
+  --on-board: #636368;
+  --rule: rgb(60 60 67 / 0.16);
+  --rule-2: #aeaeb2;
+  --tint: #f2f2f7;
+  --fill: rgb(120 120 128 / 0.12);
+  --fill-2: rgb(120 120 128 / 0.2);
+  --lens: #ffffff;
+  --accent: #0055c8;
+  --accent-fill: #1e6ef4;
+  --link: #0055c8;
+  --gpu: #ff383c;
+  --comp: #ff383c;
+  --net: #008198;
+  --sto: #b25000;
+  --cpu: #d1d1d6;
+  --on-gpu: #ffffff;
+  --green: #34c759;
+  --glass: rgb(255 255 255 / 0.74);
+  --glass-edge: rgb(0 0 0 / 0.1);
+  --glass-hi: rgb(255 255 255 / 0.95);
+  --glass-hi-2: rgb(255 255 255 / 0.5);
+  --glass-shade: 0 8px 28px rgb(0 0 0 / 0.12), 0 1px 3px rgb(0 0 0 / 0.06);
+  --dim: rgb(0 0 0 / 0.22);
+  --hl-k: #ad3da4;
+  --hl-s: #c41a16;
+  --hl-n: #1c00cf;
+  --hl-c: #5d6c79;
+  --hl-a: #0b4f79;
+  --han:
+    "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei",
+    "Noto Sans CJK SC", sans-serif;
+  --sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text",
+    "Segoe UI", Roboto, var(--han);
+  --mono:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, var(--han),
+    monospace;
+  --edge: max(20px, min(64px, 4.4vw));
+  --bar: 76px;
+  --under: 100px;
+  --r-card: 26px;
+  --r-in: 16px;
+  /* 由 SwiftUI 的 Spring(duration, bounce) 公式算出 */
+  --smooth: 675ms
+    linear(
+      0,
+      0.0264,
+      0.0899,
+      0.1728,
+      0.2635,
+      0.3544,
+      0.4411,
+      0.521,
+      0.5929,
+      0.6563,
+      0.7116,
+      0.7593,
+      0.7999,
+      0.8344,
+      0.8633,
+      0.8876,
+      0.9078,
+      0.9246,
+      0.9384,
+      0.9498,
+      0.9592,
+      0.9669,
+      0.9732,
+      0.9783,
+      0.9825,
+      0.9858,
+      0.9886,
+      0.9908,
+      0.9926,
+      0.9941,
+      0.9952,
+      0.9962,
+      0.9969,
+      0.9975,
+      1
+    );
+  --quick: 405ms
+    linear(
+      0,
+      0.0264,
+      0.0899,
+      0.1728,
+      0.2635,
+      0.3544,
+      0.4411,
+      0.521,
+      0.5929,
+      0.6563,
+      0.7116,
+      0.7593,
+      0.7999,
+      0.8344,
+      0.8633,
+      0.8876,
+      0.9078,
+      0.9246,
+      0.9384,
+      0.9498,
+      0.9592,
+      0.9669,
+      0.9732,
+      0.9783,
+      0.9825,
+      0.9858,
+      0.9886,
+      0.9908,
+      0.9926,
+      0.9941,
+      0.9952,
+      0.9962,
+      0.9969,
+      0.9975,
+      1
+    );
+  --press: 440ms
+    linear(
+      0,
+      0.0323,
+      0.1132,
+      0.2224,
+      0.3444,
+      0.4677,
+      0.5844,
+      0.6895,
+      0.7803,
+      0.8558,
+      0.9162,
+      0.9626,
+      0.9966,
+      1.0201,
+      1.035,
+      1.043,
+      1.0459,
+      1.0451,
+      1.0418,
+      1.037,
+      1.0315,
+      1.0258,
+      1.0203,
+      1.0153,
+      1.011,
+      1.0074,
+      1.0044,
+      1.0022,
+      1.0005,
+      0.9993,
+      0.9985,
+      0.9981,
+      0.9979,
+      0.9979,
+      1
+    );
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --card: #1c1c1e;
+  --inset: #2c2c2e;
+  --paper: #000000;
+  --board: #1c1c1e;
+  --board-2: #3a3a3c;
+  --sheet: #2c2c2e;
+  --ink: #ffffff;
+  --ink-2: #c7c7cc;
+  --ink-3: #a1a1a8;
+  --on-board: #a1a1a8;
+  --rule: rgb(84 84 88 / 0.6);
+  --rule-2: #636366;
+  --tint: #1c1c1e;
+  --fill: rgb(120 120 128 / 0.24);
+  --fill-2: rgb(120 120 128 / 0.36);
+  --lens: #636366;
+  --accent: #5cb8ff;
+  --accent-fill: #1e6ef4;
+  --link: #5cb8ff;
+  --gpu: #ff4245;
+  --comp: #ff6165;
+  --net: #3bdeec;
+  --sto: #ffa056;
+  --cpu: #48484a;
+  --green: #30d158;
+  --glass: rgb(38 38 41 / 0.74);
+  --glass-edge: rgb(0 0 0 / 0.55);
+  --glass-hi: rgb(255 255 255 / 0.34);
+  --glass-hi-2: rgb(255 255 255 / 0.1);
+  --glass-shade: 0 10px 32px rgb(0 0 0 / 0.5);
+  --dim: rgb(0 0 0 / 0.5);
+  --hl-k: #ff7ab2;
+  --hl-s: #ff8170;
+  --hl-n: #d9c97c;
+  --hl-c: #a3b1bf;
+  --hl-a: #6bdfff;
+}
+/* Without the script the device decides. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #000000;
+    --card: #1c1c1e;
+    --inset: #2c2c2e;
+    --paper: #000000;
+    --board: #1c1c1e;
+    --board-2: #3a3a3c;
+    --sheet: #2c2c2e;
+    --ink: #ffffff;
+    --ink-2: #c7c7cc;
+    --ink-3: #a1a1a8;
+    --on-board: #a1a1a8;
+    --rule: rgb(84 84 88 / 0.6);
+    --rule-2: #636366;
+    --tint: #1c1c1e;
+    --fill: rgb(120 120 128 / 0.24);
+    --fill-2: rgb(120 120 128 / 0.36);
+    --lens: #636366;
+    --accent: #5cb8ff;
+    --accent-fill: #1e6ef4;
+    --link: #5cb8ff;
+    --gpu: #ff4245;
+    --comp: #ff6165;
+    --net: #3bdeec;
+    --sto: #ffa056;
+    --cpu: #48484a;
+    --green: #30d158;
+    --glass: rgb(38 38 41 / 0.74);
+    --glass-edge: rgb(0 0 0 / 0.55);
+    --glass-hi: rgb(255 255 255 / 0.34);
+    --glass-hi-2: rgb(255 255 255 / 0.1);
+    --glass-shade: 0 10px 32px rgb(0 0 0 / 0.5);
+    --dim: rgb(0 0 0 / 0.5);
+    --hl-k: #ff7ab2;
+    --hl-s: #ff8170;
+    --hl-n: #d9c97c;
+    --hl-c: #a3b1bf;
+    --hl-a: #6bdfff;
+  }
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--bg);
+  scroll-padding-top: var(--under);
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--ink);
+  background: var(--bg);
+  font: 400 max(12px, 1.0625rem)/1.5 var(--sans);
+  line-break: strict;
+  overflow-wrap: break-word;
+  font-variant-numeric: tabular-nums;
+  text-autospace: normal;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+.is-article {
+  --bg: var(--paper);
+  background: var(--paper);
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  text-wrap: balance;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+svg {
+  display: block;
+}
+.ic {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nb,
+.title-piece {
+  white-space: nowrap;
+}
+.is-worded {
+  word-break: keep-all;
+}
+.ph {
+  display: inline-block;
+}
+[hidden] {
+  display: none !important;
+}
+html:not([data-theme]) :is([data-tone], .picks) {
+  display: none;
+}
+.wrap {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: var(--edge);
+}
+main {
+  flex: 1;
+  padding-top: var(--bar);
+}
+main:focus {
+  outline: 0;
+}
+:focus-visible {
+  outline: 3px solid var(--accent-fill);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.skip {
+  position: absolute;
+  left: 16px;
+  top: -80px;
+  z-index: 30;
+  padding: 12px 20px;
+  border-radius: 99px;
+  background: var(--accent-fill);
+  color: #fff;
+}
+.skip:focus {
+  top: 14px;
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.sub {
+  color: var(--ink-3);
+  font-size: max(12px, 1.1875rem);
+  line-height: 1.5;
+  margin-top: 8px;
+  max-width: 44em;
+  text-wrap: balance;
+}
+.kick {
+  font-size: max(12px, 0.8125rem);
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.crumb {
+  font-size: max(12px, 0.9375rem);
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+.crumb a:not(:last-child)::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 10px 2px 6px;
+  border: solid var(--rule-2);
+  border-width: 2px 2px 0 0;
+  rotate: 45deg;
+  border-radius: 1px;
+}
+.meta {
+  font-size: max(12px, 0.9375rem);
+  color: var(--ink-3);
+  margin-top: 10px;
+}
+.meta :is(time, span) {
+  margin-left: 12px;
+}
+.dated,
+.meta time {
+  display: none;
+}
+.q {
+  color: var(--ink-3);
+}
+
+/* 玻璃：模糊、饱和、上亮下暗的边。支持折射的浏览器由 ios.js 接上边缘位移 */
+.glass {
+  position: relative;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.8);
+  backdrop-filter: blur(14px) saturate(1.8);
+  box-shadow:
+    inset 0 1px 0.5px -0.25px var(--glass-hi),
+    inset 0 -1px 0.5px -0.5px var(--glass-hi-2),
+    inset 1px 0 0.5px -0.75px var(--glass-hi-2),
+    inset -1px 0 0.5px -0.75px var(--glass-hi-2),
+    0 0 0 0.5px var(--glass-edge),
+    var(--glass-shade);
+  border-radius: 99px;
+}
+.glass.is-bent {
+  backdrop-filter: blur(9px) var(--bend) saturate(1.7);
+}
+/* 手指落点的光。跟着指针走，松手散开 */
+.lit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--smooth);
+  background: radial-gradient(
+    90px circle at var(--px, 50%) var(--py, 50%),
+    rgb(255 255 255 / 0.75),
+    transparent
+  );
+}
+[data-theme="dark"] .lit::after {
+  background: radial-gradient(
+    90px circle at var(--px, 50%) var(--py, 50%),
+    rgb(255 255 255 / 0.22),
+    transparent
+  );
+}
+.lit.is-down::after {
+  opacity: 1;
+  transition-duration: 90ms;
+}
+.springy {
+  transition: scale var(--press);
+}
+.springy.is-down {
+  scale: 1.06;
+}
+.solid.is-down {
+  scale: 0.96;
+}
+
+/* 页头：iPad 的浮动标签栏。没有底色，滚动边缘自己化开 */
+.top {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 10;
+  height: var(--bar);
+  padding: 0 var(--edge);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 20px;
+  pointer-events: none;
+}
+.top > * {
+  pointer-events: auto;
+}
+.top::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -22px;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s;
+  background: linear-gradient(
+    color-mix(in srgb, var(--bg) 88%, transparent) 40%,
+    transparent
+  );
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+  -webkit-mask: linear-gradient(#000 55%, transparent);
+  mask: linear-gradient(#000 55%, transparent);
+}
+.is-scrolled .top::before {
+  opacity: 1;
+}
+/* 下面还粘着一排控件时，化开的边缘交给那一排自己带着（lists.css 的 .bar），
+   垫在它的控件后面。留在页头里会盖住它们 */
+.is-stuck .top::before {
+  opacity: 0;
+}
+.name {
+  grid-area: 1 / 1;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    opacity var(--quick),
+    translate var(--quick);
+}
+.app {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--card);
+  box-shadow:
+    0 0 0 0.5px var(--glass-edge),
+    0 2px 8px rgb(0 0 0 / 0.08);
+}
+.app svg {
+  width: 20px;
+  height: 20px;
+}
+.mk-a,
+.mk-b {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+}
+.mk-b {
+  stroke: var(--comp);
+  stroke-width: 4.4;
+}
+.inline-title {
+  grid-area: 1 / 1;
+  margin-left: 46px;
+  font-size: max(12px, 0.9375rem);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  translate: 0 10px;
+  transition:
+    opacity var(--quick),
+    translate var(--quick);
+  pointer-events: none;
+}
+.has-inline .inline-title {
+  opacity: 1;
+  translate: 0;
+}
+.app-name {
+  transition:
+    opacity var(--quick),
+    translate var(--quick);
+}
+.has-inline .app-name {
+  opacity: 0;
+  translate: 0 -10px;
+}
+.tabs {
+  grid-area: 1 / 2;
+  display: flex;
+  padding: 4px;
+  height: 48px;
+}
+.tabs a {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 17px 0 13px;
+  border-radius: 99px;
+  font-size: max(12px, 0.9375rem);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tabs .ic {
+  width: 21px;
+  height: 21px;
+}
+.tabs a[aria-current] {
+  color: var(--accent);
+  font-weight: 600;
+}
+.tools {
+  grid-area: 1 / 3;
+  justify-self: end;
+  display: flex;
+  gap: 10px;
+}
+.find,
+.tone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px 0 13px;
+  border: 0;
+  font-size: max(12px, 0.9375rem);
+  white-space: nowrap;
+}
+.find {
+  min-width: 168px;
+  color: var(--ink-3);
+}
+.find .ic {
+  width: 20px;
+  height: 20px;
+}
+.tone {
+  width: 44px;
+  padding: 0;
+  justify-content: center;
+}
+.tone span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.tone svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.tone .half {
+  fill: currentColor;
+  stroke: none;
+}
+kbd {
+  margin-left: auto;
+  font: max(12px, 0.8125rem)/1 var(--mono);
+  color: var(--ink-3);
+}
+
+/* 分段控件：一块镜片在底槽里滑。没有脚本时选中项自己带底 */
+.seg {
+  position: relative;
+  isolation: isolate;
+}
+.seg:not(.tabs) {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 99px;
+  background: var(--fill);
+  touch-action: pan-y;
+}
+.seg:not(.tabs) > :is(a, button) {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 18px;
+  border: 0;
+  background: none;
+  border-radius: 99px;
+  font-size: max(12px, 0.9375rem);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.seg > :is([aria-current], [aria-pressed="true"]) {
+  font-weight: 600;
+}
+html:not(.feel) .seg > :is([aria-current], [aria-pressed="true"]) {
+  background: var(--lens);
+}
+.lens {
+  position: absolute;
+  z-index: 0;
+  left: 0;
+  top: 3px;
+  bottom: 3px;
+  width: 0;
+  border-radius: 99px;
+  background: var(--lens);
+  box-shadow:
+    0 3px 8px rgb(0 0 0 / 0.1),
+    0 0 0 0.5px rgb(0 0 0 / 0.05);
+  will-change: transform;
+  transition:
+    background-color 0.2s,
+    box-shadow 0.2s;
+}
+.tabs .lens {
+  top: 4px;
+  bottom: 4px;
+  background: var(--fill-2);
+  box-shadow: none;
+  view-transition-name: lens;
+}
+.lens.is-up {
+  background: color-mix(in srgb, var(--lens) 30%, transparent);
+  box-shadow:
+    inset 0 1px 1px var(--glass-hi),
+    inset 0 -1px 1px var(--glass-hi-2),
+    0 0 0 0.5px var(--glass-edge),
+    0 8px 20px rgb(0 0 0 / 0.16);
+}
+
+/* 卡片、分组列表 */
+.tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: #fff;
+  background: #6c6c70;
+}
+.tile .ic {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.7;
+}
+.is-red {
+  background: #ff383c;
+}
+.is-teal {
+  background: #008198;
+}
+.is-blue {
+  background: #1e6ef4;
+}
+.is-orange {
+  background: #c55300;
+}
+.is-green {
+  background: #008932;
+}
+.switch {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  border-radius: 99px;
+  background: var(--fill-2);
+  cursor: pointer;
+  transition: background-color 0.25s;
+}
+.switch::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 99px;
+  background: #fff;
+  box-shadow:
+    0 3px 8px rgb(0 0 0 / 0.15),
+    0 1px 1px rgb(0 0 0 / 0.16);
+  transition:
+    translate var(--press),
+    width 0.2s,
+    margin 0.2s;
+}
+.switch:checked {
+  background: var(--green);
+}
+.switch:checked::before {
+  translate: 20px;
+}
+.switch:active::before {
+  width: 33px;
+}
+.switch:checked:active::before {
+  margin-left: -6px;
+}
+.btn,
+.start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--accent-fill);
+  color: #fff;
+  font-size: max(12px, 1.0625rem);
+  font-weight: 600;
+}
+
+/* 弹层：从按下的地方长出来，关掉时缩回去 */
+dialog {
+  border: 0;
+  padding: 0;
+  color: var(--ink);
+  max-width: none;
+  max-height: none;
+  background: color-mix(in srgb, var(--card) 90%, transparent);
+  -webkit-backdrop-filter: blur(40px) saturate(1.6);
+  backdrop-filter: blur(40px) saturate(1.6);
+  border-radius: 34px;
+  box-shadow:
+    inset 0 1px 0.5px -0.25px var(--glass-hi),
+    0 0 0 0.5px var(--glass-edge),
+    0 24px 70px rgb(0 0 0 / 0.25);
+}
+dialog::backdrop {
+  background: var(--dim);
+  opacity: var(--shown, 1);
+}
+.menu {
+  position: fixed;
+  z-index: 20;
+  min-width: 216px;
+  padding: 8px;
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+}
+.menu button {
+  display: grid;
+  grid-template-columns: 22px 1fr 22px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  text-align: left;
+}
+.menu button:is(:hover, :focus-visible) {
+  background: var(--fill);
+}
+.menu .ic {
+  width: 20px;
+  height: 20px;
+}
+.menu button:not([aria-checked="true"]) .tick {
+  visibility: hidden;
+}
+
+.foot {
+  margin-top: auto;
+  font-size: max(12px, 0.8125rem);
+  color: var(--ink-3);
+}
+.foot .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  padding-block: 32px 40px;
+}
+.foot nav {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+}
+.foot :is(a, button) {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: max(12px, 0.9375rem);
+}
+html:not([data-theme]) .foot button {
+  display: none;
+}
+
+/* 换页：标签之间淡入，镜片滑过去；往里走从右边推进来，往回走反过来。页头一直不动。
+   往哪边走由 static/turn.js 在第一次绘制前说明 */
+.is-turning .top {
+  view-transition-name: bar;
+}
+/* 拍下来的页头糊不了身后的字，所以换页时垫实一点；旧页头直接让位，两个标题不叠 */
+.is-turning .top::before {
+  opacity: 1;
+  transition: none;
+  background: linear-gradient(var(--bg) 62%, transparent);
+}
+.is-turning .top .glass {
+  background: var(--card);
+}
+html.is-turning body > .now {
+  opacity: 0;
+  transition: none;
+}
+.is-turning .top :is(.name, .app-name, .inline-title) {
+  transition: none;
+}
+::view-transition-group(*) {
+  animation-duration: 0.42s;
+  animation-timing-function: var(--slide);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.2s;
+}
+::view-transition-old(bar) {
+  display: none;
+}
+::view-transition-new(bar) {
+  animation: none;
+}
+::view-transition-old(lens) {
+  display: none;
+}
+::view-transition-new(lens) {
+  width: 100%;
+  height: 100%;
+  animation: none;
+}
+::view-transition-image-pair(lens) {
+  animation: lens-lift 0.42s ease-in-out;
+}
+@keyframes lens-lift {
+  45% {
+    scale: 1.04 1.14;
+  }
+}
+html:active-view-transition-type(push, pop)::view-transition-old(root),
+html:active-view-transition-type(push, pop)::view-transition-new(root) {
+  animation: 0.5s var(--slide) both;
+  mix-blend-mode: normal;
+}
+html:active-view-transition-type(push)::view-transition-new(root) {
+  animation-name: from-right;
+  box-shadow: 0 0 40px rgb(0 0 0 / 0.16);
+}
+html:active-view-transition-type(push)::view-transition-old(root) {
+  animation-name: to-left;
+}
+html:active-view-transition-type(pop)::view-transition-new(root) {
+  animation-name: from-left;
+}
+html:active-view-transition-type(pop)::view-transition-old(root) {
+  z-index: 1;
+  animation-name: to-right;
+  box-shadow: 0 0 40px rgb(0 0 0 / 0.16);
+}
+@keyframes from-right {
+  from {
+    translate: 100% 0;
+  }
+}
+@keyframes to-left {
+  to {
+    translate: -30% 0;
+    filter: brightness(0.88);
+  }
+}
+@keyframes from-left {
+  from {
+    translate: -30% 0;
+    filter: brightness(0.88);
+  }
+}
+@keyframes to-right {
+  to {
+    translate: 100% 0;
+  }
+}
+/* The reading tools (src/reader-kit) speak of colours by these names. */
+:root {
+  --surface: var(--paper);
+  --surface-raised: var(--tint);
+  --text: var(--ink);
+  --muted: var(--ink-3);
+  --line: var(--rule);
+  --line-strong: var(--rule-2);
+  --accent-bg: var(--fill);
+  --tone: var(--accent);
+  --tone-bg: var(--fill);
+  --code-bg: var(--tint);
+  --hover: var(--fill);
+  --shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+  --font-sans: var(--sans);
+  --hl-keyword: var(--hl-k);
+  --hl-string: var(--hl-s);
+  --hl-number: var(--hl-n);
+  --hl-key: var(--hl-a);
+}
+:root[data-theme-switching] * {
+  transition: none !important;
+}
+.glass-shelf {
+  position: absolute;
+}
+.reader-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* 文章页里能停的位置，正好在粘住的标签栏下面 */
+html:has(.is-article) {
+  --under: var(--bar);
+}
+
+.lead {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.back {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.back .ic {
+  translate: -1px;
+  stroke-width: 2.2;
+}
+.lead .name,
+.lead .inline-title {
+  grid-area: auto;
+}
+.lead {
+  position: relative;
+}
+.lead .inline-title {
+  position: absolute;
+  left: 46px;
+  right: 0;
+  margin: 0;
+}
+.back ~ .inline-title {
+  left: 102px;
+}
+/* 还没有脚本时，选中的标签自己带着底 */
+.tabs a {
+  isolation: isolate;
+}
+/* 拿起来的镜片是透明的玻璃，压到谁谁着色 */
+.tabs.is-held a[aria-current]:not(.is-over) {
+  color: inherit;
+}
+.tabs a.is-over {
+  color: var(--accent);
+}
+.tabs .lens.is-up {
+  z-index: 2;
+  background: rgb(255 255 255 / 0.14);
+  box-shadow:
+    inset 0 1px 1px var(--glass-hi),
+    inset 0 -1px 1px var(--glass-hi-2),
+    inset 0 0 6px var(--glass-hi-2),
+    0 0 0 0.5px var(--glass-edge),
+    0 8px 20px rgb(0 0 0 / 0.18);
+}
+.lens.is-bent.is-up {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: var(--bend) saturate(1.4);
+}
+/* 挑选用圆形勾选，开关只留给设置 */
+.mark-it {
+  appearance: none;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 1.5px solid var(--rule-2);
+  border-radius: 99px;
+  background: none;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    scale var(--press);
+}
+.mark-it:active {
+  scale: 0.86;
+}
+.mark-it:checked {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill) url("static/tick.svg") center / 14px no-repeat;
+}
+.mark-it:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

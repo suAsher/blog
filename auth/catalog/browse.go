@@ -226,7 +226,7 @@ type Browse struct {
 func (c *Catalog) Browse(site Site, key string) (Browse, bool, error) {
 	v := c.view(site)
 	if key == "" {
-		body, err := render("stage", v)
+		body, err := render(site, "stage", v)
 		return Browse{Body: body, Front: true}, true, err
 	}
 	v.Topic = c.Topic(key)
@@ -244,16 +244,16 @@ func (c *Catalog) Browse(site Site, key string) (Browse, bool, error) {
 				v.Some = append(v.Some, item)
 			}
 		}
-		out.Body, err = render("stage", v)
+		out.Body, err = render(site, "stage", v)
 		out.Front = true
 		return out, true, err
 	}
-	out.Body, err = render("split", v)
+	out.Body, err = render(site, "split", v)
 	return out, true, err
 }
 
 // Menu is the classification as the site's main navigation.
-func (c *Catalog) Menu(site Site) (template.HTML, error) { return render("menu", c.view(site)) }
+func (c *Catalog) Menu(site Site) (template.HTML, error) { return render(site, "menu", c.view(site)) }
 
 // Aside lists the articles that only lead to others: indexes and guides.
 func (c *Catalog) Aside() []string {

@@ -12,7 +12,7 @@ import (
 
 const catalogPath = "/blog/catalog/"
 
-var site = catalog.Site{Article: "/blog/", Catalog: catalogPath, Paths: true, Tree: catalogPath + "tree/", List: "/blog/", Topic: "/blog/?topic=", Latest: "/blog/?view=latest", Feed: "/feed.xml"}
+var site = catalog.Site{Public: true, Article: "/blog/", Catalog: catalogPath, Paths: true, Tree: catalogPath + "tree/", List: "/blog/", Topic: "/blog/?topic=", Latest: "/blog/?view=latest", Feed: "/feed.xml"}
 
 func directoryDocs(documents []content.PublicSummary) []catalog.Doc {
 	docs := make([]catalog.Doc, 0, len(documents))
@@ -75,23 +75,18 @@ func (h *Handler) directory(w http.ResponseWriter, r *http.Request, rest string)
 	if answer.Found >= 0 {
 		w.Header().Set("X-Robots-Tag", "noindex, follow")
 	}
-	allowFetch(w)
 	if q.Get("part") == "body" {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "public, max-age=60")
 		_, _ = w.Write([]byte(answer.Results))
 		return
 	}
-	h.render(w, http.StatusOK, "directory", page{Site: h.site, Title: answer.Title + " · " + h.site.Title, Description: answer.Description,
-		Canonical: answer.Canonical, Type: "website", About: index.about, Directory: &answer, Section: "catalog"})
-}
-
-// allowFetch lets a page ask this site for more of the tree, and nobody else.
-func allowFetch(w http.ResponseWriter) {
-	policy := w.Header().Get("Content-Security-Policy")
-	if !strings.Contains(policy, "connect-src") {
-		w.Header().Set("Content-Security-Policy", policy+"; connect-src 'self'")
+	back := ""
+	if answer.Canonical != catalogPath {
+		back = catalogPath
 	}
+	h.render(w, http.StatusOK, "directory", page{Site: h.site, Title: answer.Title + " · " + h.site.Title, Description: answer.Description,
+		Canonical: answer.Canonical, Type: "website", About: index.about, Directory: &answer, Section: "catalog", Back: back})
 }
 
 var (

@@ -1,6 +1,8 @@
-# Visual system
+# Visual system of the signed-in site
 
-Growth rings are the site's one illustration, taken from its own line 让知识生长. An indigo cover with coloured arcs opens the login page, the home page and the public blog. Everything else is a pale blue-grey (or ink-blue) canvas with solid cards, one indigo for actions and links, and topic colours that carry meaning. There is no idle animation: the login rings draw once, and not at all under reduced motion. Light and dark share the same semantic token names. System fonts and inline SVG keep the interface independent of external font and image services.
+The public blog has a design of its own since 2.0.0: see [DESIGN.md](../DESIGN.md). The two share `src/reader-kit/`, the data of `auth/catalog` and the saved appearance, nothing else.
+
+Growth rings are the site's one illustration, taken from its own line 让知识生长. An indigo cover with coloured arcs opens the login page and the home page. Everything else is a pale blue-grey (or ink-blue) canvas with solid cards, one indigo for actions and links, and topic colours that carry meaning. There is no idle animation: the login rings draw once, and not at all under reduced motion. Light and dark share the same semantic token names. System fonts and inline SVG keep the interface independent of external font and image services.
 
 ## Growth rings and topic colour
 
@@ -8,7 +10,6 @@ Growth rings are the site's one illustration, taken from its own line 让知识�
 - `GrowthRings.astro` renders covers and page backdrops at build time; `articleRings()` in `src/scripts/shared.ts` draws article marks in the browser. Only a chosen cover image replaces the featured article's rings.
 - `toneOf(category)` gives each category one of six tones through `data-tone`. `data-section` on the body gives each destination one colour for its navigation item and page backdrop.
 - `src/styles/components/growth-rings.css` holds this layer and loads last. Panels placed over a backdrop need an opaque background.
-- The public blog's CSP forbids inline styles, so `auth/public/templates/rings.html` uses attributes only. After changing the generator run `node scripts/generate-public-rings.mjs`.
 - The login page is public: its ring labels name general subjects, never anything read from the articles.
 
 ## Article opening and paper
@@ -16,9 +17,8 @@ Growth rings are the site's one illustration, taken from its own line 让知识�
 - An article opens on a full-width cover of dark ink, lit by its topic colour from behind its own rings. `Go 100｜重试之前…` is set as a small line and a headline, and a numbered chapter carries its number at the heart of the rings. The stored title and the heading's text never change.
 - The text lies on a sheet of paper over the foot of the cover. The sheet's margins are added outside the reading width, so line length still follows the reading settings.
 - Topic colour marks where something begins and nothing else: the light on the cover, the mark before a heading, the thin line of a quote or a chapter card, the dot of a badge. Header, links, buttons, active states, inline code, tables and progress use the neutral colours and the one accent. `.prose` sets `--tone` to the accent for that; `--chapter` still holds the topic colour.
-- The public bar has the cover's ink over the cover and is the ordinary bar once the cover has passed (`src/public-reader/length.ts`).
 - Titles use weight 640, 1.25 line height and −0.02em. Heavier weights turn PingFang into its boldest cut beside a different Latin one.
-- Private styles are in `src/styles/article/cover.css`. `auth/public/cover.go` is a port of the generator in `src/lib/rings.ts`; `cover_test.go` and `article-cover.spec.ts` fail when the two sites would draw different covers.
+- Private styles are in `src/styles/article/cover.css`.
 
 ## Reading components
 
@@ -32,7 +32,7 @@ Growth rings are the site's one illustration, taken from its own line 让知识�
 
 ## Directory and reading order
 
-`auth/catalog` reads the structure out of the index and the chapter guides and renders the tree, the directory pages and the one pair of reading links. The public site and the signed-in reader use the same HTML; `src/reader-kit/nav.ts` only adds what a page of links cannot do. The tree stands beside the text from 1400 px and shows only the section being read until 展开全部章节 is pressed; below that width a 章节 button opens the same directory as a panel. The panel has one step in the history: Back and Esc close it, and choosing an article replaces that step.
+`auth/catalog` reads the structure out of the index and the chapter guides and renders the tree, the directory pages and the one pair of reading links. The signed-in reader uses `auth/catalog/templates/*.html`; the public site overrides most of them in `templates/public/`, and `golden_test.go` fails when a change for one site reaches the other. `src/reader-kit/nav.ts` only adds what a page of links cannot do. The tree stands beside the text from 1400 px and shows only the section being read until 展开全部章节 is pressed; below that width a 章节 button opens the same directory as a panel. The panel has one step in the history: Back and Esc close it, and choosing an article replaces that step.
 
 Nothing in the directory may change the order or wording inside `#article-body`, because annotations are found by the text around them. A hand-written pager that repeats the page's own links is hidden there with `.is-told-below`, not removed.
 
@@ -40,7 +40,7 @@ Nothing in the directory may change the order or wording inside `#article-body`,
 
 One classification is shown to readers: the chapters of the directory, in the order of its index. The names of its divisions are never shown. The front of the list is the stage described below, with the newest articles under it; a category has a page of its own; 最新 is the only list by time and leaves indexes and guides out. A group with more than six chapters is a course: it is one entry and shows its chapters inside. Categories, series and tags stay in the data and in addresses, and appear as one removable chip when a link used them. Counts are shown as the answer to a search or a filter, and once on the front as the size of the site.
 
-`src/reader-kit/menu.css`, `menu.ts` and `stage/` serve both sites; the HTML comes from `auth/catalog/templates/browse.html`. The bar holds 分类, 最新, 技术目录 and, signed in, 工作台. The entries are `<details>`, so they open without a script. Below 860 px they become one full page behind the menu button. On an article the bar has the cover's ink; above a stage it is as dark as the stage.
+`src/reader-kit/menu.css`, `menu.ts` and `stage/` serve the signed-in site; the HTML comes from `auth/catalog/templates/browse.html`. The bar holds 分类, 最新, 技术目录 and, signed in, 工作台. The entries are `<details>`, so they open without a script. Below 860 px they become one full page behind the menu button. On an article the bar has the cover's ink; above a stage it is as dark as the stage.
 
 ### The stage
 
@@ -70,7 +70,7 @@ An article's cover says where the text belongs, its title and its length; tags f
 
 ## Appearance switch
 
-`auth/public/theme.js` is the only implementation. The private pages, login and offline page inline it through `ThemeInit.astro`, so the saved choice applies before first paint; the public blog serves the same file as `/blog/theme.js`. It follows the device by default and stores `light` or `dark` in `asher-theme`; choosing 跟随系统 removes the entry. Open tabs follow each other. `ThemeMenu.astro` and `auth/public/templates/layout.html` hold the same menu markup. The public stylesheet repeats the token values, because it cannot load the private bundle: change both files together.
+`auth/public/theme.js` is the only implementation. The private pages, login and offline page inline it through `ThemeInit.astro`, so the saved choice applies before first paint; the public blog serves the same file as `/blog/theme.js`. It follows the device by default and stores `light` or `dark` in `asher-theme`; choosing 跟随系统 removes the entry. Open tabs follow each other. `ThemeMenu.astro` is the private menu; the public one is made in `src/public-reader/site.ts`.
 
 | Role | Token | Use |
 | --- | --- | --- |

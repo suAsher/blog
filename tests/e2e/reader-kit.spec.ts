@@ -162,8 +162,69 @@ test("a public article is complete without scripts", async ({ browser, context, 
     await expect(body).toContainText("440.77 / 436.52");
     await expect(body.locator("img")).toHaveAttribute("width", /\d+/);
     await expect(page.locator(".prose button")).toHaveCount(0);
+    // Every heading is named and linked, on a small window as well.
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const link of await page.locator(".toc a").all()) await expect(link).toBeVisible();
+    await expect(page.locator(".toc a")).toHaveCount(5);
+    expect(await page.locator("html").evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
   } finally {
     await quiet.close();
+    await content.cleanup();
+  }
+});
+
+test("long output is shown in part, drawings keep their columns and a wide table keeps its names", async ({ page, browser, context, baseURL }) => {
+  test.slow();
+  const content = new ContentHarness(context.request, baseURL!);
+  const visitor = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 } });
+  try {
+    const output = Array.from({ length: 40 }, (_, index) => `第 ${index + 1} 行 rank ${index} ok`).join("\n");
+    const drawing = "┌────────┐\n│ 网口   │\n│ port 0 │\n└────────┘";
+    const table = `| 很长的一行名称，说明这一行量的是什么 | 第一轮 | 第二轮 | 第三轮 |\n|---|---:|---:|---:|\n${Array.from({ length: 4 }, () => "| 同样很长的名称，写着量的是哪一段 | 445.14 Gb/s | 450.41 Gb/s | 362.74 Gb/s |").join("\n")}`;
+    const doc = await content.action(await content.create({ ...sampleContent("长输出", `## 输出\n\n\`\`\`text\n${output}\n\`\`\`\n\n## 示意\n\n\`\`\`text\n${drawing}\n\`\`\`\n\n## 表格\n\n${table}\n\n写到 445.14 Gb/s 为止。`), visibility: "public" }), "publish");
+    const guest = await visitor.newPage();
+    await expect.poll(async () => (await guest.goto(`/blog/${doc.id}/`))?.status(), { timeout: 40000 }).toBe(200);
+
+    const box = guest.locator(".code-container").first(), pre = box.locator("pre"), more = box.getByRole("button", { name: "展开全部 40 行" });
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    await expect(pre).toHaveAttribute("tabindex", "0");
+    expect(await pre.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeGreaterThan(200);
+    await more.click();
+    await expect(box.getByRole("button", { name: "收起" })).toHaveAttribute("aria-expanded", "true");
+    expect(await pre.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(1);
+    await expect(pre.locator("code")).toHaveText(output);
+
+    // Every line of a drawing is as wide as its frame, whatever letters it holds.
+    const widths = await guest.locator(".is-grid code").evaluate((code) => {
+      const node = [...code.childNodes].find((child) => child.nodeType === Node.TEXT_NODE) as Text, found: number[] = [];
+      let from = 0;
+      for (const line of node.data.trimEnd().split("\n")) { const range = document.createRange(); range.setStart(node, from); range.setEnd(node, from + line.length); found.push(range.getBoundingClientRect().width); from += line.length + 1; }
+      return found;
+    });
+    expect(widths).toHaveLength(4);
+    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(2);
+
+    const area = guest.locator(".table-wrap");
+    await expect(area).toHaveClass(/pinned/);
+    await expect(area).toHaveClass(/more-right/);
+    await area.evaluate((node) => { node.scrollLeft = node.scrollWidth; });
+    await expect(area).not.toHaveClass(/more-right/);
+    await expect(area).toHaveClass(/more-left/);
+    await area.scrollIntoViewIfNeeded();
+    await expect(area.locator("tbody tr").first().locator("td").first()).toBeInViewport({ ratio: 0.9 });
+    await expect(area.locator("tbody tr").first().locator("td").last()).toBeInViewport({ ratio: 0.9 });
+    // With room for all of it nothing is held.
+    await guest.setViewportSize({ width: 1440, height: 900 });
+    await expect(area).not.toHaveClass(/pinned/);
+
+    // A figure and its unit stay on one line; the size and the measure of the text are the agreed ones.
+    await expect(guest.locator(".prose > p .nb").last()).toHaveText("445.14 Gb/s");
+    const type = await guest.locator(".prose > p").last().evaluate((node) => { const style = getComputedStyle(node); return { size: parseFloat(style.fontSize), line: parseFloat(style.lineHeight) / parseFloat(style.fontSize), measure: parseFloat(style.maxWidth) / parseFloat(style.fontSize) }; });
+    expect(type.size).toBeGreaterThanOrEqual(16);
+    expect(type.line).toBeGreaterThanOrEqual(1.75);
+    expect(type.measure).toBeLessThanOrEqual(42);
+  } finally {
+    await visitor.close();
     await content.cleanup();
   }
 });

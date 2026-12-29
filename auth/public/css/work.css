@@ -1,0 +1,598 @@
+/* 工程现场 */
+.domains {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.domains figure {
+  padding: 20px 22px 22px;
+  background: var(--card);
+  border-radius: var(--r-card);
+}
+.domains svg {
+  width: 100%;
+  height: auto;
+  margin-top: 14px;
+}
+.domains figcaption {
+  font-size: max(12px, 0.9375rem);
+  color: var(--ink-3);
+}
+.domains b {
+  display: block;
+  font-size: max(12px, 1.25rem);
+  font-weight: 700;
+  color: var(--ink);
+}
+.domains .d-gpu {
+  fill: var(--gpu);
+  rx: 2.5px;
+}
+.domains .d-dom {
+  fill: var(--sheet);
+  stroke: var(--comp);
+  stroke-width: 2;
+  rx: 8px;
+}
+.domains .d-tray {
+  fill: var(--card);
+  stroke: none;
+  rx: 5px;
+}
+.w-bar {
+  padding-block: 12px;
+}
+.w-bar .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+}
+.w-bar :is(.pick-m, .jump) {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.8);
+  backdrop-filter: blur(14px) saturate(1.8);
+  box-shadow:
+    inset 0 1px 0.5px -0.25px var(--glass-hi),
+    0 0 0 0.5px var(--glass-edge),
+    0 6px 22px rgb(0 0 0 / 0.1);
+}
+.w-bar .lens {
+  background: var(--fill-2);
+  box-shadow: none;
+}
+.w-bar .pick-m a {
+  height: 38px;
+}
+.w-bar .pick-m a[aria-current] {
+  color: var(--accent);
+}
+.jump {
+  display: flex;
+  padding: 3px;
+  border-radius: 99px;
+  font-size: max(12px, 0.9375rem);
+}
+.jump a {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 99px;
+}
+.jump a:hover {
+  background: var(--fill);
+}
+.jump span {
+  color: var(--ink-3);
+  font-size: max(12px, 0.8125rem);
+}
+.w-note {
+  padding-top: 6px;
+  font-size: max(12px, 0.875rem);
+  color: var(--ink-3);
+}
+.w-note > * {
+  margin-left: 4px;
+}
+.w-note details {
+  margin-top: 10px;
+  margin-left: 0;
+  background: var(--card);
+  border-radius: 22px;
+}
+.w-note summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  padding: 0 20px;
+  cursor: pointer;
+  list-style: none;
+  font-size: max(12px, 1rem);
+  color: var(--ink);
+}
+.w-note summary::-webkit-details-marker {
+  display: none;
+}
+.w-note summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid var(--accent);
+  border-width: 2px 2px 0 0;
+  rotate: 45deg;
+  border-radius: 1.5px;
+  transition: rotate var(--quick);
+}
+.w-note [open] > summary::after {
+  rotate: 135deg;
+}
+.w-note form {
+  padding: 4px 20px 18px;
+}
+.w-note fieldset {
+  border: 0;
+  margin: 0;
+  padding: 10px 0;
+}
+.w-note legend {
+  font-weight: 600;
+  padding: 0 0 6px;
+}
+.w-note label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 8px 8px 0;
+  padding: 6px 14px;
+  border-radius: 99px;
+  background: var(--fill);
+  font-size: max(12px, 0.9375rem);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.w-note label:has(:checked) {
+  background: var(--accent-fill);
+  color: #fff;
+}
+.w-note label:has(:focus-visible) {
+  outline: 3px solid var(--accent-fill);
+  outline-offset: 2px;
+}
+.w-note label input {
+  position: absolute;
+  opacity: 0;
+}
+.w-note small {
+  font-size: max(12px, 0.8125rem);
+  opacity: 0.8;
+}
+.w-note form button {
+  height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--accent-fill);
+  color: #fff;
+  font-weight: 600;
+}
+.place {
+  scroll-margin-top: 70px;
+}
+.place > h2 {
+  font-size: max(12px, 1.75rem);
+  letter-spacing: -0.012em;
+  padding: 34px 4px 12px;
+}
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 290px) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px 36px;
+  align-items: start;
+  margin-bottom: 16px;
+  padding: 24px 26px;
+  background: var(--card);
+  border-radius: var(--r-card);
+  scroll-margin-top: 80px;
+}
+.card:target {
+  box-shadow: 0 0 0 3px var(--accent-fill);
+}
+.card h3 {
+  font-size: max(12px, 1.25rem);
+  line-height: 1.35;
+  margin: 3px 0 6px;
+}
+.card h3 a::after {
+  display: none;
+}
+.card h3 a:hover {
+  color: var(--accent);
+}
+.st,
+.dated {
+  font-size: max(12px, 0.875rem);
+}
+.st {
+  color: var(--ink-3);
+}
+.st span {
+  margin-left: 8px;
+}
+.card .bars {
+  max-width: 420px;
+}
+.card .void {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+.card .void dd {
+  font-size: max(12px, 1.0625rem);
+}
+.rest {
+  grid-column: 1 / span 2;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0 26px;
+  padding-top: 14px;
+  border-top: 0.5px solid var(--rule);
+  font-size: max(12px, 0.9375rem);
+}
+.rest > div + div {
+  margin-top: 0;
+}
+.also-read {
+  grid-column: 1 / span 2;
+  font-size: max(12px, 0.875rem);
+  color: var(--ink-3);
+}
+.also-read a {
+  color: var(--accent);
+}
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: max(12px, 0.9375rem);
+  cursor: pointer;
+  color: var(--ink-2);
+}
+html:not([data-theme]) .pick {
+  display: none;
+}
+.tray {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 8px 8px 24px;
+  translate: -50%;
+  border-radius: 99px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(16px) saturate(1.8);
+  backdrop-filter: blur(16px) saturate(1.8);
+  box-shadow:
+    inset 0 1px 0.5px -0.25px var(--glass-hi),
+    0 0 0 0.5px var(--glass-edge),
+    var(--glass-shade);
+  font-size: max(12px, 0.9375rem);
+}
+.tray:not([hidden]) {
+  animation: rise var(--press);
+}
+@keyframes rise {
+  from {
+    translate: -50% 90px;
+    scale: 0.9;
+    opacity: 0;
+  }
+}
+.tray button {
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--fill);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tray button:first-of-type:not(:disabled) {
+  background: var(--accent-fill);
+  color: #fff;
+}
+.tray button:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
+.has-tray {
+  padding-bottom: 90px;
+}
+/* 并排打开时让开。只是看不见，关掉以后焦点还回得来 */
+body:has(.side-by[open]) .tray {
+  opacity: 0;
+}
+.side-by {
+  width: min(1400px, 94vw);
+  max-height: 90vh;
+  margin: auto;
+  overflow: hidden;
+}
+.side-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  padding: 18px 20px 12px 28px;
+}
+.side-top h2 {
+  font-size: max(12px, 1.375rem);
+}
+.side-top p {
+  font-size: max(12px, 0.9375rem);
+  color: var(--ink-3);
+}
+.side-top button {
+  margin-left: auto;
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--fill);
+  font-weight: 600;
+  color: var(--accent);
+}
+.side-w {
+  overflow: auto;
+  max-height: calc(90vh - 80px);
+  padding: 0 28px 24px;
+}
+.side-by table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.side-by :is(th, td) {
+  padding: 13px 24px 13px 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 0.5px solid var(--rule);
+  font-size: max(12px, 0.9375rem);
+  line-height: 1.6;
+  min-width: 230px;
+  font-weight: 400;
+}
+.side-by thead :is(th, td) {
+  border-top: 0;
+}
+.side-by thead a {
+  display: block;
+  font-size: max(12px, 1.0625rem);
+  font-weight: 600;
+}
+.side-by tr > :first-child {
+  min-width: 92px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--ink-3);
+}
+.side-by .is-void > * {
+  border-block: 1.5px dashed var(--rule-2);
+}
+.side-by .is-void td {
+  font-size: max(12px, 1.0625rem);
+}
+.side-by .rd-1 b {
+  font-size: max(12px, 2rem);
+}
+
+.w-when {
+  font-size: max(12px, 0.8125rem);
+  color: var(--ink-3);
+}
+.w-when span {
+  margin-left: 8px;
+}
+.also-read a + :is(a, span) {
+  margin-left: 16px;
+}
+.field-filters fieldset > div {
+  display: flow-root;
+}
+.field-filters fieldset summary {
+  min-height: 36px;
+  padding: 0;
+  color: var(--accent);
+  font-size: max(12px, 0.9375rem);
+  justify-content: flex-start;
+  gap: 10px;
+}
+.field-filters fieldset details {
+  margin: 0;
+  background: none;
+}
+.field-apply {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-top: 10px;
+}
+.field-apply a {
+  color: var(--accent);
+  font-size: max(12px, 1rem);
+}
+.field-list {
+  scroll-margin-top: 70px;
+  transition: opacity 0.2s;
+}
+.field-list[aria-busy] {
+  opacity: 0.5;
+}
+.field-chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 18px;
+  font-size: max(12px, 0.9375rem);
+}
+.field-chosen p {
+  margin-right: 8px;
+}
+.field-chosen a {
+  padding: 6px 14px;
+  border-radius: 99px;
+  background: var(--fill);
+  color: var(--accent);
+}
+.field-none {
+  padding-block: 34px 90px;
+}
+.field-none a {
+  color: var(--accent);
+}
+.pick .switch:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.side-by .bars {
+  min-width: 300px;
+}
+.side-by thead .kick {
+  display: block;
+}
+@media print {
+  .field-filters,
+  .pick {
+    display: none;
+  }
+}
+/* 条件很多时，结果有几张始终看得见。它是面板自己的顶栏，不浮在标签上 */
+.field-apply {
+  position: sticky;
+  z-index: 2;
+  top: calc(var(--bar) + 64px);
+  margin: 0 -20px 4px;
+  padding: 4px 20px 12px;
+  background: var(--card);
+  border-bottom: 0.5px solid var(--rule);
+}
+
+.w-note small.is-none {
+  opacity: 0.45;
+}
+.card {
+  gap: 12px 32px;
+  margin-bottom: 12px;
+  padding: 20px 24px;
+}
+.place > h2 {
+  padding-top: 28px;
+}
+.tray p {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.side-top {
+  flex-wrap: nowrap;
+}
+@media (max-width: 899px) {
+  .tray {
+    bottom: 92px;
+    width: calc(100vw - 36px);
+  }
+  .tray p {
+    flex: 1;
+  }
+  .tray p span {
+    display: none;
+  }
+  .side-top {
+    flex-wrap: wrap;
+    touch-action: none;
+    padding: 20px 16px 8px 20px;
+  }
+  .side-top h2 {
+    flex: 1;
+  }
+  .side-top button {
+    order: 1;
+  }
+  .side-top p {
+    order: 2;
+    flex-basis: 100%;
+  }
+  .side-w {
+    padding: 0 20px 20px;
+  }
+  /* 每一项的名字单独占一行，两张卡同时看得见 */
+  .side-by :is(table, thead, tbody) {
+    display: block;
+    width: auto;
+    min-width: calc(var(--cards) * 156px);
+  }
+  .side-by tr {
+    display: grid;
+    grid-template-columns: repeat(var(--cards), minmax(150px, 1fr));
+    gap: 0 18px;
+    border-top: 0.5px solid var(--rule);
+  }
+  .side-by thead tr {
+    border: 0;
+  }
+  .side-by thead td {
+    display: none;
+  }
+  .side-by :is(th, td) {
+    min-width: 0;
+    padding: 4px 0 12px;
+    border: 0 !important;
+    font-size: max(12px, 0.875rem);
+  }
+  .side-by [role="rowheader"] {
+    grid-column: 1 / -1;
+    padding: 10px 0 0;
+    font-size: max(12px, 0.8125rem);
+  }
+  .side-by .is-void td {
+    font-size: max(12px, 0.9375rem);
+  }
+  .side-by .bars {
+    min-width: 0;
+  }
+  /* 图缩到半宽就看不清字，所以一张卡占一行，上下对齐着比 */
+  .side-by .is-figure td {
+    grid-column: 1 / -1;
+    max-width: calc(100vw - 56px);
+  }
+  .side-by .is-figure td::before {
+    content: attr(data-of);
+    display: block;
+    font-size: max(12px, 0.8125rem);
+    font-weight: 600;
+    color: var(--ink-3);
+  }
+  .side-by .rd-1 b {
+    font-size: max(12px, 1.5rem);
+  }
+  .side-by .rd b + span {
+    font-size: max(12px, 0.8125rem);
+  }
+}
+.w-note legend small {
+  margin-left: 8px;
+  font-weight: 400;
+}

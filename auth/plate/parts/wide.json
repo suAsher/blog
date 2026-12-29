@@ -1,0 +1,178 @@
+{
+ "viewBox": "0 0 1280 530",
+ "base": "<rect x=\"278\" y=\"30\" width=\"754\" height=\"418\" class=\"sheet\"/><path d=\"M278 10H1279V422M655 10V30\" class=\"sch\"/><rect x=\"384\" y=\"45\" width=\"312\" height=\"28\" class=\"lay\"/><rect x=\"704\" y=\"45\" width=\"312\" height=\"28\" class=\"lay\"/><text x=\"292\" y=\"64\" class=\"tick\">推理副本</text><rect x=\"384\" y=\"85\" width=\"72\" height=\"28\" class=\"lay\"/><rect x=\"464\" y=\"85\" width=\"72\" height=\"28\" class=\"lay\"/><rect x=\"544\" y=\"85\" width=\"72\" height=\"28\" class=\"lay\"/><rect x=\"624\" y=\"85\" width=\"72\" height=\"28\" class=\"lay\"/><rect x=\"704\" y=\"85\" width=\"72\" height=\"28\" class=\"lay\"/><rect x=\"784\" y=\"85\" width=\"72\" height=\"28\" class=\"lay\"/><rect x=\"864\" y=\"85\" width=\"72\" height=\"28\" class=\"lay\"/><rect x=\"944\" y=\"85\" width=\"72\" height=\"28\" class=\"lay\"/><text x=\"292\" y=\"104\" class=\"tick\">训练 rank</text><path d=\"M384 123V137H1016V123\" class=\"box\"/><rect x=\"384\" y=\"147\" width=\"632\" height=\"14\" class=\"base\"/><text x=\"292\" y=\"182\" class=\"tick\">内存</text><text x=\"292\" y=\"208\" class=\"tick\">CPU</text><text x=\"292\" y=\"253\" class=\"tick\">CX-8 网口</text><text x=\"292\" y=\"360\" class=\"tick\">GPU</text><text x=\"292\" y=\"425\" class=\"tick\">NVLink 交换</text><rect x=\"384\" y=\"178\" width=\"312\" height=\"5\" class=\"mem\"/><rect x=\"384\" y=\"186\" width=\"312\" height=\"32\" class=\"cpu\"/><rect x=\"704\" y=\"178\" width=\"312\" height=\"5\" class=\"mem\"/><rect x=\"704\" y=\"186\" width=\"312\" height=\"32\" class=\"cpu\"/><path d=\"M696 202h8\" class=\"upi\"/><path d=\"M420 218V240M420 256V318\" class=\"pcie\"/><path d=\"M433 248H441V310H1074\" class=\"net\"/><path d=\"M420 392V412\" class=\"nv\"/><rect x=\"388\" y=\"318\" width=\"64\" height=\"74\" class=\"gpu\"/><text x=\"420\" y=\"363\" class=\"no\" text-anchor=\"middle\">0</text><path d=\"M500 218V240M500 256V318\" class=\"pcie\"/><path d=\"M513 248H521V304H1074\" class=\"net\"/><path d=\"M500 392V412\" class=\"nv\"/><rect x=\"468\" y=\"318\" width=\"64\" height=\"74\" class=\"gpu\"/><text x=\"500\" y=\"363\" class=\"no\" text-anchor=\"middle\">1</text><path d=\"M580 218V240M580 256V318\" class=\"pcie\"/><path d=\"M593 248H601V298H1074\" class=\"net\"/><path d=\"M580 392V412\" class=\"nv\"/><rect x=\"548\" y=\"318\" width=\"64\" height=\"74\" class=\"gpu\"/><text x=\"580\" y=\"363\" class=\"no\" text-anchor=\"middle\">2</text><path d=\"M660 218V240M660 256V318\" class=\"pcie\"/><path d=\"M673 248H681V292H1074\" class=\"net\"/><path d=\"M660 392V412\" class=\"nv\"/><rect x=\"628\" y=\"318\" width=\"64\" height=\"74\" class=\"gpu\"/><text x=\"660\" y=\"363\" class=\"no\" text-anchor=\"middle\">3</text><path d=\"M740 218V240M740 256V318\" class=\"pcie\"/><path d=\"M753 248H761V286H1074\" class=\"net\"/><path d=\"M740 392V412\" class=\"nv\"/><rect x=\"708\" y=\"318\" width=\"64\" height=\"74\" class=\"gpu\"/><text x=\"740\" y=\"363\" class=\"no\" text-anchor=\"middle\">4</text><path d=\"M820 218V240M820 256V318\" class=\"pcie\"/><path d=\"M833 248H841V280H1074\" class=\"net\"/><path d=\"M820 392V412\" class=\"nv\"/><rect x=\"788\" y=\"318\" width=\"64\" height=\"74\" class=\"gpu\"/><text x=\"820\" y=\"363\" class=\"no\" text-anchor=\"middle\">5</text><path d=\"M900 218V240M900 256V318\" class=\"pcie\"/><path d=\"M913 248H921V274H1074\" class=\"net\"/><path d=\"M900 392V412\" class=\"nv\"/><rect x=\"868\" y=\"318\" width=\"64\" height=\"74\" class=\"gpu\"/><text x=\"900\" y=\"363\" class=\"no\" text-anchor=\"middle\">6</text><path d=\"M980 218V240M980 256V318\" class=\"pcie\"/><path d=\"M993 248H1001V268H1074\" class=\"net\"/><path d=\"M980 392V412\" class=\"nv\"/><rect x=\"948\" y=\"318\" width=\"64\" height=\"74\" class=\"gpu\"/><text x=\"980\" y=\"363\" class=\"no\" text-anchor=\"middle\">7</text><rect x=\"388\" y=\"408\" width=\"624\" height=\"28\" class=\"nvbar\"/><rect x=\"506\" y=\"412\" width=\"68\" height=\"13\" class=\"chip\"/><rect x=\"826\" y=\"412\" width=\"68\" height=\"13\" class=\"chip\"/><rect x=\"1074\" y=\"30\" width=\"26\" height=\"418\" class=\"ib\"/><path d=\"M1279 56H1272\" class=\"sch\"/><rect x=\"1152\" y=\"30\" width=\"120\" height=\"52\" class=\"sheet\"/><rect x=\"1156\" y=\"35\" width=\"55\" height=\"6\" class=\"cpu-s\"/><rect x=\"1213\" y=\"35\" width=\"55\" height=\"6\" class=\"cpu-s\"/><path d=\"M1100 48H1261\" class=\"net eight\"/><path d=\"M1122 53l8 -10\" class=\"net\"/><text x=\"1130\" y=\"65\" class=\"dim\">8</text><rect x=\"1159.08\" y=\"45.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1157.4\" y=\"54\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1163 68V72\" class=\"nv thin\"/><rect x=\"1173.08\" y=\"45.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1171.4\" y=\"54\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1177 68V72\" class=\"nv thin\"/><rect x=\"1187.08\" y=\"45.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1185.4\" y=\"54\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1191 68V72\" class=\"nv thin\"/><rect x=\"1201.08\" y=\"45.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1199.4\" y=\"54\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1205 68V72\" class=\"nv thin\"/><rect x=\"1215.08\" y=\"45.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1213.4\" y=\"54\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1219 68V72\" class=\"nv thin\"/><rect x=\"1229.08\" y=\"45.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1227.4\" y=\"54\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1233 68V72\" class=\"nv thin\"/><rect x=\"1243.08\" y=\"45.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1241.4\" y=\"54\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1247 68V72\" class=\"nv thin\"/><rect x=\"1257.08\" y=\"45.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1255.4\" y=\"54\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1261 68V72\" class=\"nv thin\"/><rect x=\"1157\" y=\"71\" width=\"110\" height=\"5\" class=\"nvbar\"/><path d=\"M1279 117H1272\" class=\"sch\"/><rect x=\"1152\" y=\"91\" width=\"120\" height=\"52\" class=\"sheet\"/><rect x=\"1156\" y=\"96\" width=\"55\" height=\"6\" class=\"cpu-s\"/><rect x=\"1213\" y=\"96\" width=\"55\" height=\"6\" class=\"cpu-s\"/><path d=\"M1100 109H1261\" class=\"net eight\"/><path d=\"M1122 114l8 -10\" class=\"net\"/><text x=\"1130\" y=\"126\" class=\"dim\">8</text><rect x=\"1159.08\" y=\"106.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1157.4\" y=\"115\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1163 129V133\" class=\"nv thin\"/><rect x=\"1173.08\" y=\"106.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1171.4\" y=\"115\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1177 129V133\" class=\"nv thin\"/><rect x=\"1187.08\" y=\"106.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1185.4\" y=\"115\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1191 129V133\" class=\"nv thin\"/><rect x=\"1201.08\" y=\"106.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1199.4\" y=\"115\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1205 129V133\" class=\"nv thin\"/><rect x=\"1215.08\" y=\"106.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1213.4\" y=\"115\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1219 129V133\" class=\"nv thin\"/><rect x=\"1229.08\" y=\"106.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1227.4\" y=\"115\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1233 129V133\" class=\"nv thin\"/><rect x=\"1243.08\" y=\"106.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1241.4\" y=\"115\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1247 129V133\" class=\"nv thin\"/><rect x=\"1257.08\" y=\"106.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1255.4\" y=\"115\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1261 129V133\" class=\"nv thin\"/><rect x=\"1157\" y=\"132\" width=\"110\" height=\"5\" class=\"nvbar\"/><path d=\"M1279 178H1272\" class=\"sch\"/><rect x=\"1152\" y=\"152\" width=\"120\" height=\"52\" class=\"sheet\"/><rect x=\"1156\" y=\"157\" width=\"55\" height=\"6\" class=\"cpu-s\"/><rect x=\"1213\" y=\"157\" width=\"55\" height=\"6\" class=\"cpu-s\"/><path d=\"M1100 170H1261\" class=\"net eight\"/><path d=\"M1122 175l8 -10\" class=\"net\"/><text x=\"1130\" y=\"187\" class=\"dim\">8</text><rect x=\"1159.08\" y=\"167.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1157.4\" y=\"176\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1163 190V194\" class=\"nv thin\"/><rect x=\"1173.08\" y=\"167.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1171.4\" y=\"176\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1177 190V194\" class=\"nv thin\"/><rect x=\"1187.08\" y=\"167.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1185.4\" y=\"176\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1191 190V194\" class=\"nv thin\"/><rect x=\"1201.08\" y=\"167.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1199.4\" y=\"176\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1205 190V194\" class=\"nv thin\"/><rect x=\"1215.08\" y=\"167.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1213.4\" y=\"176\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1219 190V194\" class=\"nv thin\"/><rect x=\"1229.08\" y=\"167.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1227.4\" y=\"176\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1233 190V194\" class=\"nv thin\"/><rect x=\"1243.08\" y=\"167.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1241.4\" y=\"176\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1247 190V194\" class=\"nv thin\"/><rect x=\"1257.08\" y=\"167.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1255.4\" y=\"176\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1261 190V194\" class=\"nv thin\"/><rect x=\"1157\" y=\"193\" width=\"110\" height=\"5\" class=\"nvbar\"/><path d=\"M1279 239H1272\" class=\"sch\"/><rect x=\"1152\" y=\"213\" width=\"120\" height=\"52\" class=\"sheet\"/><rect x=\"1156\" y=\"218\" width=\"55\" height=\"6\" class=\"cpu-s\"/><rect x=\"1213\" y=\"218\" width=\"55\" height=\"6\" class=\"cpu-s\"/><path d=\"M1100 231H1261\" class=\"net eight\"/><path d=\"M1122 236l8 -10\" class=\"net\"/><text x=\"1130\" y=\"248\" class=\"dim\">8</text><rect x=\"1159.08\" y=\"228.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1157.4\" y=\"237\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1163 251V255\" class=\"nv thin\"/><rect x=\"1173.08\" y=\"228.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1171.4\" y=\"237\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1177 251V255\" class=\"nv thin\"/><rect x=\"1187.08\" y=\"228.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1185.4\" y=\"237\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1191 251V255\" class=\"nv thin\"/><rect x=\"1201.08\" y=\"228.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1199.4\" y=\"237\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1205 251V255\" class=\"nv thin\"/><rect x=\"1215.08\" y=\"228.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1213.4\" y=\"237\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1219 251V255\" class=\"nv thin\"/><rect x=\"1229.08\" y=\"228.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1227.4\" y=\"237\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1233 251V255\" class=\"nv thin\"/><rect x=\"1243.08\" y=\"228.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1241.4\" y=\"237\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1247 251V255\" class=\"nv thin\"/><rect x=\"1257.08\" y=\"228.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1255.4\" y=\"237\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1261 251V255\" class=\"nv thin\"/><rect x=\"1157\" y=\"254\" width=\"110\" height=\"5\" class=\"nvbar\"/><path d=\"M1279 300H1272\" class=\"sch\"/><rect x=\"1152\" y=\"274\" width=\"120\" height=\"52\" class=\"sheet\"/><rect x=\"1156\" y=\"279\" width=\"55\" height=\"6\" class=\"cpu-s\"/><rect x=\"1213\" y=\"279\" width=\"55\" height=\"6\" class=\"cpu-s\"/><path d=\"M1100 292H1261\" class=\"net eight\"/><path d=\"M1122 297l8 -10\" class=\"net\"/><text x=\"1130\" y=\"309\" class=\"dim\">8</text><rect x=\"1159.08\" y=\"289.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1157.4\" y=\"298\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1163 312V316\" class=\"nv thin\"/><rect x=\"1173.08\" y=\"289.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1171.4\" y=\"298\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1177 312V316\" class=\"nv thin\"/><rect x=\"1187.08\" y=\"289.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1185.4\" y=\"298\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1191 312V316\" class=\"nv thin\"/><rect x=\"1201.08\" y=\"289.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1199.4\" y=\"298\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1205 312V316\" class=\"nv thin\"/><rect x=\"1215.08\" y=\"289.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1213.4\" y=\"298\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1219 312V316\" class=\"nv thin\"/><rect x=\"1229.08\" y=\"289.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1227.4\" y=\"298\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1233 312V316\" class=\"nv thin\"/><rect x=\"1243.08\" y=\"289.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1241.4\" y=\"298\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1247 312V316\" class=\"nv thin\"/><rect x=\"1257.08\" y=\"289.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1255.4\" y=\"298\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1261 312V316\" class=\"nv thin\"/><rect x=\"1157\" y=\"315\" width=\"110\" height=\"5\" class=\"nvbar\"/><path d=\"M1279 361H1272\" class=\"sch\"/><rect x=\"1152\" y=\"335\" width=\"120\" height=\"52\" class=\"sheet\"/><rect x=\"1156\" y=\"340\" width=\"55\" height=\"6\" class=\"cpu-s\"/><rect x=\"1213\" y=\"340\" width=\"55\" height=\"6\" class=\"cpu-s\"/><path d=\"M1100 353H1261\" class=\"net eight\"/><path d=\"M1122 358l8 -10\" class=\"net\"/><text x=\"1130\" y=\"370\" class=\"dim\">8</text><rect x=\"1159.08\" y=\"350.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1157.4\" y=\"359\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1163 373V377\" class=\"nv thin\"/><rect x=\"1173.08\" y=\"350.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1171.4\" y=\"359\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1177 373V377\" class=\"nv thin\"/><rect x=\"1187.08\" y=\"350.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1185.4\" y=\"359\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1191 373V377\" class=\"nv thin\"/><rect x=\"1201.08\" y=\"350.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1199.4\" y=\"359\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1205 373V377\" class=\"nv thin\"/><rect x=\"1215.08\" y=\"350.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1213.4\" y=\"359\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1219 373V377\" class=\"nv thin\"/><rect x=\"1229.08\" y=\"350.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1227.4\" y=\"359\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1233 373V377\" class=\"nv thin\"/><rect x=\"1243.08\" y=\"350.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1241.4\" y=\"359\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1247 373V377\" class=\"nv thin\"/><rect x=\"1257.08\" y=\"350.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1255.4\" y=\"359\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1261 373V377\" class=\"nv thin\"/><rect x=\"1157\" y=\"376\" width=\"110\" height=\"5\" class=\"nvbar\"/><path d=\"M1279 422H1272\" class=\"sch\"/><rect x=\"1152\" y=\"396\" width=\"120\" height=\"52\" class=\"sheet\"/><rect x=\"1156\" y=\"401\" width=\"55\" height=\"6\" class=\"cpu-s\"/><rect x=\"1213\" y=\"401\" width=\"55\" height=\"6\" class=\"cpu-s\"/><path d=\"M1100 414H1261\" class=\"net eight\"/><path d=\"M1122 419l8 -10\" class=\"net\"/><text x=\"1130\" y=\"431\" class=\"dim\">8</text><rect x=\"1159.08\" y=\"411.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1157.4\" y=\"420\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1163 434V438\" class=\"nv thin\"/><rect x=\"1173.08\" y=\"411.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1171.4\" y=\"420\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1177 434V438\" class=\"nv thin\"/><rect x=\"1187.08\" y=\"411.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1185.4\" y=\"420\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1191 434V438\" class=\"nv thin\"/><rect x=\"1201.08\" y=\"411.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1199.4\" y=\"420\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1205 434V438\" class=\"nv thin\"/><rect x=\"1215.08\" y=\"411.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1213.4\" y=\"420\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1219 434V438\" class=\"nv thin\"/><rect x=\"1229.08\" y=\"411.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1227.4\" y=\"420\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1233 434V438\" class=\"nv thin\"/><rect x=\"1243.08\" y=\"411.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1241.4\" y=\"420\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1247 434V438\" class=\"nv thin\"/><rect x=\"1257.08\" y=\"411.5\" width=\"7.84\" height=\"5\" class=\"port-s\"/><rect x=\"1255.4\" y=\"420\" width=\"11.2\" height=\"14\" class=\"gpu\"/><path d=\"M1261 434V438\" class=\"nv thin\"/><rect x=\"1157\" y=\"437\" width=\"110\" height=\"5\" class=\"nvbar\"/><text x=\"1074\" y=\"468\" class=\"in\">InfiniBand 计算网</text><text x=\"1074\" y=\"487\" class=\"dim\">里面怎么接没有记录</text><text x=\"1074\" y=\"510\" class=\"dim\">右边另外七台，次序相同</text><path d=\"M1016 154H1027V493H278\" class=\"net eth\"/><path d=\"M386 493V519H396M391 493V514H396\" class=\"sto\"/><path d=\"M666 493V519H676M671 493V514H676\" class=\"sto\"/><path d=\"M284 59V420\" class=\"probe\"/><circle cx=\"284\" cy=\"59\" r=\"2.6\" class=\"tap\"/><circle cx=\"284\" cy=\"99\" r=\"2.6\" class=\"tap\"/><circle cx=\"284\" cy=\"132\" r=\"2.6\" class=\"tap\"/><circle cx=\"284\" cy=\"154\" r=\"2.6\" class=\"tap\"/><circle cx=\"284\" cy=\"202\" r=\"2.6\" class=\"tap\"/><circle cx=\"284\" cy=\"248\" r=\"2.6\" class=\"tap\"/><circle cx=\"284\" cy=\"355\" r=\"2.6\" class=\"tap\"/><circle cx=\"284\" cy=\"420\" r=\"2.6\" class=\"tap\"/><path d=\"M278 457V469M1032 457V469M278 463H1032\" class=\"cal\"/>",
+ "slots": [
+  {
+   "at": "sched",
+   "x": 262,
+   "y": 10,
+   "size": "m",
+   "anchor": "end",
+   "w": 264,
+   "lead": "M266 10H278",
+   "hot": [
+    278,
+    4,
+    1002,
+    12
+   ]
+  },
+  {
+   "at": "infer",
+   "x": 262,
+   "y": 59,
+   "size": "b",
+   "anchor": "end",
+   "w": 264,
+   "lead": "M266 59H278",
+   "hot": [
+    380,
+    41,
+    640,
+    36
+   ]
+  },
+  {
+   "at": "train",
+   "x": 262,
+   "y": 99,
+   "size": "b",
+   "anchor": "end",
+   "w": 264,
+   "lead": "M266 99H278",
+   "hot": [
+    380,
+    81,
+    640,
+    36
+   ]
+  },
+  {
+   "at": "box",
+   "x": 262,
+   "y": 132,
+   "size": "m",
+   "anchor": "end",
+   "w": 264,
+   "lead": "M266 132H278",
+   "hot": [
+    380,
+    119,
+    640,
+    22
+   ]
+  },
+  {
+   "at": "os",
+   "x": 262,
+   "y": 157,
+   "size": "m",
+   "anchor": "end",
+   "w": 264,
+   "lead": "M266 157H278",
+   "hot": [
+    380,
+    143,
+    640,
+    22
+   ]
+  },
+  {
+   "at": "gpu",
+   "x": 262,
+   "y": 324,
+   "size": "l",
+   "anchor": "end",
+   "w": 264,
+   "lead": "M266 324H278",
+   "hot": [
+    378,
+    173,
+    644,
+    260
+   ]
+  },
+  {
+   "at": "watch",
+   "x": 262,
+   "y": 420,
+   "size": "m",
+   "anchor": "end",
+   "w": 264,
+   "lead": "M266 420H278",
+   "hot": [
+    279,
+    51,
+    11,
+    377
+   ]
+  },
+  {
+   "at": "measure",
+   "x": 262,
+   "y": 463,
+   "size": "b",
+   "anchor": "end",
+   "w": 264,
+   "lead": "M266 463H278",
+   "hot": [
+    275,
+    453,
+    760,
+    20
+   ]
+  },
+  {
+   "at": "net",
+   "x": 262,
+   "y": 493,
+   "size": "m",
+   "anchor": "end",
+   "w": 264,
+   "lead": "M266 493H278",
+   "hot": [
+    275,
+    488,
+    757,
+    10
+   ]
+  },
+  {
+   "at": "db",
+   "x": 404,
+   "y": 517,
+   "size": "m",
+   "anchor": "start",
+   "w": 220,
+   "lead": ""
+  },
+  {
+   "at": "dist",
+   "x": 684,
+   "y": 517,
+   "size": "m",
+   "anchor": "start",
+   "w": 300,
+   "lead": ""
+  }
+ ],
+ "sizes": {
+  "l": [
+   25,
+   22,
+   20
+  ],
+  "b": [
+   20,
+   18,
+   16
+  ],
+  "m": [
+   15,
+   14,
+   13
+  ]
+ },
+ "traces": "<g class=\"trace\" data-t=\"cross\"><path d=\"M420 318V248H441V310H1074\" class=\"tr\" pathLength=\"100\"/><path d=\"M1074 310H1087V165H1100\" class=\"tr un\"/><path d=\"M1100 165H1163V175\" class=\"tr one\" pathLength=\"100\"/><text x=\"1125\" y=\"159\" class=\"one-n\" text-anchor=\"middle\">1 口</text><circle cx=\"420\" cy=\"318\" r=\"5\" class=\"tr-s\"/><path d=\"M1159.6 172.56L1163 178L1166.4 172.56Z\" class=\"tr-e\"/></g><g class=\"trace\" data-t=\"far\"><path d=\"M684 181V191H980\" class=\"tr\" pathLength=\"100\"/><path d=\"M716 185v12\" class=\"gap\"/><path d=\"M716 181V213H420\" class=\"tr\" pathLength=\"100\"/><path d=\"M420 213V318\" class=\"tr\" pathLength=\"100\"/><path d=\"M415 310L420 318L425 310Z\" class=\"tr-e\"/><path d=\"M500 213V318\" class=\"tr\" pathLength=\"100\"/><path d=\"M495 310L500 318L505 310Z\" class=\"tr-e\"/><path d=\"M580 213V318\" class=\"tr\" pathLength=\"100\"/><path d=\"M575 310L580 318L585 310Z\" class=\"tr-e\"/><path d=\"M660 213V318\" class=\"tr\" pathLength=\"100\"/><path d=\"M655 310L660 318L665 310Z\" class=\"tr-e\"/><path d=\"M740 191V318\" class=\"tr\" pathLength=\"100\"/><path d=\"M735 310L740 318L745 310Z\" class=\"tr-e\"/><path d=\"M820 191V318\" class=\"tr\" pathLength=\"100\"/><path d=\"M815 310L820 318L825 310Z\" class=\"tr-e\"/><path d=\"M900 191V318\" class=\"tr\" pathLength=\"100\"/><path d=\"M895 310L900 318L905 310Z\" class=\"tr-e\"/><path d=\"M980 191V318\" class=\"tr\" pathLength=\"100\"/><path d=\"M975 310L980 318L985 310Z\" class=\"tr-e\"/><circle cx=\"684\" cy=\"181\" r=\"5\" class=\"tr-s\"/><circle cx=\"716\" cy=\"181\" r=\"5\" class=\"tr-s\"/></g><g class=\"trace\" data-t=\"local\"><path d=\"M420 392V412\" class=\"tr\" pathLength=\"100\"/><path d=\"M420 412V431H740V412\" class=\"tr un\"/><path d=\"M740 412V392\" class=\"tr\" pathLength=\"100\"/><circle cx=\"420\" cy=\"392\" r=\"5\" class=\"tr-s\"/><path d=\"M734 400.6L740 391L746 400.6Z\" class=\"tr-e\"/></g>",
+ "late": "<text x=\"540\" y=\"207\" class=\"in on-cpu\" text-anchor=\"middle\">0</text><text x=\"860\" y=\"207\" class=\"in on-cpu\" text-anchor=\"middle\">1</text><rect x=\"407\" y=\"240\" width=\"26\" height=\"16\" class=\"port\"/><rect x=\"487\" y=\"240\" width=\"26\" height=\"16\" class=\"port\"/><rect x=\"567\" y=\"240\" width=\"26\" height=\"16\" class=\"port\"/><rect x=\"647\" y=\"240\" width=\"26\" height=\"16\" class=\"port\"/><rect x=\"727\" y=\"240\" width=\"26\" height=\"16\" class=\"port\"/><rect x=\"807\" y=\"240\" width=\"26\" height=\"16\" class=\"port\"/><rect x=\"887\" y=\"240\" width=\"26\" height=\"16\" class=\"port\"/><rect x=\"967\" y=\"240\" width=\"26\" height=\"16\" class=\"port\"/>"
+}

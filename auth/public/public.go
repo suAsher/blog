@@ -15,6 +15,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -22,6 +23,7 @@ import (
 
 	"asher.space/auth/catalog"
 	"asher.space/auth/content"
+	"asher.space/auth/plate"
 )
 
 //go:embed templates/*.html style.css theme.js
@@ -49,6 +51,7 @@ type Handler struct {
 	site    Site
 	pages   *template.Template
 	css     []byte
+	old     []byte // the look before 2.0, for pages a browser still keeps
 	theme   []byte
 	now     func() time.Time
 	counter Counter
@@ -64,8 +67,8 @@ type library struct {
 	about     *content.PublicSummary
 	directory *catalog.Catalog
 	field     []fieldCard
-	menu      template.HTML
 	aside     map[string]bool
+	front     *frontPage
 }
 
 func New(store *content.Store, site Site) *Handler {
@@ -76,18 +79,23 @@ func New(store *content.Store, site Site) *Handler {
 		site.Language = "zh-CN"
 	}
 	site.Origin = strings.TrimRight(site.Origin, "/")
-	css, _ := files.ReadFile("style.css")
+	old, _ := files.ReadFile("style.css")
+	css := siteCSS()
 	theme, _ := files.ReadFile("theme.js")
 	// Addresses change with the content, so caches never mix two versions.
 	versioned := func(path string, data []byte) string {
 		return path + "?v=" + fmt.Sprintf("%x", sha256.Sum256(data))[:12]
 	}
-	style, script := versioned("/blog/style.css", css), versioned("/blog/theme.js", theme)
+	style, script := versioned("/blog/site.css", css), versioned("/blog/theme.js", theme)
 	funcs := template.FuncMap{
 		"lead":      lead,
 		"styleURL":  func() string { return style },
 		"scriptURL": func() string { return script },
 		"readerURL": func(name string) string { return readerPath + name },
+		"tile":      plate.Tile,
+		"static":    func(name string) string { return names[name] },
+		"together":  together,
+		"headline":  headline,
 		"reader":    func() readerBuild { return reader },
 		"safe":      func(value string) template.HTML { return template.HTML(value) },
 		"abs":       func(path string) string { return site.Origin + path },
@@ -106,7 +114,7 @@ func New(store *content.Store, site Site) *Handler {
 		"top":      func(tags []string) []string { return tags[:min(len(tags), shownTags)] },
 	}
 	pages := template.Must(template.New("").Funcs(funcs).ParseFS(files, "templates/*.html"))
-	return &Handler{store: store, site: site, pages: pages, css: css, theme: theme, now: time.Now}
+	return &Handler{store: store, site: site, pages: pages, css: css, old: old, theme: theme, now: time.Now}
 }
 
 // Matches reports whether a path belongs to the public site.
@@ -132,12 +140,10 @@ func (h *Handler) index() (library, error) {
 	for _, id := range index.directory.Aside() {
 		index.aside[id] = true
 	}
-	if !index.directory.Empty() {
-		index.menu, _ = index.directory.Menu(site)
-	}
 	if h.site.Off == nil || !h.site.Off("field") {
 		index.field = h.fieldCards(index)
 	}
+	index.front = h.front(index)
 	h.cached, h.valid = index, true
 	return index, nil
 }
@@ -174,17 +180,26 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	header.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 	header.Set("X-Frame-Options", "DENY")
 	// The only script is the site's own appearance switch; pages work without it.
-	header.Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+	header.Set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 	path := r.URL.Path
 	switch {
 	case path == "/robots.txt":
 		h.robots(w)
 	case path == "/blog":
 		http.Redirect(w, r, "/blog/", http.StatusMovedPermanently)
+	case path == "/blog/site.css":
+		header.Set("Content-Type", "text/css; charset=utf-8")
+		// The address names the content; another address may mean another content.
+		if v := r.URL.Query().Get("v"); v != "" && strings.HasPrefix(fingerprint(h.css), v) {
+			header.Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else {
+			header.Set("Cache-Control", "public, max-age=3600")
+		}
+		_, _ = w.Write(h.css)
 	case path == "/blog/style.css":
 		header.Set("Content-Type", "text/css; charset=utf-8")
 		header.Set("Cache-Control", "public, max-age=3600")
-		_, _ = w.Write(h.css)
+		_, _ = w.Write(h.old)
 	case path == "/blog/theme.js":
 		header.Set("Content-Type", "text/javascript; charset=utf-8")
 		header.Set("Cache-Control", "public, max-age=3600")
@@ -235,7 +250,8 @@ type page struct {
 	List         *listPage
 	Article      *content.PublicArticle
 	Lead         string
-	Cover        cover
+	Card         *fieldCard // of a measured article
+	Strip        section    // the article's whole length, drawn
 	Contents     []content.Heading
 	About        *content.PublicSummary
 	IsAbout      bool
@@ -244,16 +260,18 @@ type page struct {
 	HasDirectory bool
 	HasField     bool
 	Field        *fieldPage
-	Menu         template.HTML // the classification, for the header
-	Section      string        // articles or catalog: the current entry of the navigation
+	Front        bool           // the front page itself
+	Size         catalog.Counts // of the whole directory, for the foot
+	Back         string         // one step up: the chapter of an article, the directory of a chapter
+	Section      string         // catalog, latest or field: the current entry of the navigation
 }
 
 func (h *Handler) render(w http.ResponseWriter, status int, name string, data page) {
 	h.mu.Lock()
 	data.HasDirectory = h.valid && !h.cached.directory.Empty()
 	data.HasField = h.valid && len(h.cached.field) > 0
-	if h.valid {
-		data.Menu = h.cached.menu
+	if data.HasDirectory {
+		data.Size = h.cached.directory.Counts()
 	}
 	h.mu.Unlock()
 	var buffer bytes.Buffer
@@ -278,7 +296,7 @@ func (h *Handler) unavailable(w http.ResponseWriter) {
 }
 
 func (h *Handler) notFound(w http.ResponseWriter, about *content.PublicSummary) {
-	h.render(w, http.StatusNotFound, "notfound", page{Site: h.site, Title: "页面不存在", About: about})
+	h.render(w, http.StatusNotFound, "notfound", page{Site: h.site, Title: "没有这个页面 · " + h.site.Title, About: about})
 }
 
 func (h *Handler) aboutPage(w http.ResponseWriter) {
@@ -297,10 +315,10 @@ func (h *Handler) aboutPage(w http.ResponseWriter) {
 		return
 	}
 	article.HTML = h.prepare(w, article.HTML)
-	h.render(w, http.StatusOK, "article", page{Site: h.site, Title: article.Title + " · " + h.site.Title,
+	article.HTML = units(shape(article.HTML))
+	h.render(w, http.StatusOK, "about", page{Site: h.site, Title: article.Title + " · " + h.site.Title,
 		Description: article.Description, Canonical: "/blog/about/", Image: article.Cover, Type: "profile",
-		Article: &article, About: index.about, IsAbout: true,
-		Cover: newCover(article.ID, article.Title, article.Category, article.ReadingMinutes)})
+		Article: &article, About: index.about, IsAbout: true})
 }
 
 func (h *Handler) article(w http.ResponseWriter, r *http.Request, id string) {
@@ -324,8 +342,8 @@ func (h *Handler) article(w http.ResponseWriter, r *http.Request, id string) {
 		h.notFound(w, index.about)
 		return
 	}
-	summary := lead(article.Description)
-	if repeatsOpening(summary, article.HTML) {
+	summary := article.Description
+	if repeatsOpening(lead(summary), article.HTML) {
 		summary = ""
 	}
 	contents := article.Headings
@@ -336,19 +354,27 @@ func (h *Handler) article(w http.ResponseWriter, r *http.Request, id string) {
 	if err != nil {
 		log.Printf("place of %s: %v", id, err) // the article itself is complete without it
 	}
-	if around.Known {
-		allowFetch(w)
-	}
 	h.countArticle(r, around)
-	article.HTML = h.prepare(w, article.HTML)
 	if around.Known {
 		article.HTML = quietNav(dropOwnPager(quietNav(article.HTML), around.Defaults))
 	}
-	h.render(w, http.StatusOK, "article", page{Site: h.site, Around: around, Section: "articles", Title: article.Title + " · " + h.site.Title,
+	strip := sectionOf(article.HTML, article.Headings)
+	article.HTML = units(shape(h.prepare(w, article.HTML)))
+	around.Pager = template.HTML(units(string(around.Pager)))
+	var card *fieldCard
+	if at := slices.IndexFunc(index.field, func(c fieldCard) bool { return c.ID == id }); at >= 0 {
+		card = &index.field[at]
+	}
+	back := catalogPath
+	if at := index.directory.Place(id); at != nil {
+		back += at.Chapter.Key + "/#" + at.Section.Key
+	} else if index.directory.Empty() {
+		back = "/blog/"
+	}
+	h.render(w, http.StatusOK, "article", page{Site: h.site, Back: back, Around: around, Section: "catalog", Title: article.Title + " · " + h.site.Title,
 		Description: article.Description, Canonical: "/blog/" + id + "/", Image: article.Cover, Type: "article",
 		Published: article.Date, Modified: article.UpdatedAt, Article: &article,
-		Lead: summary, Contents: contents, About: index.about,
-		Cover: newCover(id, article.Title, article.Category, article.ReadingMinutes)})
+		Lead: summary, Contents: contents, Card: card, Strip: strip, About: index.about})
 }
 
 func (h *Handler) asset(w http.ResponseWriter, r *http.Request, name string) {

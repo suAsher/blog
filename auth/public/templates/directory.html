@@ -1,6 +1,3 @@
 {{define "directory"}}{{template "head" .}}
-{{if .Directory.Side}}<div class="wrap cat-layout">
-  <aside class="cat-side">{{.Directory.Side}}</aside>
-  <div class="cat-page">{{.Directory.Body}}</div>
-</div>{{else}}{{.Directory.Body}}{{end}}
+{{.Directory.Body}}
 {{template "foot" .}}{{end}}

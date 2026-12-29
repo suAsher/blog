@@ -1,36 +1,19 @@
 {{define "field"}}{{template "head" .}}{{with .Field}}
-<div class="wrap field" id="field">
-<header class="cat-head">
-  <h1>工程现场</h1>
-  <p>在机器前量过、查过、判断过的事。每条都写明条件、代价和没有测到的部分，点进去是原文。</p>
-  <ul class="field-intents">{{range .Intents}}<li><a href="/blog/field/?kind={{.Name}}"><strong>{{.Name}}</strong><span>{{.About}}</span><small>{{.Count}} 篇</small></a></li>{{end}}</ul>
-</header>
-<div class="field-layout">
-  <details class="field-filters" {{if .Chosen}}open{{end}}><summary>筛选{{with .Chosen}}（{{len .}}）{{end}}</summary>
-    <form action="/blog/field/" method="get">
-      <div class="field-options">
-      {{range .Filters}}{{$key := .Key}}<fieldset><legend>{{.Title}}</legend>{{range .Options}}<label><input type="checkbox" name="{{$key}}" value="{{.Name}}"{{if .Checked}} checked{{end}}> {{.Name}} <small>{{.Count}}</small></label>{{end}}{{with .More}}<details class="field-more"><summary>展开其余 {{len .}} 个</summary>{{range .}}<label><input type="checkbox" name="{{$key}}" value="{{.Name}}"> {{.Name}} <small>{{.Count}}</small></label>{{end}}</details>{{end}}</fieldset>{{end}}
-      <fieldset><legend>排序</legend><label><input type="radio" name="sort" value=""{{if not .Recent}} checked{{end}}> 编辑精选在前</label><label><input type="radio" name="sort" value="recent"{{if .Recent}} checked{{end}}> 按记录时间</label></fieldset>
-      </div>
-      <p class="field-apply"><button type="submit" class="cat-go">查看 {{.Found}} 篇</button><a href="/blog/field/">重置</a></p>
-    </form>
-  </details>
-  <section class="field-list" aria-label="案例">
-    <p class="cat-lead" role="status">{{if .Chosen}}符合条件的 {{.Found}} 篇，共 {{.Total}} 篇{{else}}共 {{.Total}} 篇{{end}}</p>
-    {{if .Chosen}}<p class="field-chosen">{{range .Chosen}}<a href="{{.Without}}" aria-label="去掉条件 {{.Name}}">{{.Name}} ×</a>{{end}}</p>{{end}}
-    {{range .Cards}}<article class="field-card" id="c-{{.ID}}">
-      <p class="field-labels">{{range .Kinds}}<span>{{.}}</span>{{end}}{{range .Evidence}}<span class="is-evidence">{{.}}</span>{{end}}{{with .Status}}<span class="is-status">{{.}}</span>{{end}}</p>
-      <h2><a href="/blog/{{.ID}}/">{{.Title}}</a></h2>
-      <dl>
-        <div><dt>结果</dt><dd>{{.Result}}</dd></div>
-        {{with .Cost}}<div><dt>代价</dt><dd>{{.}}</dd></div>{{end}}
-        <div><dt>条件</dt><dd>{{.Conditions}}</dd></div>
-        <div><dt>没有覆盖</dt><dd>{{.Limits}}</dd></div>
-      </dl>
-      <p class="field-facts">{{with .Project}}<span>{{.}}</span>{{end}}<span>记录时间：{{with .Date}}{{.}}{{else}}未注明{{end}}</span><span>来源：{{.Origin}}</span></p>
-      <p class="field-links"><a href="{{fieldURL .ID .Anchor}}">核对原始记录</a>{{if .Chapter}}<a href="{{.ChapterURL}}">{{.Chapter}}</a>{{end}}{{if .Related}}<a href="/blog/{{.Related}}/">{{if eq .Status "已被新结论替代"}}替代它的结论{{else}}相关判断{{end}}：{{.RelatedTitle}}</a>{{end}}</p>
-    </article>{{else}}<p class="field-none">没有同时符合这些条件的案例。<a href="/blog/field/">清空筛选</a></p>{{end}}
-  </section>
+<div id="field">
+<div class="wrap w-head"><h1>工程现场</h1><p class="sub">在{{if .Only}}两种{{end}}机器前量过、查过、判断过的事，共 {{.Total}} 张卡{{if ne .Found .Total}}，按现在的条件是 {{.Found}} 张{{end}}。每张都写结果、代价、条件和没有覆盖的部分。</p></div>
+{{if .Both}}<section class="board" aria-label="两种机器"><div class="wrap">{{template "domains"}}</div></section>{{end}}
+<div class="bar w-bar"><div class="wrap">{{with .Machines}}<nav class="pick-m seg" aria-label="只看一种机器">{{range .}}<a href="{{.URL}}"{{if .Current}} aria-current="true"{{end}}>{{or .Name "全部"}} {{.Count}}</a>{{end}}</nav>{{end}}<nav class="jump" aria-label="{{if .ByPart}}量的是哪一段{{else}}内容类型{{end}}">{{range .Groups}}<a href="#{{.Key}}">{{.Name}} <span>{{len .Cards}}</span></a>{{end}}</nav></div></div>
+<div class="wrap w-note"><p>{{if .Bars}}横条都从零开始，单位不同的不能互相比长短；深色是这张卡要说的读数，浅色是和它对照的。{{end}}虚线框里是这次没有测到的。{{if .Calc}}标着「算得」的由读数算出来，不放大。{{end}}</p>
+<details class="field-filters"><summary>更多条件</summary><form action="/blog/field/" method="get">
+<p class="field-apply"><button type="submit">查看 {{.Found}} 张</button><a href="/blog/field/">重置</a></p>
+{{range .Filters}}{{$key := .Key}}<fieldset><legend>{{.Title}}{{if .Several}}<small>一张卡可能有几种</small>{{end}}</legend><div>{{range .Options}}<label><input type="checkbox" name="{{$key}}" value="{{.Name}}"{{if .Checked}} checked{{end}}> {{.Name}} <small{{if not .Count}} class="is-none"{{end}}>{{.Count}}</small></label>{{end}}{{with .More}}<details><summary>其余 {{len .}} 个</summary>{{range .}}<label><input type="checkbox" name="{{$key}}" value="{{.Name}}"> {{.Name}} <small{{if not .Count}} class="is-none"{{end}}>{{.Count}}</small></label>{{end}}</details>{{end}}</div></fieldset>
+{{end}}<fieldset><legend>每段的次序</legend><div><label><input type="radio" name="sort" value=""{{if not .Recent}} checked{{end}}> 编辑精选在前</label><label><input type="radio" name="sort" value="recent"{{if .Recent}} checked{{end}}> 按记录时间</label></div></fieldset>
+</form></details></div>
+<div class="wrap field-list">
+{{if .Chosen}}<div class="field-chosen"><p role="status">符合条件的 {{.Found}} 张，共 {{.Total}} 张</p>{{range .Chosen}}<a href="{{.Without}}" aria-label="去掉条件 {{.Name}}">{{.Name}} <span aria-hidden="true">×</span></a>{{end}}</div>{{end}}
+{{range .Groups}}<section class="place" id="{{.Key}}" tabindex="-1"><h2>{{.Name}}</h2>
+{{range .Cards}}<article class="card" id="m-{{.Short}}" data-step><div class="c-head">{{with .Series}}<p class="kick">{{.}}</p>{{end}}<h3 id="t-{{.Short}}"><a href="/blog/{{.ID}}/">{{.Heading}}</a></h3><p class="st">{{.Status}} <span>{{.Proof}}</span></p><p class="w-when">记录时间：{{or .Date "未注明"}} <span>来源：{{.Origin}}</span></p><label class="pick"><input type="checkbox" class="mark-it" data-pick aria-describedby="t-{{.Short}}"> 放进并排</label></div>{{.Leading}}{{template "void" .}}<dl class="rest">{{if .Measured}}<div class="f-r"><dt>结果</dt><dd>{{together .Result}}</dd></div>{{end}}{{template "cost" .}}{{template "conditions" .}}</dl><p class="also-read"><a href="{{fieldURL .ID .Anchor}}">核对原始记录</a>{{if .Chapter}}<a href="{{.ChapterURL}}">{{.Chapter}}</a>{{end}}{{if .Related}}<span>{{if eq .Status "已被新结论替代"}}替代它的结论{{else}}相关判断{{end}}：<a href="/blog/{{.Related}}/">{{together .RelatedTitle}}</a></span>{{end}}</p></article>
+{{end}}</section>{{else}}<p class="field-none">没有同时符合这些条件的卡。<a href="/blog/field/">清空筛选</a></p>{{end}}
 </div>
 </div>{{end}}
 {{template "foot" .}}{{end}}

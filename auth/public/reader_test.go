@@ -38,6 +38,7 @@ c
 func TestReaderFilesAndDrawingPageStayApart(t *testing.T) {
 	for path, want := range map[string]bool{
 		"/blog/reader/reader-BdtrtxVx.js": true, "/blog/reader/reader-isGzIXlD.css": true,
+		"/blog/reader/plex-sans-600-1a2b3c4d.woff2": true, "/blog/reader/share-1a2b3c4d.png": true, "/blog/site.css": true, "/blog/reader/plex.woff2": false, "/blog/reader/a-1a2b3c4d.txt": false,
 		"/blog/reader/manifest.json": false, "/blog/reader/../style.css": false, "/blog/reader/": false, "/blog/": false,
 	} {
 		if StaticPath(path) != want {
@@ -67,7 +68,7 @@ func TestReaderFilesAndDrawingPageStayApart(t *testing.T) {
 		t.Errorf("reader script: %d %s", script.Code, script.Header().Get("Cache-Control"))
 	}
 	plain, drawn := httptest.NewRecorder(), httptest.NewRecorder()
-	const base = "default-src 'none'; img-src 'self'; style-src 'self'"
+	const base = "default-src 'none'; img-src 'self' data:; style-src 'self'"
 	for _, w := range []*httptest.ResponseRecorder{plain, drawn} {
 		w.Header().Set("Content-Security-Policy", base)
 	}

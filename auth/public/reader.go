@@ -18,7 +18,7 @@ import (
 //go:embed all:reader
 var readerFiles embed.FS
 
-type readerBuild struct{ Script, Style, Diagram, Nav, NavStyle string }
+type readerBuild struct{ Site, Script, Style, Diagram string }
 
 var reader = func() readerBuild {
 	var build readerBuild
@@ -33,17 +33,21 @@ const (
 	diagramPath = "/blog/diagram/"
 )
 
-var readerFile = regexp.MustCompile(`^[\w.-]+-[\w-]{8}\.(js|css)$`)
+var readerFile = regexp.MustCompile(`^[\w.-]+-[\w-]{8}\.(js|css|woff2|png|svg)$`)
 
 // StaticPath reports the fixed files of the pages, styles included. They carry no
 // article text, so they do not count towards a reader's request allowance.
 func StaticPath(requested string) bool {
-	return requested == "/blog/style.css" || requested == "/blog/theme.js" || strings.HasPrefix(requested, readerPath) && readerFile.MatchString(strings.TrimPrefix(requested, readerPath))
+	return requested == "/blog/site.css" || requested == "/blog/style.css" || requested == "/blog/theme.js" || strings.HasPrefix(requested, readerPath) && readerFile.MatchString(strings.TrimPrefix(requested, readerPath))
 }
 
 func (h *Handler) readerAsset(w http.ResponseWriter, requested string) {
 	name := strings.TrimPrefix(requested, readerPath)
 	data, err := readerFiles.ReadFile(path.Join("reader", path.Base(name)))
+	own, known := fixed[name]
+	if known {
+		data, err = own.data, nil
+	}
 	if !StaticPath(requested) || err != nil {
 		w.Header().Set("Cache-Control", "no-store")
 		http.Error(w, "not found", http.StatusNotFound)
@@ -52,6 +56,9 @@ func (h *Handler) readerAsset(w http.ResponseWriter, requested string) {
 	kind := "text/javascript; charset=utf-8"
 	if strings.HasSuffix(name, ".css") {
 		kind = "text/css; charset=utf-8"
+	}
+	if known {
+		kind = own.kind
 	}
 	w.Header().Set("Content-Type", kind)
 	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
@@ -82,7 +89,7 @@ func (h *Handler) diagramPage(w http.ResponseWriter) {
 func (h *Handler) prepare(w http.ResponseWriter, body string) string {
 	if strings.Contains(body, `<code class="language-mermaid">`) && reader.Diagram != "" {
 		policy := w.Header().Get("Content-Security-Policy")
-		w.Header().Set("Content-Security-Policy", strings.Replace(policy, "img-src 'self'", "img-src 'self' data:; frame-src 'self'", 1))
+		w.Header().Set("Content-Security-Policy", strings.Replace(policy, "img-src 'self' data:", "img-src 'self' data:; frame-src 'self'", 1))
 	}
 	return present(dress(body, h.store.ImageSize))
 }

@@ -65,12 +65,23 @@ test("a visitor finds an article through the directory and reads on in order", a
     await guest.locator(".cat-head input[type=search]").fill("Service");
     await guest.keyboard.press("Enter");
     await expect(guest).toHaveURL(/\/blog\/catalog\/\?q=Service$/);
-    if (await guest.locator(".header-search input").isVisible()) {
-      await guest.goto("/blog/");
-      await guest.locator(".header-search input").fill("网关");
-      await guest.keyboard.press("Enter");
-      await expect(guest).toHaveURL(/\/blog\/catalog\/\?q=/);
-    }
+    // The search over the page opens anywhere, answers while typing, and gives the focus back.
+    await guest.goto("/blog/");
+    const opener = guest.locator("[data-find]"), layer = guest.locator("dialog.find-box");
+    await opener.focus();
+    await guest.keyboard.press("/");
+    await guest.keyboard.type("网关");
+    await expect(layer.getByRole("link", { name: /最后看网关/ }).first()).toBeVisible();
+    await expect(layer.getByRole("status")).toContainText("找到");
+    expect(await still(guest)).toBeLessThanOrEqual(0);
+    await guest.keyboard.press("ArrowDown");
+    await expect(layer.locator(".layer-out a").first()).toBeFocused();
+    await guest.keyboard.press("Escape");
+    await expect(layer).toBeHidden();
+    await expect(opener).toBeFocused();
+    await opener.click();
+    await layer.getByRole("button", { name: "全部结果" }).click();
+    await expect(guest).toHaveURL(/\/blog\/catalog\/\?q=/);
     await guest.goto("/blog/catalog/");
 
     // Results while typing; an empty answer says so.
@@ -154,9 +165,21 @@ test("the directory opens over the article and gives the page back", async ({ pa
     await expect(panel).toBeHidden();
     expect(await still(page)).toBeLessThanOrEqual(0);
 
-    // With room, the tree stands beside the text and says where the reader is.
     await page.setViewportSize({ width: 1440, height: 900 });
     await ready(page, `${root}${shelf.first.id}/`);
+    if (root === "/blog/") {
+      // A public article gives its width to the text: the same door stays open.
+      await expect(page.locator(".cat-side")).toBeHidden();
+      await expect(opener).toBeVisible();
+      await opener.click();
+      await expect(panel.locator('[aria-current="page"]')).toContainText("QA 目录甲");
+      await page.keyboard.press("Escape");
+      await expect(opener).toBeFocused();
+      // The panel leaves its own step of the history; only then may the test go elsewhere.
+      await expect.poll(() => page.evaluate(() => Boolean(history.state?.asherPanel))).toBe(false);
+      continue;
+    }
+    // With room, the tree stands beside the text and says where the reader is.
     await expect(page.locator('.cat-side [aria-current="page"]')).toContainText("QA 目录甲", { timeout: 20000 });
     await expect(opener).toBeHidden();
   }
@@ -198,7 +221,7 @@ test("a case is shown to visitors only after its author said so", async ({ page,
     await expect.poll(async () => (await (await visitor.request.get("/blog/field/")).text()).includes("增加 17.6%"), { timeout: 45000, intervals: [4000] }).toBe(true);
 
     await guest.goto("/blog/field/?evidence=" + encodeURIComponent("真机实测") + "&component=SGLang");
-    const shown = guest.locator(".field-card").filter({ hasText: "QA 目录甲" });
+    const shown = guest.locator(".card").filter({ hasText: "QA 目录甲" });
     await expect(shown).toContainText("只测了一种长度");
     await expect(shown).toContainText("记录时间：未注明");
     expect(await still(guest)).toBeLessThanOrEqual(0);
@@ -210,7 +233,7 @@ test("a case is shown to visitors only after its author said so", async ({ page,
     await option.check();
     await expect(guest).toHaveURL(/component=SGLang$/);
     await expect(guest.locator(".field-chosen")).toContainText("SGLang");
-    await expect(filters.getByRole("button", { name: "查看 1 篇" })).toBeInViewport();
+    await expect(filters.getByRole("button", { name: "查看 1 张" })).toBeInViewport();
     await filters.getByRole("link", { name: "重置" }).click();
     await expect(guest).toHaveURL(/\/blog\/field\/$/);
     await expect(option).not.toBeChecked();
@@ -247,6 +270,10 @@ test("every category stands on the front, and opens beside its own plan", async 
   await expect(category(page)).toBeVisible();
   await expect(page.locator("main .stage canvas")).toHaveAttribute("data-ready", "", { timeout: 20000 });
   await expect(page.locator("main .stage")).not.toContainText("技术专题");
+  // The picture does not vanish when the graphics card takes its context back.
+  const canvas = page.locator("main .stage canvas");
+  await canvas.evaluate((node: HTMLCanvasElement) => node.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext());
+  await expect.poll(() => canvas.evaluate((node: HTMLCanvasElement) => Boolean(node.getContext("2d")) && node.dataset.ready === "")).toBe(true);
   await expect(page.locator("#article-results .article-card").first()).toBeVisible();
   await expect(page.locator("#article-results").getByRole("link", { name: /^技术(?:栈索引|目录)/ })).toHaveCount(0);
   expect(await still(page)).toBeLessThanOrEqual(0);
@@ -289,25 +316,32 @@ test("every category stands on the front, and opens beside its own plan", async 
     const guest = await visitor.newPage();
     guest.on("console", (message) => { if (/Content Security Policy|Refused/.test(message.text())) errors.push(message.text()); });
     await ready(guest, "/blog/");
-    const canvas = guest.locator("main .stage canvas");
-    await expect(canvas).toHaveAttribute("data-ready", "", { timeout: 20000 });
+    const small = guest.viewportSize()!.width < 900;
     expect(await still(guest)).toBeLessThanOrEqual(0);
     await expect(guest.getByRole("heading", { level: 1 })).toBeInViewport();
-    // On a small window the first screen says where one is and leads on, and the picture covers nothing.
-    if (guest.viewportSize()!.width <= 860) {
-      for (const link of [guest.getByRole("link", { name: "进入技术目录" }), guest.locator(".stage-ways").getByRole("link", { name: "最新文章" }), category(guest)]) {
-        await expect(link).toBeInViewport({ ratio: 1 });
-        await link.click({ trial: true });
-      }
+    // The drawing names the chapter at its part; a small window lists the names below it.
+    const chapter = small ? guest.locator(".layers a").filter({ hasText: "Kubernetes" }) : guest.locator("svg.plate:visible a").filter({ hasText: "Kubernetes" });
+    await expect(chapter).toHaveCount(1);
+    await expect(chapter).toBeVisible();
+    await expect(guest.locator(".recent .row").getByRole("link", { name: /^技术(?:栈索引|目录)/ })).toHaveCount(0);
+    if (!small) {
+      // Reached with the keyboard, the chapter says what it holds; left, the text goes again.
+      const told = guest.locator(".reads > :visible");
+      await expect(told).toHaveCount(0);
+      await guest.locator("[data-tone]").focus();
+      await guest.keyboard.press("Tab");
+      await expect(chapter).toBeFocused();
+      await expect(told).toContainText("Kubernetes，3 篇");
+      await expect(told).toContainText("对象与流量");
+      await guest.keyboard.press("Tab");
+      await expect(told).toHaveCount(0);
     }
-    // The picture does not vanish when the graphics card takes its context back.
-    await canvas.evaluate((node: HTMLCanvasElement) => node.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext());
-    await expect.poll(() => canvas.evaluate((node: HTMLCanvasElement) => Boolean(node.getContext("2d")) && node.dataset.ready === "")).toBe(true);
-    await category(guest).click();
+    await chapter.click();
     await expect(guest).toHaveURL(/\/blog\/catalog\/01\/$/);
     await expect(guest.locator(".part ol a")).toHaveText(titles);
+    // An old address of a division lists what belongs to it.
     await guest.goto("/blog/?topic=" + encodeURIComponent("技术专题"));
-    await expect(category(guest)).toBeVisible();
+    await expect(guest.locator("main").getByRole("link", { name: "Kubernetes", exact: true })).toHaveAttribute("href", "/blog/catalog/01/");
     expect(errors).toEqual([]);
   } finally {
     await visitor.close();
@@ -365,25 +399,19 @@ test("the front does not jump while the classification loads", async ({ page }) 
   }
 });
 
-test("without WebGL the same rings are drawn flat", async ({ page, browser, baseURL }) => {
+test("without WebGL the same rings are drawn flat", async ({ page }) => {
   test.slow();
-  const visitor = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: page.viewportSize()! });
-  try {
-    const guest = await visitor.newPage();
-    await guest.addInitScript(() => {
-      const real = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
-        return kind === "webgl2" ? null : Reflect.apply(real, this, [kind, ...rest]);
-      } as typeof real;
-    });
-    for (const address of ["/blog/", "/blog/catalog/01/"]) {
-      await ready(guest, address);
-      const canvas = guest.locator("main canvas.stage-art");
-      await expect(canvas).toHaveAttribute("data-ready", "", { timeout: 20000 });
-      expect(await canvas.evaluate((node: HTMLCanvasElement) => new Set(node.getContext("2d")!.getImageData(0, 0, node.width, node.height).data).size)).toBeGreaterThan(4);
-    }
-  } finally {
-    await visitor.close();
+  await page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return kind === "webgl2" ? null : Reflect.apply(real, this, [kind, ...rest]);
+    } as typeof real;
+  });
+  for (const address of ["/articles/", "/articles/?topic=01"]) {
+    await page.goto(address);
+    const canvas = page.locator("main canvas.stage-art");
+    await expect(canvas).toHaveAttribute("data-ready", "", { timeout: 20000 });
+    expect(await canvas.evaluate((node: HTMLCanvasElement) => new Set(node.getContext("2d")!.getImageData(0, 0, node.width, node.height).data).size)).toBeGreaterThan(4);
   }
 });
 
@@ -400,6 +428,7 @@ test("lists, search and routes say where the reader was", async ({ page, browser
     await expect(body.locator(".cat-chapter").first()).toBeVisible();
     await expect(guest).toHaveURL(/\/blog\/catalog\/$/);
     await expect(guest).toHaveTitle(/^技术目录/);
+    await expect(guest.getByRole("heading", { level: 1 })).toHaveText("文章");
     // An answer that arrives after the field was emptied changes nothing.
     await guest.route("**/blog/catalog/?part=body**", async (route) => { await new Promise((resolve) => setTimeout(resolve, 700)); await route.continue().catch(() => undefined); });
     await field.fill("网关");
@@ -409,14 +438,16 @@ test("lists, search and routes say where the reader was", async ({ page, browser
     await expect(body.locator(".cat-chapter").first()).toBeVisible();
     await guest.unroute("**/blog/catalog/?part=body**");
 
-    // A search begun among the points of knowledge ends there again.
+    // The points of knowledge are narrowed where they stand; the button asks everywhere.
     await guest.goto("/blog/catalog/?view=components");
-    await field.fill("Service");
-    await field.press("Enter");
-    await expect(guest).toHaveURL(/view=components/);
-    await field.fill("");
-    await expect(body.locator(".cat-jumps a").first()).toBeVisible();
-    await expect(guest).toHaveURL(/\?view=components$/);
+    const points = guest.getByLabel("在知识点里找");
+    await points.fill("endpointslice");
+    await expect(guest.locator(".points li:visible")).toHaveText(["EndpointSlice 怎么看"]);
+    await points.fill("没有这个知识点");
+    await expect(guest.locator(".points li:visible")).toHaveCount(0);
+    await points.fill("Service");
+    await guest.getByRole("button", { name: "搜全部文章" }).click();
+    await expect(guest).toHaveURL(/\/blog\/catalog\/\?q=Service$/);
     await guest.goto("/blog/catalog/");
 
     // Back from a result: the same words, and the focus on the same row.
@@ -452,8 +483,8 @@ test("a long category can be searched, and its sections chosen", async ({ page, 
     await guest.route("**/blog/catalog/01/", async (route) => {
       const answer = await route.fetch();
       const lessons = Array.from({ length: 40 }, (_, index) => `<li><a href="/blog/${shelf.first.id}/"><span class="part-number">${String(index + 1).padStart(3, "0")}</span><span>第 ${index + 1} 次练习</span></a></li>`).join("");
-      const html = (await answer.text()).replace('<div class="split-text">', '<div class="split-text"><form class="split-tools" action="/blog/catalog/" data-name="Go"><input type="search" aria-label="在「Go」里找"><select aria-label="跳到小节"><option>对象与流量</option><option>课程</option></select></form>')
-        .replace("</section></div>", `</section><section class="part" id="01.99" tabindex="-1"><h2>课程</h2><ol>${lessons}</ol></section></div>`);
+      const html = (await answer.text()).replace(/<div class="split-text"[^>]*>/, '$&<form class="bar split-tools" action="/blog/catalog/" data-name="Go"><div class="wrap in-page"><input type="search" name="q" aria-label="在「Go」里找"><button type="submit" data-everywhere>搜全部文章</button><select aria-label="跳到小节"><option>对象与流量</option><option>练习</option></select></div></form>')
+        .replace("</section></div></div>", `</section><section class="part" id="01.99" tabindex="-1"><h2>练习</h2><ol class="list">${lessons}</ol></section></div></div>`);
       await route.fulfill({ response: answer, body: html });
     });
     await ready(guest, "/blog/catalog/01/");
@@ -467,7 +498,7 @@ test("a long category can be searched, and its sections chosen", async ({ page, 
     await expect(guest.locator(".split-found a")).toHaveAttribute("href", /\/blog\/catalog\/\?q=/);
     await field.fill("");
     await expect(shown).toHaveCount(43);
-    await guest.getByLabel("跳到小节").selectOption("课程");
+    await guest.getByLabel("跳到小节").selectOption("练习");
     await expect.poll(async () => guest.locator('[id="01.99"] h2').evaluate((heading) => Math.round(heading.getBoundingClientRect().top))).toBeLessThan(260);
     await expect(field).toBeInViewport();
     expect(await still(guest)).toBeLessThanOrEqual(0);
@@ -494,49 +525,71 @@ test("a long category can be searched, and its sections chosen", async ({ page, 
   }
 });
 
-test("the open menu is plain, and the contents follow the text", async ({ browser, baseURL }) => {
+test("the open menu of the space is plain", async ({ browser, baseURL }) => {
+  test.slow();
+  for (const colorScheme of ["light", "dark"] as const) {
+    const own = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, colorScheme, storageState: await owner.storageState() });
+    try {
+      const page = await own.newPage();
+      await page.goto("/articles/");
+      await openMenu(page, "分类");
+      // Nothing is painted over the names on a small window.
+      expect(await page.locator(".menu-all .menu-panel").evaluate((panel) => getComputedStyle(panel, "::before").content)).toMatch(/^(none|normal)$/);
+      await expect(page.locator(".site-nav").getByRole("link", { name: "技术目录", exact: true })).toBeInViewport();
+      // The page of entries holds the focus. Closed with Escape it gives the focus to a button at the very top,
+      // which takes a scrolled page up with it; the place in the text is not kept here.
+      await page.goto(`/articles/${shelf.first.id}/`);
+      await expect(page.locator("#article-body")).toContainText("正文。");
+      await openMenu(page);
+      for (let step = 0; step < 30; step++) {
+        await page.keyboard.press("Tab");
+        expect(await page.evaluate(() => document.activeElement === document.body || Boolean(document.activeElement?.closest(".site-header")))).toBe(true);
+      }
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".menu-button")).toBeFocused();
+      // Opening the whole tree keeps the pressed button in sight.
+      await page.setViewportSize({ width: 1440, height: 700 });
+      await page.goto(`/articles/${shelf.first.id}/`);
+      await page.locator(".cat-locate").focus();
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(600);
+      await expect(page.locator(".cat-locate")).toBeFocused();
+      await expect(page.locator(".cat-locate")).toBeInViewport();
+    } finally {
+      await own.close();
+    }
+  }
+});
+
+test("a public page has one bar for every window, and the contents follow the text", async ({ browser, baseURL }) => {
   test.slow();
   for (const colorScheme of ["light", "dark"] as const) {
     const visitor = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, colorScheme });
     try {
       const guest = await visitor.newPage();
-      await ready(guest, "/blog/");
-      await openMenu(guest, "分类");
-      // Nothing is painted over the names on a small window.
-      expect(await guest.locator(".menu-all .menu-panel").evaluate((panel) => getComputedStyle(panel, "::before").content)).toMatch(/^(none|normal)$/);
-      await expect(guest.locator(".site-nav").getByRole("link", { name: "技术目录", exact: true })).toBeInViewport();
-      // The entry of the open page can be read as well.
+      await ready(guest, "/blog/catalog/"); // Answers only once the directory is known.
+      await guest.goto("/blog/");
+      // Every entry is in the bar itself: nothing has to be opened first.
+      for (const name of ["文章", "最近发布"]) await expect(guest.getByRole("navigation", { name: "主导航" }).getByRole("link", { name, exact: true })).toBeInViewport({ ratio: 1 });
+      for (const button of [guest.locator("[data-find]"), guest.locator("[data-tone]")]) {
+        await expect(button).toBeInViewport({ ratio: 1 });
+        await expect(button).toHaveAccessibleName(/./);
+      }
+      expect(await still(guest)).toBeLessThanOrEqual(0);
+      // The entry of the open page can be told from its ground.
       await ready(guest, "/blog/catalog/");
-      // The page has its own field; there is no second one above it.
-      await expect(guest.locator(".header-search, .nav-search").filter({ visible: true })).toHaveCount(0);
-      await openMenu(guest, "分类");
-      const [ink, paper] = await guest.locator(".site-nav > a[aria-current]").evaluate((link) => [getComputedStyle(link).color, getComputedStyle(link.closest(".site-nav")!).backgroundColor]
+      const here = guest.locator(".site-header nav a[aria-current]");
+      await expect(here).toHaveText("文章");
+      const [ink, paper] = await here.evaluate((link) => [getComputedStyle(link).color, getComputedStyle(document.body).backgroundColor]
         .map((colour) => (/[\d.]+/g[Symbol.match](colour) || []).slice(0, 3).reduce((sum, part) => sum + Number(part), 0)));
       expect(Math.abs(ink - paper)).toBeGreaterThan(250);
       await guest.setViewportSize({ width: 1440, height: 700 });
       await ready(guest, `/blog/${shelf.first.id}/`);
       const contents = guest.locator(".contents-side a");
-      const count = await contents.count();
-      if (count) {
+      if (await contents.count()) {
         await guest.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
         await expect(contents.last()).toHaveAttribute("aria-current", "true");
       }
-      // Past the cover the bar is the ordinary one, says how far one is, and there is a way back up.
-      await guest.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
-      const bar = () => guest.locator(".site-header").evaluate((node) => getComputedStyle(node).backgroundColor);
-      await expect.poll(bar).toBe(colorScheme === "light" ? "rgb(255, 255, 255)" : "rgb(22, 26, 37)");
-      expect(await guest.locator(".read-line").evaluate((node) => node.getBoundingClientRect().width / innerWidth)).toBeGreaterThan(0.95);
-      await guest.getByRole("button", { name: "返回顶部" }).click();
-      await expect.poll(() => guest.evaluate(() => scrollY)).toBe(0);
-      await expect(guest.getByRole("button", { name: "返回顶部" })).toBeHidden();
-      await expect.poll(bar).toBe("rgb(10, 15, 32)");
-      // Opening the whole tree keeps the pressed button in sight.
-      await guest.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
-      await guest.locator(".cat-locate").focus();
-      await guest.keyboard.press("Enter");
-      await guest.waitForTimeout(600);
-      await expect(guest.locator(".cat-locate")).toBeFocused();
-      await expect(guest.locator(".cat-locate")).toBeInViewport();
     } finally {
       await visitor.close();
     }
@@ -562,16 +615,17 @@ test("what covers the page keeps the reader's place and focus", async ({ browser
     await guest.waitForTimeout(400);
     await expect(table).toBeInViewport();
 
-    // The page of entries holds the focus, and gives the place back.
+    // The search over the page keeps the focus inside, and gives the place back.
     await guest.setViewportSize({ width: 390, height: 844 });
     await guest.evaluate(() => scrollTo({ top: 1500, behavior: "instant" }));
-    await openMenu(guest);
-    for (let step = 0; step < 30; step++) {
+    await guest.keyboard.press("/");
+    await expect(guest.locator("dialog.find-box input")).toBeFocused();
+    for (let step = 0; step < 6; step++) {
       await guest.keyboard.press("Tab");
-      expect(await guest.evaluate(() => document.activeElement === document.body || Boolean(document.activeElement?.closest(".site-header")))).toBe(true);
+      expect(await guest.evaluate(() => document.activeElement === document.body || Boolean(document.activeElement?.closest("dialog")))).toBe(true);
     }
     await guest.keyboard.press("Escape");
-    await expect(guest.locator(".menu-button")).toBeFocused();
+    await expect(guest.locator("dialog.find-box")).toBeHidden();
     expect(Math.abs(await guest.evaluate(() => scrollY) - 1500)).toBeLessThan(3);
 
     // The panel follows the window as well.
@@ -615,9 +669,16 @@ test("without scripts the directory is a page of links", async ({ context, baseU
     await page.setViewportSize({ width: 390, height: 844 });
     await page.locator("[data-catalog-panel]").click();
     await expect(page).toHaveURL(/\/blog\/catalog\/01\//);
-    // The entries of the bar are plain disclosures, reachable on any window.
-    await page.locator(".menu-item > summary").first().click();
-    await expect(page.locator(".menu-item[open]").getByRole("link", { name: "Kubernetes", exact: true })).toBeVisible();
+    // The entries of the bar are plain links on any window, and so is the way to the search.
+    await page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: "文章", exact: true }).click();
+    await expect(page.locator("main").getByRole("link", { name: "Kubernetes", exact: true })).toBeVisible();
+    await page.goto("/blog/");
+    await expect(page.locator(".layers a").filter({ hasText: "Kubernetes" })).toHaveAttribute("href", "/blog/catalog/01/");
+    await page.locator("[data-find]").click();
+    await expect(page).toHaveURL(/\/blog\/catalog\/#cat-q$/);
+    await page.locator("#cat-q").fill("Service");
+    await page.keyboard.press("Enter");
+    await expect(page.locator("main").getByRole("link", { name: /Service 详解/ }).first()).toBeVisible();
     await page.goto("/blog/catalog/?q=service");
     await expect(page.locator("main").getByRole("link", { name: /Service 详解/ }).first()).toBeVisible();
   } finally {

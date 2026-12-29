@@ -1,22 +1,104 @@
 /** Public article pages: the text is complete without this file. It only adds
  * ways to read what the server already sent. */
 import '../reader-kit/kit.css';
+import { control, edges } from '../reader-kit/dom';
 import { wordWrap } from '../reader-kit/headline';
 import { enhanceCode } from '../reader-kit/code';
 import { enhanceImages } from '../reader-kit/image';
 import { enhanceTables } from '../reader-kit/table';
-import { followContents } from '../reader-kit/contents';
-import { showLength } from './length';
+import { initLeaving, initPanel, initSharing } from '../reader-kit/nav';
+import { rememberArticle } from '../reader-kit/recent';
+import { initContents, initStrip } from './toc';
 
-const headline = document.querySelector<HTMLElement>('.title-headline');
-if (headline) wordWrap(headline);
-followContents(document.querySelectorAll<HTMLElement>('.contents-side, .contents-inline'));
 const body = document.querySelector<HTMLElement>('.prose');
-if (body) showLength(body);
+initContents();
+initStrip();
+rememberArticle();
+
+/* The chapters over the page, and the way out of a route. */
+const tree = document.querySelector<HTMLElement>('.cat-tree');
+function around() {
+  const opener = document.querySelector<HTMLAnchorElement>('[data-catalog-panel]');
+  if (tree && opener) initPanel(tree, opener);
+  const pager = document.querySelector<HTMLElement>('.pager');
+  if (pager) initSharing(pager);
+}
+around();
+initLeaving(async (href) => {
+  const response = await fetch(href);
+  if (!response.ok) throw new Error(String(response.status));
+  return new DOMParser().parseFromString(await response.text(), 'text/html');
+}, around);
+
+/** Long output shows its beginning, in a box that scrolls, and says how long it is. */
+function limitOutput(root: ParentNode) {
+  root.querySelectorAll<HTMLElement>('.code-container.is-long').forEach((box) => {
+    const pre = box.querySelector('pre'), lines = (pre?.textContent || '').trimEnd().split('\n').length;
+    if (!pre) return;
+    const label = `展开全部 ${lines} 行`;
+    const more: HTMLButtonElement = control(label, 'code-more', () => {
+      const whole = box.classList.toggle('is-whole');
+      more.textContent = whole ? '收起' : label;
+      more.setAttribute('aria-expanded', String(whole));
+      if (!whole) box.scrollIntoView({ block: 'nearest' });
+    });
+    more.setAttribute('aria-expanded', 'false');
+    box.append(more);
+    // The shared tools stop the keyboard only where a line is too long.
+    const reach = () => { if (!pre.hasAttribute('tabindex') && pre.scrollHeight > pre.clientHeight + 1) pre.tabIndex = 0; };
+    new MutationObserver(reach).observe(pre, { attributes: true, attributeFilter: ['tabindex'] });
+    reach();
+  });
+}
+
+/** A table that does not fit keeps the column that names its rows. */
+function keepNames(root: ParentNode) {
+  root.querySelectorAll<HTMLElement>('.table-wrap').forEach((area) => {
+    const table = area.querySelector('table');
+    if (!table || (table.rows[0]?.cells.length || 0) < 3) return;
+    let width = 0;
+    const settle = () => {
+      if (area.clientWidth === width) return;
+      width = area.clientWidth;
+      area.classList.remove('pinned');
+      area.classList.toggle('pinned', area.scrollWidth > area.clientWidth + 1);
+    };
+    settle();
+    new ResizeObserver(settle).observe(area);
+  });
+}
+
+/** Says on a box that scrolls sideways whether there is more on either side. */
+function markEdges(root: ParentNode) {
+  root.querySelectorAll<HTMLElement>('.code-container > pre, .table-wrap').forEach((area) => {
+    const mark = () => {
+      const now = edges(area);
+      area.classList.toggle('more-left', now.before);
+      area.classList.toggle('more-right', now.after);
+    };
+    area.addEventListener('scroll', () => requestAnimationFrame(mark), { passive: true });
+    // An observer of its own: the shared tools keep only one for each element.
+    const watch = new ResizeObserver(mark);
+    watch.observe(area);
+    if (area.firstElementChild) watch.observe(area.firstElementChild);
+  });
+}
+
 if (body && !body.dataset.kit) {
   body.dataset.kit = 'ready';
+  // Headings end their lines between words, as the title does.
+  body.querySelectorAll<HTMLElement>('h2, h3, h4').forEach((heading) => { if (!heading.firstElementChild) wordWrap(heading); });
+  body.querySelectorAll<HTMLInputElement>('li > input').forEach((box) => box.setAttribute('aria-label', box.parentElement!.textContent!.trim()));
+  // Every block that scrolls is a place of its own, so each has a name of its own.
+  body.querySelectorAll('.code-container').forEach((box, index) => {
+    box.querySelector('pre')?.setAttribute('aria-label', `${box.querySelector('.code-language')?.textContent || 'CODE'} 代码，第 ${index + 1} 段，可横向滚动`);
+  });
   enhanceCode(body);
+  limitOutput(body);
   enhanceTables(body);
+  keepNames(body);
+  body.querySelectorAll('.table-wrap').forEach((area, index) => area.setAttribute('aria-label', `第 ${index + 1} 张${area.getAttribute('aria-label') || '表格'}`));
+  markEdges(body);
   enhanceImages(body);
   if (body.querySelector('code.language-mermaid')) void import('./diagram').then(({ enhanceDiagrams }) => enhanceDiagrams(body)).catch(() => undefined);
   if (body.querySelector('.math')) void Promise.all([import('../scripts/math'), import('../reader-kit/formula')])

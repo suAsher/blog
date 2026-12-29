@@ -11,21 +11,14 @@ import (
 	"asher.space/auth/content"
 )
 
-const (
-	pageSize  = 24 // articles on one page of a plain list
-	freshSize = 9
-
-	// Said above the classification when the site has no description of its own.
-	motto = "从 Linux、Go 写到 GPU 集群和推理服务，按章整理，随时能查。"
-)
+const pageSize = 24 // articles on one page of a plain list
 
 type listPage struct {
 	Tag          string
-	Latest       bool
-	Browse       *catalog.Browse
+	Topic        *catalog.Browse // a part of the classification an old address asks for
+	Front        *frontPage
 	Documents    []content.PublicSummary
 	Rows         []listRow // one page of the documents
-	Fresh        []listRow // the newest articles, below the classification
 	Older, Newer string
 	Page, Pages  int
 }
@@ -33,20 +26,19 @@ type listPage struct {
 // listRow is an article with the chapter it belongs to.
 type listRow struct {
 	content.PublicSummary
-	Place string
-	Hue   int
+	Place, Address string
 }
 
 func (l library) row(d content.PublicSummary) listRow {
 	row := listRow{PublicSummary: d}
 	if p := l.directory.Place(d.ID); p != nil {
-		row.Place, row.Hue = p.Chapter.Title, l.directory.Hue(p.Chapter.Key)
+		row.Place, row.Address = p.Chapter.Title, catalogPath+p.Chapter.Key+"/"
 	}
 	return row
 }
 
-// list is the front page. With a directory it shows every topic on its own;
-// without one, or on request, the articles in the order they were published.
+// list is the front page; on request it is the articles by their time or by one
+// tag. A site without a directory shows them below its front.
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	index, err := h.index()
 	if err != nil {
@@ -54,15 +46,21 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	view := &listPage{Tag: strings.TrimSpace(q.Get("tag")), Latest: q.Get("view") == "latest"}
+	view := &listPage{Tag: strings.TrimSpace(q.Get("tag"))}
 	if len([]rune(view.Tag)) > 64 {
 		view.Tag = ""
 	}
 	topic, directory := strings.TrimSpace(q.Get("topic")), !index.directory.Empty()
-	canonical, title := "/blog/", h.site.Title
+	latest, section := q.Get("view") == "latest", ""
+	canonical, title, description := "/blog/", h.site.Title, h.site.Description
+	if description == "" && index.about != nil {
+		description = index.about.Description
+	}
+	if description == "" {
+		description = summary
+	}
 	switch {
 	case view.Tag != "":
-		view.Latest = false
 		for _, d := range index.Documents {
 			if slices.ContainsFunc(d.Tags, func(t string) bool { return strings.EqualFold(t, view.Tag) }) {
 				view.Documents = append(view.Documents, d)
@@ -73,21 +71,19 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		canonical, title = "/blog/?tag="+url.QueryEscape(view.Tag), "标签："+view.Tag+" · "+h.site.Title
-	case view.Latest || !directory:
-		view.Latest, view.Documents = true, slices.DeleteFunc(slices.Clone(index.Documents), func(d content.PublicSummary) bool { return directory && index.aside[d.ID] })
-		if directory {
-			canonical, title = "/blog/?view=latest", "最新文章 · "+h.site.Title
+		section, description = "catalog", "带「"+view.Tag+"」标签的文章。"
+	case latest || !directory:
+		view.Documents = slices.DeleteFunc(slices.Clone(index.Documents), func(d content.PublicSummary) bool { return directory && index.aside[d.ID] })
+		if !latest {
+			view.Front = index.front
+		} else if section = "latest"; directory {
+			canonical, title = "/blog/?view=latest", "最近发布 · "+h.site.Title
+			description = "新的在前，不含索引和导读。"
 		}
+	case topic == "":
+		view.Front = index.front
 	default:
-		own := site
-		own.Name, own.Motto = h.site.Title, h.site.Description
-		if own.Motto == "" && index.about != nil {
-			own.Motto = index.about.Description
-		}
-		if own.Motto == "" {
-			own.Motto = motto
-		}
-		browse, found, err := index.directory.Browse(own, topic)
+		browse, found, err := index.directory.Browse(site, topic)
 		if err != nil || !found {
 			h.notFound(w, index.about)
 			return
@@ -96,17 +92,8 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, catalogPath+topic+"/", http.StatusMovedPermanently)
 			return
 		}
-		view.Browse = &browse
-		if browse.Front && topic == "" {
-			for _, d := range index.Documents {
-				if !index.aside[d.ID] && len(view.Fresh) < freshSize {
-					view.Fresh = append(view.Fresh, index.row(d))
-				}
-			}
-		}
-		if topic != "" {
-			canonical, title = "/blog/?topic="+url.QueryEscape(topic), browse.Title+" · "+h.site.Title
-		}
+		view.Topic, section = &browse, "catalog"
+		canonical, title = "/blog/?topic="+url.QueryEscape(topic), browse.Title+" · "+h.site.Title
 	}
 	if view.Documents != nil {
 		n, _ := strconv.Atoi(q.Get("page"))
@@ -116,7 +103,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 			to := url.Values{}
 			if view.Tag != "" {
 				to.Set("tag", view.Tag)
-			} else if directory {
+			} else if latest && directory {
 				to.Set("view", "latest")
 			}
 			if n > 1 {
@@ -138,10 +125,10 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 			view.Rows = append(view.Rows, index.row(d))
 		}
 	}
-	description := h.site.Description
-	if description == "" && index.about != nil {
-		description = index.about.Description
+	back := ""
+	if view.Tag != "" && directory {
+		back = catalogPath
 	}
-	h.render(w, http.StatusOK, "list", page{Site: h.site, Title: title, Description: description, Section: "articles",
+	h.render(w, http.StatusOK, "list", page{Site: h.site, Back: back, Title: title, Description: description, Section: section, Front: view.Front != nil,
 		Canonical: canonical, Type: "website", List: view, About: index.about})
 }

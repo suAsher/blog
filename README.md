@@ -42,7 +42,7 @@ node scripts/local-private-server.mjs
 | 离线阅读与多设备 | [离线与同步](docs/offline-and-sync.md) |
 | 公开博客与 AI 问答 | [公开站点与 AI](docs/public-and-ai.md) |
 | 部署、更新与回滚 | [部署指南](docs/deployment.md)、[自托管参考](docs/self-hosting.md)、[Go 服务说明](auth/README.md) |
-| 参与开发 | [视觉规范](docs/design-system.md)、[验证记录](docs/qa/verification.md)、[项目 Skill](skills/asher-blog/SKILL.md) |
+| 参与开发 | [公开博客的设计规范](DESIGN.md)、[工作台的视觉规范](docs/design-system.md)、[验证记录](docs/qa/verification.md)、[项目 Skill](skills/asher-blog/SKILL.md) |
 
 ## 示例内容
 

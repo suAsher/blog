@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-//go:embed templates/*.html
+//go:embed templates/*.html templates/public/*.html
 var templateFiles embed.FS
 
 // Site says how one of the two sites writes its addresses. The pages are the
@@ -20,6 +20,7 @@ var templateFiles embed.FS
 type Site struct {
 	Article string // address of an article up to its ID
 	Catalog string // the directory page
+	Public  bool   // the look of the public site, from templates/public
 	Paths   bool   // chapters are paths (public pages) rather than a query (the private shell)
 	Tree    string // address of one chapter's branch, up to its number
 	List    string // all articles
@@ -98,6 +99,9 @@ var pages = func() *template.Template {
 	return template.Must(template.New("").Funcs(funcs).ParseFS(templateFiles, "templates/*.html"))
 }()
 
+// publicPages are the same templates with those of templates/public over them.
+var publicPages = template.Must(template.Must(pages.Clone()).Funcs(publicFuncs).ParseFS(templateFiles, "templates/public/*.html"))
+
 type branch struct {
 	View    view
 	Chapter *Chapter
@@ -142,9 +146,15 @@ func stepOf(t *Trail, id string) string {
 
 func (c *Catalog) view(site Site) view { return view{Catalog: c, Site: site, Counts: c.Counts()} }
 
-func render(name string, data any) (template.HTML, error) {
+// render fills one template. The public site has templates of its own for some
+// pieces; the others, and every piece of the signed-in site, are the shared ones.
+func render(site Site, name string, data any) (template.HTML, error) {
+	set := pages
+	if site.Public {
+		set = publicPages
+	}
 	var b bytes.Buffer
-	if err := pages.ExecuteTemplate(&b, name, data); err != nil {
+	if err := set.ExecuteTemplate(&b, name, data); err != nil {
 		return "", err
 	}
 	return template.HTML(b.String()), nil
@@ -198,19 +208,20 @@ func (c *Catalog) Page(site Site, ask Request) (Page, bool, error) {
 		v.Mode = "chapters"
 	}
 	var err error
-	if page.Body, err = render(name, v); err != nil {
+	if page.Body, err = render(site, name, v); err != nil {
 		return page, true, err
 	}
 	// An emptied search field shows what the directory opens with.
 	part := map[string]string{"search": "results", "chapters": "groups", "components": "components", "trails": "trails"}[v.Mode]
 	if part != "" {
-		if page.Results, err = render(part, v); err != nil {
+		if page.Results, err = render(site, part, v); err != nil {
 			return page, true, err
 		}
 	}
 	// The page of one chapter is the whole width: its own plan stands beside it.
-	if v.Mode != "chapter" {
-		page.Side, err = render("tree", v)
+	// No public page of the directory has the tree beside it.
+	if v.Mode != "chapter" && !site.Public {
+		page.Side, err = render(site, "tree", v)
 	}
 	return page, true, err
 }
@@ -261,13 +272,13 @@ func (c *Catalog) Around(site Site, id, trail, step string) (Around, error) {
 		}
 	}
 	var err error
-	if out.Crumbs, err = render("crumbs", v); err != nil {
+	if out.Crumbs, err = render(site, "crumbs", v); err != nil {
 		return out, err
 	}
-	if out.Pager, err = render("pager", v); err != nil {
+	if out.Pager, err = render(site, "pager", v); err != nil {
 		return out, err
 	}
-	out.Side, err = render("tree", v)
+	out.Side, err = render(site, "tree", v)
 	return out, err
 }
 
@@ -277,7 +288,7 @@ func (c *Catalog) Branch(site Site, key string) (template.HTML, bool, error) {
 	if chapter == nil {
 		return "", false, nil
 	}
-	body, err := render("branch", branch{View: c.view(site), Chapter: chapter, Full: true})
+	body, err := render(site, "branch", branch{View: c.view(site), Chapter: chapter, Full: true})
 	return body, true, err
 }
 

@@ -150,6 +150,11 @@ func (s *Store) saveFieldLocked(state *fieldFile) error {
 	if err != nil || len(data) > maxFieldBytes || len(state.Records) > maxFieldCases {
 		return bad(413, "工程现场的记录太多，请先整理。")
 	}
+	return s.replaceFieldLocked("field.json", data)
+}
+
+// replaceFieldLocked writes a file of the field log whole or not at all.
+func (s *Store) replaceFieldLocked(target string, data []byte) error {
 	release, err := s.reserveSpace(int64(len(data)))
 	if err != nil {
 		return err
@@ -175,7 +180,7 @@ func (s *Store) saveFieldLocked(state *fieldFile) error {
 	if err == nil {
 		err = file.Sync()
 	}
-	if closeErr := file.Close(); err != nil || closeErr != nil || directory.Rename(name, "field.json") != nil {
+	if closeErr := file.Close(); err != nil || closeErr != nil || directory.Rename(name, target) != nil {
 		return failed
 	}
 	return nil
@@ -274,6 +279,8 @@ func (s *Store) FieldHTTP(w http.ResponseWriter, r *http.Request) {
 			return nil
 		})
 		fieldAnswer(w, record, err)
+	case action == "chart" && r.Method == "PUT":
+		s.fieldChart(w, r, id)
 	case (action == "show" || action == "hide") && r.Method == "POST":
 		var value struct {
 			Version int `json:"version"`
