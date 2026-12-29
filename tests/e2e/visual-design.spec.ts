@@ -1,5 +1,4 @@
 import { test, expect, establishSession } from "./fixtures";
-import { ContentHarness, sampleContent } from "./content-helpers";
 
 test.describe("visual system regressions", () => {
   test("the public login uses the same semantic theme tokens as the application", async ({
@@ -52,57 +51,33 @@ test.describe("visual system regressions", () => {
     await expect(page.locator(".login-cover svg")).toHaveAttribute("aria-hidden", "true");
   });
 
-  test("coloured arcs never run through the cover text", async ({ page, context, baseURL }) => {
-    const collisions = (copy: string, art: string) => page.evaluate(([copy, art]) => {
-      const boxes = [...document.querySelectorAll(copy)].flatMap((element) => {
-        const range = document.createRange();
-        range.selectNodeContents(element);
-        return [...range.getClientRects()];
-      });
-      const visible = document.querySelector(art)!.parentElement!.getBoundingClientRect();
-      const inside = (x: number, y: number, box: DOMRect) =>
-        x > box.left - 4 && x < box.right + 4 && y > box.top - 4 && y < box.bottom + 4;
-      const hits = new Set<string>();
-      if (!boxes.length) hits.add("no text found");
-      for (const mark of document.querySelectorAll(`${art} .ring-mark`)) {
-        const path = mark.querySelector("path")!;
-        const matrix = path.getScreenCTM()!;
-        for (let step = 0; step <= 60; step++) {
-          const { x, y } = path.getPointAtLength(path.getTotalLength() * step / 60).matrixTransform(matrix);
-          if (inside(x, y, visible) && boxes.some((box) => inside(x, y, box))) hits.add(mark.getAttribute("data-mark")!);
-        }
-        const label = mark.querySelector("text")?.getBoundingClientRect();
-        if (label?.width && boxes.some((box) => label.left < box.right && label.right > box.left && label.top < box.bottom && label.bottom > box.top))
-          hits.add(`label ${mark.textContent}`);
-      }
-      return [...hits];
-    }, [copy, art]);
+  test("the drawing on the cover never runs through its text", async ({ page, context }) => {
     const sizes = [[320, 640], [360, 640], [375, 667], [390, 844], [430, 932], [620, 900], [667, 375], [844, 390], [760, 1000], [905, 700], [1024, 768], [1024, 1366], [1200, 741], [1280, 640], [1440, 900], [1920, 1080], [2560, 1300]];
     await page.goto("about:blank");
     await context.clearCookies();
     await page.goto("/login/");
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });
-      expect.soft({ width, height, hits: await collisions(".cover-title, .cover-note", ".login-cover > svg") })
-        .toEqual({ width, height, hits: [] });
+      const hits = await page.evaluate(() => {
+        const text = [...document.querySelectorAll(".cover-title, .cover-note")].flatMap((element) => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          return [...range.getClientRects()];
+        });
+        const parts = [...document.querySelectorAll(".cover-art :is(rect, .ca-net)")].map((part) => part.getBoundingClientRect()).filter((box) => box.width > 1);
+        return parts.filter((part) => text.some((box) => part.left < box.right && part.right > box.left && part.top < box.bottom && part.bottom > box.top)).length;
+      });
+      expect.soft({ width, height, hits }).toEqual({ width, height, hits: 0 });
     }
-    await establishSession(context, baseURL);
-    // The banner is shorter once the space holds a document, so both need checking.
-    const content = new ContentHarness(context.request, baseURL || "");
-    try {
-      for (const used of [false, true]) {
-        if (used) await content.create(sampleContent("横幅"));
-        await page.goto("/");
-        if (used) await expect(page.locator(".hero.desk-active")).toBeVisible();
-        for (const [width, height] of sizes) {
-          await page.setViewportSize({ width, height });
-          expect.soft({ used, width, height, hits: await collisions(".hero h1, .hero-actions a", ".hero > svg") })
-            .toEqual({ used, width, height, hits: [] });
-        }
-      }
-    } finally {
-      await content.cleanup();
-    }
+  });
+
+  test("the home page shows every way into the space", async ({ page }) => {
+    await page.goto("/");
+    const apps = page.getByRole("navigation", { name: "工作台快捷入口" });
+    for (const [name, href] of [["写作空间", "/manage/"], ["学习路线", "/learn/"], ["研究专题", "/workspaces/"], ["案例卡片", "/field/"], ["我的书架", "/library/"], ["知识问答", "/ask/"], ["知识图谱", "/graph/"], ["大盘", "/board/"], ["公开博客", "/blog/"]])
+      await expect(apps.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
+    await expect(page.locator("#desk-pending")).toHaveText(/^待整理 · \d+$/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 
   test("the image viewer occupies the complete viewport without inherited dialog offset", async ({

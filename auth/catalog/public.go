@@ -12,8 +12,6 @@ import (
 // What only the public templates ask for.
 var publicFuncs = template.FuncMap{
 	"band":  plate.Band,
-	"tile":  plate.Tile,
-	"layer": plate.Layer,
 	"sign":  plate.Sign,
 	"sum":   func(a, b int) int { return a + b },
 	"ruler": func(v view, here string) []mark { return v.Catalog.ruler(here) },

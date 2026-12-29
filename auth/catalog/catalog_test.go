@@ -232,7 +232,7 @@ func TestDivisionsUnitsAndCards(t *testing.T) {
 		t.Error("an unknown topic was found")
 	}
 	menu, err := c.Menu(site)
-	if err != nil || strings.Count(string(menu), "<details") != 1 || !strings.Contains(string(menu), `data-hue="0" data-title="研习室"`) || !strings.Contains(string(menu), `href="/articles/?topic=02"`) || strings.Contains(string(menu), ">课程<") {
+	if err != nil || strings.Count(string(menu), "<details") != 1 || !strings.Contains(string(menu), `<span>研习室</span>`) || !strings.Contains(string(menu), `data-lv="02"`) || strings.Contains(string(menu), ">课程<") {
 		t.Errorf("menu %v %s", err, menu)
 	}
 }
@@ -246,7 +246,7 @@ func TestAnIndexWithoutDivisionsStaysReadable(t *testing.T) {
 	c := Build(append(docs, Doc{ID: id(900), Title: "技术栈索引｜全部", Source: index}))
 	site := Site{Article: "/a/", Catalog: "/c/", List: "/a/", Topic: "/a/?topic=", Latest: "/a/?view=latest"}
 	menu, _ := c.Menu(site)
-	if strings.Count(string(menu), "data-rings=") != 7 {
+	if strings.Count(string(menu), `class="lv-title"`) != 7 {
 		t.Errorf("seven chapters are seven entries: %s", menu)
 	}
 }

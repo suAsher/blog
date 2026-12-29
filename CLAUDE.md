@@ -4,8 +4,8 @@ Astro + TypeScript 的工作台，加一个 Go 服务（`auth/`）。公开博�
 
 ## 改界面之前
 
-- 公开博客：先读 [DESIGN.md](DESIGN.md)。颜色、字号、间距用 `auth/public/css/base.css` 里的变量。
-- 登录后的工作台：先读 [docs/design-system.md](docs/design-system.md)。
+- 两边用同一套设计，先读 [DESIGN.md](DESIGN.md)。公开博客：颜色、字号、间距用 `auth/public/css/base.css` 里的变量。
+- 登录后的工作台：再读 [docs/design-system.md](docs/design-system.md)，变量在 `src/styles/tokens.css`。
 - 两边共用 `src/reader-kit/` 和 `auth/catalog/`。改公开站时工作台不能变，`auth/catalog/golden_test.go` 会逐字节核对。
 
 ## 必须守住

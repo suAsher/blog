@@ -596,3 +596,46 @@ body:has(.side-by[open]) .tray {
   margin-left: 8px;
   font-weight: 400;
 }
+/* 三类入口：再点一次就取消 */
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+.kinds a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 14px 20px;
+  border-radius: 20px;
+  background: var(--card);
+  transition: background-color 0.2s;
+}
+.kinds a:hover {
+  background: var(--fill);
+}
+.kinds span {
+  color: var(--ink-3);
+  font-size: max(12px, 0.9375rem);
+}
+.kinds small {
+  grid-column: 1 / -1;
+  color: var(--ink-3);
+  font-size: max(12px, 0.875rem);
+}
+.kinds a[aria-current] {
+  background: var(--accent-fill);
+}
+.kinds a[aria-current] > * {
+  color: #fff;
+}
+@media (max-width: 899px) {
+  .kinds {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .kinds a {
+    padding: 11px 18px;
+  }
+}

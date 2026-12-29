@@ -81,3 +81,15 @@ func TestReaderFilesAndDrawingPageStayApart(t *testing.T) {
 		t.Errorf("policy for diagrams: %s", got)
 	}
 }
+
+func TestEveryBuiltFileCanBeServed(t *testing.T) {
+	entries, err := readerFiles.ReadDir("reader")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if entry.IsDir() {
+			t.Errorf("%s is a folder: nothing below it is ever served", entry.Name())
+		}
+	}
+}

@@ -116,6 +116,13 @@ func (s *authServer) serve(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(204)
 			return
 		}
+		// Who comes to the bare address without ever having signed in here wants the
+		// blog. A session that has run out still leads to the form.
+		if _, err := r.Cookie(cookieName); err != nil && r.Header.Get("X-Forwarded-Uri") == "/" {
+			w.Header().Set("Location", "/blog/")
+			w.WriteHeader(http.StatusFound)
+			return
+		}
 		next := safeNext(r.Header.Get("X-Forwarded-Uri"))
 		w.Header().Set("Location", "/login/?next="+url.QueryEscape(next))
 		w.WriteHeader(http.StatusFound)

@@ -1,4 +1,5 @@
 import { ApiError, requestJSON } from '../lib/documents';
+import { initLevels } from '../reader-kit/levels';
 import { initMenu, markHere } from '../reader-kit/menu';
 import { forgetArticle } from '../reader-kit/recent';
 
@@ -9,8 +10,9 @@ const place = document.getElementById('nav-content');
 const header = document.querySelector<HTMLElement>('.site-header');
 
 if (header) initMenu(header);
+initLevels();
 markHere();
-document.addEventListener('auth:clear', () => { forgetArticle(); try { sessionStorage.removeItem(KEPT); } catch { /* Nothing was kept. */ } });
+document.addEventListener('auth:clear', () => { forgetArticle(); try { sessionStorage.removeItem(KEPT); sessionStorage.removeItem('asher-levels'); for (const key of ['asher-member', 'asher-visitor-v1', 'asher-visitor-notes-v1']) localStorage.removeItem(key); } catch { /* Nothing was kept. */ } });
 
 if (place) {
   void requestJSON<{ menu: string; revision: string }>('/api/catalog/menu').then((fresh) => {
@@ -20,6 +22,7 @@ if (place) {
       place.innerHTML = fresh.menu;
       place.dataset.revision = fresh.revision;
       markHere();
+      initLevels();
     }
     try { sessionStorage.setItem(KEPT, JSON.stringify(fresh)); } catch { /* The menu loads again on the next page. */ }
   }).catch((error) => {

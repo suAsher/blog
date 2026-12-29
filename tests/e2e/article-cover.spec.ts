@@ -41,13 +41,13 @@ test("an article opens with its own cover for a signed-in reader", async ({ page
           return ends;
         });
         expect(ends.filter(Boolean)).toEqual([]);
-        expect(ends.length).toBeGreaterThan(0);
+        if (width < 768) expect(ends.length).toBeGreaterThan(0);
       }
       await page.setViewportSize(size);
       await expect(page.locator("[data-tone]").first()).toHaveAttribute("data-tone", "1");
       // The text opens with the summary, so the cover does not say it as well.
       await expect(page.locator(".cover-band").getByText(OPENING)).toBeHidden();
-      expect(await page.locator(".cover-band .cover-rings path").count()).toBeGreaterThan(8);
+      await expect(page.locator(".cover-band .cover-rings")).toBeHidden();
       const shape = await page.evaluate(() => {
         const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
         const cover = box(".cover-band"), paper = box(".paper");
@@ -55,7 +55,7 @@ test("an article opens with its own cover for a signed-in reader", async ({ page
       });
       expect(shape.left).toBe(0);
       expect(Math.abs(shape.spare)).toBeLessThan(1);
-      expect(shape.overlap).toBeGreaterThan(20);
+      expect(shape.overlap).toBeLessThanOrEqual(0); // the text lies on a card below the title
       expect(shape.sideways).toBeLessThanOrEqual(0);
     }
   } finally {

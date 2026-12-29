@@ -4,7 +4,6 @@ import ThemeInit from '../components/ThemeInit.astro';
 import ThemeMenu from '../components/ThemeMenu.astro';
 import NavigationTransitions from '../components/NavigationTransitions.astro';
 import QuickCapture from '../components/daily/QuickCapture.astro';
-import GrowthRings from '../components/GrowthRings.astro';
 import SyncStatus from '../components/SyncStatus.astro';
 import { exampleContentEnabled } from '../lib/examples';
 import '../styles/global.css';
@@ -12,8 +11,6 @@ import '../styles/graph.css';
 interface Props { title?: string; description?: string; active?: string; article?: boolean }
 const { title, description = '一个安静的角落，用来探索技术、连接知识，也留住思考。', active = '', article = false } = Astro.props;
 const includeExamples = exampleContentEnabled(process.env.BLOG_INCLUDE_EXAMPLES);
-// The home cover and the writing workspace have their own canvas; other pages share one.
-const backdrop = !['home', 'manage', 'board'].includes(active);
 const deskActive = ['home', 'inbox', 'learn', 'manage', 'workspaces', 'field', 'library', 'ask', 'graph', 'lab', 'about', 'board'].includes(active);
 ---
 <!doctype html>
@@ -58,7 +55,7 @@ const deskActive = ['home', 'inbox', 'learn', 'manage', 'workspaces', 'field', '
     <a class="skip-link" href="#main">跳到主要内容</a>
     <header class="site-header">
       <div class="header-row">
-        <a class="brand" href="/" aria-label="asher · 知识空间首页"><span class="brand-symbol" aria-hidden="true" data-glyph="a"></span><span>asher <i>·</i> <span class="brand-zh">知识空间</span></span></a>
+        <a class="brand" href="/" aria-label="asher · 知识空间首页"><span class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 26V10.5L11 4.5H17L23 10.5V26" class="mk-a"/><path d="M5 17H23" class="mk-b"/></svg></span><span>asher <i>·</i> <span class="brand-zh">知识空间</span></span></a>
         <nav id="site-nav" class="site-nav" aria-label="主导航">
           <div class="nav-content" id="nav-content">
             <a href="/articles/" aria-current={active === 'articles' ? 'page' : undefined}>文章</a>
@@ -71,6 +68,8 @@ const deskActive = ['home', 'inbox', 'learn', 'manage', 'workspaces', 'field', '
               if (kept && typeof kept.menu === 'string') { place.innerHTML = kept.menu; place.dataset.revision = kept.revision; }
             } catch { /* The two plain links stay until the menu has loaded. */ }
           </script>
+          <a class="nav-direct" href="/manage/" data-requires="editor" aria-current={active === 'manage' ? 'page' : undefined}>写作</a>
+          <a class="nav-direct" href="/board/" data-requires="admin" aria-current={active === 'board' ? 'page' : undefined}>大盘</a>
           <details class="menu-item nav-more" data-current={deskActive ? '' : undefined}>
             <summary>工作台</summary>
             <div class="menu-panel"><div class="menu-inner">
@@ -91,8 +90,10 @@ const deskActive = ['home', 'inbox', 'learn', 'manage', 'workspaces', 'field', '
                 <li><a href="/graph/" aria-current={active === 'graph' ? 'page' : undefined}>知识图谱</a></li>
                 <li data-requires="editor"><a href="/lab/" aria-current={active === 'lab' ? 'page' : undefined}>实验室</a></li>
               </ul></section>
-              <section class="menu-group"><h2>显示</h2><ul>
+              <section class="menu-group"><h2>其他</h2><ul>
                 <li><button type="button" id="compact-view" aria-pressed="false">紧凑列表</button></li>
+                <li><a href="/account/">账号设置</a></li>
+                <li><a href="/blog/">公开博客</a></li>
                 <li><a href="/about/" aria-current={active === 'about' ? 'page' : undefined}>关于</a></li>
               </ul></section>
             </div></div>
@@ -108,7 +109,6 @@ const deskActive = ['home', 'inbox', 'learn', 'manage', 'workspaces', 'field', '
         </div>
       </div>
     </header>
-    {backdrop && <div class="page-backdrop" aria-hidden="true"><GrowthRings seed={active || 'space'} count={11} size={600} /></div>}
     <main id="main"><slot /></main>
     <QuickCapture />
     <footer class="site-footer shell"><a class="footer-brand" href="/">asher <span>· 知识空间</span></a><span>© {new Date().getFullYear()}</span><div id="device-tools"><SyncStatus /></div></footer>

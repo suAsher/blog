@@ -2,16 +2,6 @@
 import ThemeInit from '../components/ThemeInit.astro';
 import ThemeMenu from '../components/ThemeMenu.astro';
 import NavigationTransitions from '../components/NavigationTransitions.astro';
-import GrowthRings from '../components/GrowthRings.astro';
-// General subjects only: this page is public and says nothing about the articles.
-const marks = [
-  { ring: 3, from: 70, to: 214, tone: 'sun', label: 'Linux' },
-  { ring: 5, from: 160, to: 292, tone: 'leaf', label: 'Go' },
-  { ring: 7, from: 110, to: 196, tone: 'sky', label: '网络', side: 'left' as const },
-  { ring: 8, from: 236, to: 318, tone: 'coral', label: '容器' },
-  { ring: 10, from: 188, to: 247, tone: 'iris', label: '监控' },
-  { ring: 11, from: 262, to: 294, tone: 'sun', label: 'AI' },
-];
 ---
 <!doctype html>
 <html lang="zh-CN" data-theme="light">
@@ -30,13 +20,17 @@ const marks = [
   <body>
     <a class="skip-link" href="#login-title">跳到登录表单</a>
     <header class="login-header">
-      <a class="brand" href="/login/" aria-label="asher · 知识空间登录页"><span class="brand-symbol" aria-hidden="true" data-glyph="a"><span data-glyph="✳"></span></span><span>asher <i>·</i> <span class="brand-zh">知识空间</span></span></a>
+      <a class="brand" href="/login/" aria-label="asher · 知识空间登录页"><span class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 26V10.5L11 4.5H17L23 10.5V26" class="mk-a"/><path d="M5 17H23" class="mk-b"/></svg></span><span>asher <i>·</i> <span class="brand-zh">知识空间</span></span></a>
       <ThemeMenu />
     </header>
 
     <main class="login-main">
       <div class="login-cover">
-        <GrowthRings seed="asher" count={19} size={900} reach={0.63} marks={marks} />
+        <svg class="cover-art" viewBox="0 0 560 300" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+          <g class="ca-host"><rect x="40" y="24" width="232" height="34" rx="9" /><rect x="288" y="24" width="232" height="34" rx="9" /></g>
+          {Array.from({ length: 8 }, (_, i) => { const x = 40 + i * 61.6; return <g style={`--n:${i}`}><path class="ca-bus" d={`M${x + 24} 58V168`} /><path class="ca-net" d={`M${x + 34} 108H${x + 44}V${152 - i * 6}H560`} /><rect class="ca-port" x={x + 12} y="98" width="24" height="18" rx="6" /><path class="ca-link" d={`M${x + 24} 236V280`} /><rect class="ca-gpu" x={x} y="168" width="49" height="72" rx="13" /></g>; })}
+          <rect class="ca-bar" x="40" y="272" width="480" height="24" rx="12" />
+        </svg>
         <div class="cover-copy">
           <p class="cover-title">让知识生长，<br />让思考发光。</p>
           <p class="cover-note">在文字里探索，在实践中理解。让零散的想法，逐渐连成自己的地图。</p>

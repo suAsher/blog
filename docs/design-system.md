@@ -1,24 +1,18 @@
 # Visual system of the signed-in site
 
-The public blog has a design of its own since 2.0.0: see [DESIGN.md](../DESIGN.md). The two share `src/reader-kit/`, the data of `auth/catalog` and the saved appearance, nothing else.
+The signed-in site and the public blog share one language since 2.1.0: see [DESIGN.md](../DESIGN.md) for colours, type, shape and motion. `src/styles/tokens.css` holds the values, `src/styles/components/ios.css` is loaded last and dresses the shell, the home page, the article opening and the stage. They also share `src/reader-kit/`, the data of `auth/catalog` with the three levels (`levels.html`, `levels.css`, `levels.ts`) and the saved appearance.
 
-Growth rings are the site's one illustration, taken from its own line 让知识生长. An indigo cover with coloured arcs opens the login page and the home page. Everything else is a pale blue-grey (or ink-blue) canvas with solid cards, one indigo for actions and links, and topic colours that carry meaning. There is no idle animation: the login rings draw once, and not at all under reduced motion. Light and dark share the same semantic token names. System fonts and inline SVG keep the interface independent of external font and image services.
+- **Bar:** one floating pill of tabs between the name and the tools. 分类 opens the three levels as a sheet, 工作台 lists every page by subject. 写作 and 大盘 stand in the bar from 1240 px.
+- **Home:** a large title, then every function as a sign with its name (`apps` in `src/pages/index.astro`), with the number still to do as a badge. A new page of the space gets a sign here and a line under 工作台.
+- **Bare address:** without a session cookie `/` leads to `/blog/`; a session that has run out leads to the login form (`auth/server.go`).
+- **Sculptures:** the metal rings remain on the list of articles, on a chapter and on the board, as dark cards. Nowhere else.
+- **Login:** the machine of the public front page, drawn from above. The page is public and says nothing about the articles.
 
-## Growth rings and topic colour
+## Article opening
 
-- `src/lib/rings.ts` draws every ring from a text seed, so the same article always gets the same mark. More reading time means more rings (three to eight).
-- `GrowthRings.astro` renders covers and page backdrops at build time; `articleRings()` in `src/scripts/shared.ts` draws article marks in the browser. Only a chosen cover image replaces the featured article's rings.
-- `toneOf(category)` gives each category one of six tones through `data-tone`. `data-section` on the body gives each destination one colour for its navigation item and page backdrop.
-- `src/styles/components/growth-rings.css` holds this layer and loads last. Panels placed over a backdrop need an opaque background.
-- The login page is public: its ring labels name general subjects, never anything read from the articles.
-
-## Article opening and paper
-
-- An article opens on a full-width cover of dark ink, lit by its topic colour from behind its own rings. `Go 100｜重试之前…` is set as a small line and a headline, and a numbered chapter carries its number at the heart of the rings. The stored title and the heading's text never change.
-- The text lies on a sheet of paper over the foot of the cover. The sheet's margins are added outside the reading width, so line length still follows the reading settings.
-- Topic colour marks where something begins and nothing else: the light on the cover, the mark before a heading, the thin line of a quote or a chapter card, the dot of a badge. Header, links, buttons, active states, inline code, tables and progress use the neutral colours and the one accent. `.prose` sets `--tone` to the accent for that; `--chapter` still holds the topic colour.
-- Titles use weight 640, 1.25 line height and −0.02em. Heavier weights turn PingFang into its boldest cut beside a different Latin one.
-- Private styles are in `src/styles/article/cover.css`.
+- The title stands on the page, as on the public pages, and the text on a card below it. `Go 100｜重试之前…` is set as a small line and a headline; the stored title and the heading's text never change.
+- The card's margins are added outside the reading width, so line length still follows the reading settings.
+- `.prose` sets `--tone` to the accent: links, buttons, active states, code and tables use the neutral colours and the one accent.
 
 ## Reading components
 
@@ -40,7 +34,7 @@ Nothing in the directory may change the order or wording inside `#article-body`,
 
 One classification is shown to readers: the chapters of the directory, in the order of its index. The names of its divisions are never shown. The front of the list is the stage described below, with the newest articles under it; a category has a page of its own; 最新 is the only list by time and leaves indexes and guides out. A group with more than six chapters is a course: it is one entry and shows its chapters inside. Categories, series and tags stay in the data and in addresses, and appear as one removable chip when a link used them. Counts are shown as the answer to a search or a filter, and once on the front as the size of the site.
 
-`src/reader-kit/menu.css`, `menu.ts` and `stage/` serve the signed-in site; the HTML comes from `auth/catalog/templates/browse.html`. The bar holds 分类, 最新, 技术目录 and, signed in, 工作台. The entries are `<details>`, so they open without a script. Below 860 px they become one full page behind the menu button. On an article the bar has the cover's ink; above a stage it is as dark as the stage.
+`src/reader-kit/menu.css`, `menu.ts` and `stage/` serve the signed-in site; the HTML comes from `auth/catalog/templates/browse.html`. The bar holds 分类, 最新, 技术目录 and, signed in, 工作台. The entries are `<details>`, so they open without a script. Below 860 px they become one full page behind the menu button. The bar looks the same on every page.
 
 ### The stage
 
@@ -58,7 +52,7 @@ A category is drawn as rings of metal, one for each of its sections (for a cours
 
 The signed-in bar adds 工作台, which holds everything that is not reading by subject, a search field, a new note, and one menu for appearance, account and signing out. The classification it last showed is kept in the tab's session storage and removed when signing out.
 
-An article's cover says where the text belongs, its title and its length; tags follow the text, and the toolbar keeps the rarer actions under 更多.
+An article's heading says where the text belongs, its title and its length; tags follow the text, and the toolbar keeps the rarer actions under 更多.
 
 ### The board
 

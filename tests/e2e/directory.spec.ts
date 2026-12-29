@@ -251,6 +251,53 @@ test("a case is shown to visitors only after its author said so", async ({ page,
   }
 });
 
+test("three levels stand side by side, and one after another on a phone", async ({ browser, page, baseURL }) => {
+  const guest = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: page.viewportSize()!, reducedMotion: "reduce" });
+  try {
+    const at = await guest.newPage(), small = at.viewportSize()!.width <= 860;
+    await ready(at, "/blog/catalog/");
+    const levels = at.locator("main .levels");
+    await expect(levels).toHaveClass(/is-live/);
+    const first = levels.locator(".lv-1 a").first();
+    await first.click();
+    await expect(at).toHaveURL(/\/blog\/catalog\/$/);
+    const chapter = levels.locator(".lv-2 a:visible").first();
+    await expect(chapter).toBeVisible();
+    if (small) {
+      await expect(first).toBeHidden();
+      await chapter.click();
+      await expect(levels.locator(".lv-3 .lv-title:visible")).toHaveCount(1);
+      await levels.locator(".lv-back:visible").click();
+      await levels.locator(".lv-back:visible").click();
+      await expect(first).toBeFocused();
+      return;
+    }
+    await first.focus();
+    await at.keyboard.press("ArrowRight");
+    await expect(levels.locator('.lv-2 a[aria-current="true"]:visible')).toBeFocused();
+    await at.keyboard.press("ArrowRight");
+    await expect(levels.locator(".lv-3 li a:visible").first()).toBeFocused();
+    await at.keyboard.press("Enter");
+    await expect(at).toHaveURL(/\/blog\/catalog\/\d\d\/#\d\d\.\d\d$/);
+  } finally { await guest.close(); }
+});
+
+test("the public graph draws the articles and settles by itself", async ({ browser, page, baseURL }) => {
+  const guest = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: page.viewportSize()! });
+  try {
+    const at = await guest.newPage(), failed: string[] = [];
+    at.on("response", (response) => { if (response.status() >= 400) failed.push(response.url()); });
+    const point = (n: number) => ({ id: String(n).repeat(32), title: `QA 第 ${n} 点`, tags: ["Go"], kind: "article" });
+    await at.route("**/blog/graph/data.json*", (route) => route.fulfill({ json: { nodes: [1, 2, 3].map(point), edges: [[1, 2], [2, 3]].map(([from, to]) => ({ source: point(from).id, target: point(to).id, kind: "wiki" })), totalNodes: 3, totalEdges: 2, truncated: false } }));
+    await ready(at, "/blog/graph/");
+    await expect(at.locator(".g-stage")).toHaveAttribute("data-count", "3");
+    // The places are worked out by a script of its own; without it the points stay in their first circle.
+    await expect(at.locator(".g-stage")).toHaveAttribute("data-worker-ready", "true", { timeout: 20000 });
+    await expect(at.locator(".g-list a").first()).toHaveAttribute("href", `/blog/${point(1).id}/`);
+    expect(failed).toEqual([]);
+  } finally { await guest.close(); }
+});
+
 test("every category stands on the front, and opens beside its own plan", async ({ page, browser, baseURL }) => {
   test.slow();
   const titles = ["QA 目录甲：先认识对象", "QA 目录乙：Service 详解", "QA 目录丙：最后看网关"];
@@ -262,7 +309,8 @@ test("every category stands on the front, and opens beside its own plan", async 
   await page.goto("/articles/");
   await openMenu(page, "分类");
   const entries = page.locator(".site-header .menu-item[open]");
-  await expect(entries.getByRole("link", { name: "Kubernetes", exact: true })).toBeVisible({ timeout: 20000 });
+  await expect(entries.locator(".lv-1 a").first()).toBeVisible({ timeout: 20000 });
+  await expect(entries.locator(".lv-title", { hasText: "Kubernetes" })).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(entries).toHaveCount(0);
 
@@ -328,7 +376,7 @@ test("every category stands on the front, and opens beside its own plan", async 
       // Reached with the keyboard, the chapter says what it holds; left, the text goes again.
       const told = guest.locator(".reads > :visible");
       await expect(told).toHaveCount(0);
-      await guest.locator("[data-tone]").focus();
+      await guest.locator("[data-enter]").focus();
       await guest.keyboard.press("Tab");
       await expect(chapter).toBeFocused();
       await expect(told).toContainText("Kubernetes，3 篇");
@@ -357,11 +405,11 @@ test("the board shows an administrator what visitors read", async ({ page, brows
     expect((await visitor.request.get("/api/board")).status()).toBe(401);
     await page.goto("/");
     await openMenu(page, "工作台");
-    await page.getByRole("link", { name: "大盘", exact: true }).click();
+    await page.locator(".menu-item[open]").getByRole("link", { name: "大盘", exact: true }).click();
     await expect(page).toHaveURL(/\/board\/$/);
     await expect(page.locator("#rings-art")).toHaveAttribute("data-ready", "", { timeout: 20000 });
     await expect(page.locator("#board-state")).toHaveAttribute("data-level", /good|warning|critical/);
-    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(4, 6, 15)");
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(0, 0, 0)");
     const reads = () => page.locator("#views-number").evaluate((node) => Number(node.dataset.value));
     await expect.poll(reads).toBeGreaterThanOrEqual(0);
     // A visit appears within seconds, by the name of the article.
@@ -425,7 +473,7 @@ test("lists, search and routes say where the reader was", async ({ page, browser
     const field = guest.locator(".cat-head input[type=search]"), body = guest.locator("#cat-body");
     await expect(body.getByRole("link", { name: /Service 详解/ }).first()).toBeVisible();
     await field.fill("");
-    await expect(body.locator(".cat-chapter").first()).toBeVisible();
+    await expect(body.locator(".lv-title:visible").first()).toBeVisible();
     await expect(guest).toHaveURL(/\/blog\/catalog\/$/);
     await expect(guest).toHaveTitle(/^技术目录/);
     await expect(guest.getByRole("heading", { level: 1 })).toHaveText("文章");
@@ -435,7 +483,7 @@ test("lists, search and routes say where the reader was", async ({ page, browser
     await guest.waitForTimeout(350);
     await field.fill("");
     await guest.waitForTimeout(1200);
-    await expect(body.locator(".cat-chapter").first()).toBeVisible();
+    await expect(body.locator(".lv-title:visible").first()).toBeVisible();
     await guest.unroute("**/blog/catalog/?part=body**");
 
     // The points of knowledge are narrowed where they stand; the button asks everywhere.

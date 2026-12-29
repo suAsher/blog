@@ -10,6 +10,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"asher.space/auth/plate"
 )
 
 //go:embed templates/*.html templates/public/*.html
@@ -47,6 +49,7 @@ type view struct {
 	Mode      string // chapters, components, trails, search or chapter
 	From      string // the view a search began in: components or trails
 	Chapter   *Chapter
+	Field     string // the field the three levels open at
 	Group     *Group
 	Results   *Results
 	Place     *Place
@@ -68,6 +71,9 @@ var pages = func() *template.Template {
 		"fragment": func(s Site, id, fragment string) template.URL {
 			return template.URL(s.article(id) + safeFragment(fragment))
 		},
+		"tile":       plate.Tile,
+		"layer":      plate.Layer,
+		"field":      func(s Site, title string) string { return s.Catalog + "?group=" + url.QueryEscape(title) },
 		"chapterURL": func(s Site, key string) string { return s.chapter(key) },
 		"sectionURL": func(s Site, key string) string { return s.chapter(key[:2]) + "#" + key },
 		// A chapter's list is its own page in public and a filter of the list elsewhere.
@@ -171,7 +177,7 @@ type Page struct {
 }
 
 // Request is what an address of the directory asks for.
-type Request struct{ Chapter, View, Query string }
+type Request struct{ Chapter, View, Query, Group string }
 
 // Page renders the directory, one chapter, or the results of a search. The
 // second value is false for a chapter that does not exist.
@@ -179,6 +185,7 @@ func (c *Catalog) Page(site Site, ask Request) (Page, bool, error) {
 	v := c.view(site)
 	page := Page{Title: "技术目录", Found: -1, Canonical: site.Catalog,
 		Description: fmt.Sprintf("%d 章、%d 个小节，按章学习，或直接查一个知识点。", v.Counts.Chapters, v.Counts.Sections)}
+	v.Field = ask.Group
 	name := "home"
 	query := strings.TrimSpace(ask.Query)
 	if r := []rune(query); len(r) > 100 {
@@ -204,6 +211,8 @@ func (c *Catalog) Page(site Site, ask Request) (Page, bool, error) {
 		page.Title, page.Found = "搜索："+query+" · 技术目录", v.Results.Total()
 	case v.From != "":
 		v.Mode = v.From
+	case ask.View == "tags" && site.Public:
+		v.Mode = "tags"
 	default:
 		v.Mode = "chapters"
 	}
@@ -212,15 +221,16 @@ func (c *Catalog) Page(site Site, ask Request) (Page, bool, error) {
 		return page, true, err
 	}
 	// An emptied search field shows what the directory opens with.
-	part := map[string]string{"search": "results", "chapters": "groups", "components": "components", "trails": "trails"}[v.Mode]
+	part := map[string]string{"search": "results", "chapters": "groups", "components": "components", "trails": "trails", "tags": "tags"}[v.Mode]
 	if part != "" {
 		if page.Results, err = render(site, part, v); err != nil {
 			return page, true, err
 		}
 	}
 	// The page of one chapter is the whole width: its own plan stands beside it.
+	// So are the three levels, which are the tree themselves.
 	// No public page of the directory has the tree beside it.
-	if v.Mode != "chapter" && !site.Public {
+	if (v.Mode == "search" || v.Mode == "components" || v.Mode == "trails") && !site.Public {
 		page.Side, err = render(site, "tree", v)
 	}
 	return page, true, err

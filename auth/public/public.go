@@ -69,6 +69,7 @@ type library struct {
 	field     []fieldCard
 	aside     map[string]bool
 	front     *frontPage
+	graph     content.GraphData
 }
 
 func New(store *content.Store, site Site) *Handler {
@@ -102,6 +103,7 @@ func New(store *content.Store, site Site) *Handler {
 		"tagURL": func(tag string) string {
 			return "/blog/?tag=" + url.QueryEscape(tag)
 		},
+		"first":  func(tags []catalog.Tag, n int) []catalog.Tag { return tags[:min(len(tags), n)] },
 		"number": func(kicker string) bool { _, err := strconv.Atoi(kicker); return err == nil && len(kicker) <= 3 },
 		"brand":  func(title string) string { name, _, _ := strings.Cut(title, " · "); return name },
 		"brandRest": func(title string) string {
@@ -143,6 +145,7 @@ func (h *Handler) index() (library, error) {
 	if h.site.Off == nil || !h.site.Off("field") {
 		index.field = h.fieldCards(index)
 	}
+	index.graph = h.graphOf(index)
 	index.front = h.front(index)
 	h.cached, h.valid = index, true
 	return index, nil
@@ -218,6 +221,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.directory(w, r, strings.TrimPrefix(path, catalogPath))
 	case path == "/blog/":
 		h.list(w, r)
+	case explores(path):
+		h.explore(w, r)
 	case path == "/blog/about":
 		http.Redirect(w, r, "/blog/about/", http.StatusMovedPermanently)
 	case path == "/blog/about/":
@@ -260,6 +265,7 @@ type page struct {
 	HasDirectory bool
 	HasField     bool
 	Field        *fieldPage
+	Explore      *explorePage
 	Front        bool           // the front page itself
 	Size         catalog.Counts // of the whole directory, for the foot
 	Back         string         // one step up: the chapter of an article, the directory of a chapter

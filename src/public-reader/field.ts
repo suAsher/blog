@@ -37,6 +37,8 @@ export function initField(page: HTMLElement) {
       if (at >= 0) all('.pick-m a', strip)[at]?.focus({ preventScroll: true });
       list.replaceWith(fresh);
       one('.w-head .sub', page)!.replaceWith(sum);
+      const kinds = one('.kinds', next), before = one('.kinds', page), pressed = all('a', before || page).indexOf(document.activeElement as HTMLElement);
+      if (kinds && before) { before.replaceWith(kinds); if (pressed >= 0) all('a', kinds)[pressed]?.focus({ preventScroll: true }); }
       one('.field-apply button', form)!.textContent = go.textContent;
       // The boxes stay where they are; only what is chosen follows the address.
       const chosen = new Set(all<HTMLInputElement>('.field-filters input[checked]', next).map((input) => `${input.name} ${input.value}`));
@@ -60,7 +62,7 @@ export function initField(page: HTMLElement) {
     one('.field-list', page)?.scrollIntoView();
   });
   page.addEventListener('click', (event) => {
-    const link = (event.target as Element).closest<HTMLAnchorElement>('.pick-m a, .field-chosen a, .field-apply a, .field-none a');
+    const link = (event.target as Element).closest<HTMLAnchorElement>('.pick-m a, .order a, .kinds a, .field-chosen a, .field-apply a, .field-none a');
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
     const inside = link.closest('.field-list');

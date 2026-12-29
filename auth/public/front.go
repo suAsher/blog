@@ -72,6 +72,8 @@ type frontPage struct {
 	Alone         template.HTML // the machine by itself, when there is no directory
 	HasReading    bool
 	StartingTrace string
+	Levels        template.HTML // the whole classification
+	Explore       *explorePage
 }
 
 type frontNote struct{ Key, Head, Note, Has string }
@@ -121,6 +123,9 @@ func (h *Handler) front(index library) *frontPage {
 		return view
 	}
 	view.chapters(index)
+	if sheet, err := index.directory.Sheet(site); err == nil {
+		view.Levels, view.Explore = template.HTML(sheet), index.explore()
+	}
 	public, read := publicSet(index), map[string]string{}
 	says := func(id string, figures ...string) bool {
 		if _, ok := read[id]; !ok {

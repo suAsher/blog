@@ -48,7 +48,7 @@ function grow(box: HTMLElement, from: HTMLElement | null): Move {
 }
 
 /** The button is the layer while the layer is there. */
-function lend(from: HTMLElement | null, gone: boolean) { if (from?.matches('.find, .now, .tone')) from.style.visibility = gone ? 'hidden' : ''; }
+function lend(from: HTMLElement | null, gone: boolean) { if (from?.matches('.find, .now, .tone, .cats')) from.style.visibility = gone ? 'hidden' : ''; }
 
 export function rise(box: HTMLElement, from: HTMLElement | null) {
   const state = states.get(box) || { from };

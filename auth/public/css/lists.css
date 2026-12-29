@@ -68,6 +68,15 @@
 .ways {
   margin-top: 18px;
 }
+@media (max-width: 480px) {
+  .ways.seg {
+    display: flex;
+  }
+  .ways.seg > a {
+    flex: 1 1 auto;
+    padding: 0 4px;
+  }
+}
 /* 储存空间那种分段条 */
 .ruler {
   padding-block: 4px 10px;

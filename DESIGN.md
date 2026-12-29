@@ -1,5 +1,5 @@
 ---
-name: asher · 知识空间，公开博客
+name: asher · 知识空间
 version: 2.0
 language: iOS 27
 colors:
@@ -30,9 +30,9 @@ motion:
 breakpoints: [1700, 1240, 1099, 899, 640]
 ---
 
-# 设计规范：公开博客
+# 设计规范
 
-只管公开博客（`/blog/`）。登录后的工作台另有一套，见 [docs/design-system.md](docs/design-system.md)。
+公开博客（`/blog/`）和登录后的工作台用同一套颜色、圆角、控件和动态。这里写公开博客的细节和两边共用的部分；工作台自己的部分见 [docs/design-system.md](docs/design-system.md)，变量在 [src/styles/tokens.css](src/styles/tokens.css)，外观在 [src/styles/components/ios.css](src/styles/components/ios.css)。
 变量在 [auth/public/css/base.css](auth/public/css/base.css)，动态在 [src/public-reader/feel/](src/public-reader/feel/)。新页面直接用它们，不写颜色值，不另写缓动。
 
 ## 依据
@@ -90,6 +90,10 @@ Asher 写 GPU 集群怎样跑起来，又慢在哪里。网站要让同行几秒
 ## 组件
 
 - **标签栏**：桌面在顶部居中，手机在底部，搜索单独一颗。选中的镜片会滑，也能按住拖；拿起来时是透明的，压到谁谁着色。从哪个标签进的文章，就还算在哪个标签里。
+- **分类**：一级（领域）、二级（章）、三级（小节）并排，点一级换二级，点二级换三级，再点一次打开整章；手机上一层一层推进。两边共用 `auth/catalog/templates/levels.html`、`auth/public/css/levels.css`、`src/reader-kit/levels.ts`。每一项都是普通链接，没有脚本也能走通。面包屑从一级写起。
+- **阅读工具**：文章标题下一排胶囊：收藏、标为已读、批注、阅读设置，续读时多一颗蓝的。标注用 CSS Highlight 画在文字上面，不改正文。记录在 `src/public-reader/own/shelf.ts`：没有登录只存浏览器、不发任何请求；登录后收藏、已读、进度、批注走工作台的接口，退出时清掉。
+- **学习、我的、星图**：`auth/public/explore.go` 和 `templates/explore.html`。服务端只给公开内容，读到哪里由浏览器填。进度条只用绿色。
+- **登录**：公开页右上角。登录过的浏览器显示「工作台」，地址不变。
 - **返回**：文章和章页左上角有返回。从站内来的回到原处，否则到上一级。
 - **滚动边缘**：标签栏后面的内容向上化开，不画横线。下面还粘着一排控件（`.bar`）时，化开的边缘由那一排自己带，垫在控件后面；放在页头里会把控件一起糊掉。
 - **大标题**：滚出去以后，小标题接替站名。

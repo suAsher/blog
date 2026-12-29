@@ -107,7 +107,10 @@ test.describe('deployed cookie login', () => {
     const session = await context.request.get('/auth/session');
     expect((await session.json()).authenticated).toBe(false);
     await page.goBack();
-    await expect(page).toHaveURL(/\/login\//);
+    // The bare address is the public blog again, and it no longer speaks of a desk.
+    await expect(page).toHaveURL(/\/blog\/$/);
+    await expect(page.locator('[data-enter]')).toContainText('登录');
+    await page.goto('/manage/');
     await expect(page.getByRole('heading', { name: '欢迎回来', exact: true })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('asher-theme'))).toBe('light');
     expect(await page.evaluate(key => JSON.parse(localStorage.getItem('asher-reading-v1') || '{}')[key]?.bookmarked, localEntryKey)).toBe(true);

@@ -6,7 +6,7 @@
 </form>{{end}}
 
 {{define "modes"}}<nav class="cat-modes" aria-label="查找方式">
-  <a href="{{.Site.Catalog}}"{{if eq .Mode "chapters"}} aria-current="page"{{end}}>分章阅读</a>
+  <a href="{{.Site.Catalog}}"{{if eq .Mode "chapters"}} aria-current="page"{{end}}>按分类找</a>
   <a href="{{mode .Site "components"}}"{{if eq .Mode "components"}} aria-current="page"{{end}}>知识点速查</a>
   <a href="{{mode .Site "trails"}}"{{if eq .Mode "trails"}} aria-current="page"{{end}}>专题路线</a>
 </nav>{{end}}
@@ -24,17 +24,7 @@
 {{else}}{{template "groups" .}}{{end}}
 </div>{{end}}
 
-{{define "groups"}}{{$v := .}}{{range .ByNumber}}
-<section class="cat-group"><h2>{{.Title}}</h2>
-  <ol class="cat-chapters">{{range .Chapters}}
-    <li><a class="cat-chapter" href="{{chapterURL $v.Site .Key}}" data-hue="{{hue $v .Key}}">
-      <span class="cat-number" aria-hidden="true">{{.Key}}</span>
-      <span class="cat-name">{{.Title}}</span>
-      <span class="cat-note">{{.Note}}</span>
-      <span class="cat-size">{{len .Sections}} 个小节 · {{.Texts}} 篇{{if .Tools}} · {{.Tools}} 个工具{{end}}</span>
-    </a></li>{{end}}
-  </ol>
-</section>{{end}}
+{{define "groups"}}{{$v := .}}{{template "levels" .}}
 <section class="cat-group cat-other"><h2>其他入口</h2>
   <ul>
     <li><a href="{{.Site.List}}">全部文章</a>，按主题看，或者看最新发布的</li>

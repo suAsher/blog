@@ -13,7 +13,7 @@ func TestArticleSaysWhereItStands(t *testing.T) {
 	s := shelve(t, nil)
 	body := get(t, s.handler, "/blog/"+s.second+"/").Body.String()
 	for _, want := range []string{
-		`<nav class="crumb" aria-label="位置"><a href="/blog/catalog/">文章</a>`, `data-catalog-panel>章节</a>`, `<div class="cat-side" hidden>`,
+		`<nav class="crumb" aria-label="位置"><a href="/blog/catalog/?group=`, `data-catalog-panel>章节</a>`, `<div class="cat-side" hidden>`,
 		`<li class="here" aria-current="page">`, `同一小节`, `<div class="pager">`,
 	} {
 		if !strings.Contains(body, want) {

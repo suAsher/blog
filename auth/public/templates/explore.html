@@ -1,0 +1,19 @@
+{{define "route"}}<section class="route" data-route="{{.IDs}}"><header><h3><a href="{{.Address}}">{{.Title}}</a></h3><small>{{len .Steps}} {{.Unit}}</small></header>{{with .Note}}<p>{{.}}</p>{{end}}<div class="meter" hidden><i></i></div><p class="route-go"><a class="start" href="{{(index .Steps 0).Href}}" data-first>从第一{{.Unit}}开始</a><span class="route-at"></span></p><template>{{range .Steps}}<a href="{{.Href}}"></a>{{end}}</template></section>{{end}}
+
+{{define "shelves"}}<ul class="shelves">{{range .}}<li data-shelf="{{.IDs}}"><a href="{{.Href}}">{{tile .Title}}<span>{{.Title}}</span> <small>{{.Texts}} 篇</small><span class="meter" hidden><i></i></span></a></li>{{end}}</ul>{{end}}
+
+{{define "learn"}}{{template "head" .}}{{with .Explore}}<div id="learn"><header class="wrap l-head"><h1>学习</h1><p class="sub">按编号从头学一门语言，按一件事读几篇，或者一章一章地读。读到哪里会记在这台设备上，登录后记在个人空间里。</p></header>
+{{if .Courses}}<section class="wrap"><header class="h"><h2>从头学一门语言</h2><p>按编号往下读，每一课都能单独打开</p></header><div class="routes is-wide">{{range .Courses}}{{template "route" .}}{{end}}</div></section>{{end}}
+{{if .Routes}}<section class="wrap"><header class="h"><h2>按一件事读</h2><a href="/blog/catalog/?view=trails">看每条路线的全部步骤</a></header><div class="routes">{{range .Routes}}{{template "route" .}}{{end}}</div></section>{{end}}
+<section class="wrap"><header class="h"><h2>一章一章地读</h2><p>读过的会在这里累起来</p></header>{{template "shelves" .Shelves}}</section></div>{{end}}
+{{template "foot" .}}{{end}}
+
+{{define "me"}}{{template "head" .}}{{with .Explore}}<div id="me"><header class="wrap l-head"><h1>我的阅读</h1><p class="sub" data-where>接着上次读，收藏，批注和读过的文章，只存在这台设备的浏览器里，不会上传。</p></header>
+<noscript><p class="wrap none">这一页要靠浏览器里的记录，需要打开 JavaScript。文章、分类和搜索不需要。</p></noscript>
+<div class="wrap me-body" aria-live="polite"></div>
+{{if .Shelves}}<section class="wrap me-shelves"><header class="h"><h2>各章读了多少</h2><a href="/blog/learn/">学习路线</a></header>{{template "shelves" .Shelves}}</section>{{end}}</div>{{end}}
+{{template "foot" .}}{{end}}
+
+{{define "graph"}}{{template "head" .}}{{with .Explore}}<div id="graph"><header class="wrap l-head"><h1>知识星图</h1><p class="sub">一个点是一篇文章，连线是正文里真实的引用，共 {{.Links}} 条。点一章看它和别处怎样相连。</p><div class="seg-wrap"><nav class="g-pick" aria-label="看哪一章"><a href="/blog/graph/" data-chapter="" aria-current="true">联系最多的</a>{{range .Shelves}}<a href="{{.Href}}" data-chapter="{{.Key}}">{{.Title}}</a>{{end}}</nav></div></header>
+<div class="wrap"><div class="g-room"><div class="g-stage"><canvas aria-label="文章之间的连线图，旁边的列表里有同样的文章"></canvas><div class="g-zoom" role="group" aria-label="缩放"><button type="button" data-zoom="1.25" aria-label="放大">＋</button><button type="button" data-zoom="0.8" aria-label="缩小">−</button><button type="button" data-zoom="0">复位</button></div><p class="g-say" role="status">正在读取文章之间的连线…</p></div><aside class="g-side"><label class="vh" for="g-q">在图里找</label><input id="g-q" type="search" placeholder="在图里找" autocomplete="off"><nav class="g-list" aria-label="图里的文章"></nav></aside></div><noscript><p class="none">星图需要 JavaScript。<a href="/blog/catalog/">按分类找</a>和<a href="/blog/catalog/?view=tags">标签</a>不需要。</p></noscript></div></div>{{end}}
+{{template "foot" .}}{{end}}

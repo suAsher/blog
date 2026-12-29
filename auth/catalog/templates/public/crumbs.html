@@ -1,5 +1,5 @@
 {{define "crumbs"}}{{$v := .}}{{if .Chapter}}<div class="place">
-<nav class="crumb" aria-label="位置"><a href="{{.Site.Catalog}}">文章</a><a href="{{chapterURL .Site .Chapter.Key}}">{{.Chapter.Title}}</a>{{with .Place}}<a href="{{sectionURL $v.Site .Section.Key}}">{{.Section.Title}}</a>{{end}}</nav>
+<nav class="crumb" aria-label="位置">{{with .Group}}<a href="{{field $v.Site .Title}}">{{.Title}}</a>{{else}}<a href="{{.Site.Catalog}}">文章</a>{{end}}<a href="{{chapterURL .Site .Chapter.Key}}">{{.Chapter.Title}}</a>{{with .Place}}<a href="{{sectionURL $v.Site .Section.Key}}">{{.Section.Title}}</a>{{end}}</nav>
 <a class="cat-open" href="{{chapterURL .Site .Chapter.Key}}{{with .Place}}#{{.Section.Key}}{{end}}" data-catalog-panel>章节</a>
 {{with .Way}}{{if eq .Kind "trail"}}<p class="way on-trail" data-step="{{stepKey .Trail $v.Current}}">{{.Dots}}<span>按「{{.Name}}」读，第 {{.At}} / {{.Of}} 步</span><a href="{{article $v.Site $v.Current}}" data-leave-trail>退出路线</a></p>{{end}}{{end}}
 </div>{{end}}{{end}}

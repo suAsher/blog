@@ -204,8 +204,17 @@ function loadCounts() {
     .then(({ counts }) => {
       const pending = document.getElementById("desk-pending");
       const unverified = document.getElementById("desk-unverified");
-      if (pending) pending.textContent = "待整理 · " + counts.pending;
-      if (unverified) unverified.textContent = "待验证 · " + counts.unverified;
+      for (const [entry, count] of [[pending, counts.pending], [unverified, counts.unverified]] as const) {
+        if (!entry) continue;
+        let badge = entry.querySelector<HTMLElement>(".app-badge");
+        if (!badge) entry.append(
+          // Heard and copied, the name and the number stay two things.
+          Object.assign(document.createElement("span"), { className: "sr-only", textContent: " · " }),
+          (badge = Object.assign(document.createElement("span"), { className: "app-badge" })),
+        );
+        badge.textContent = String(count);
+        badge.classList.toggle("is-none", !count);
+      }
     })
     .catch(() => {
       /* Standalone links remain useful offline. */

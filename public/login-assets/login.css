@@ -8,9 +8,8 @@
 }
 body {
   margin: 0;
-  /* The indigo of the cover, deep enough for white letters in both appearances. */
-  --button: #3451c6;
-  --button-hover: #4563d8;
+  --button: #1e6ef4;
+  --button-hover: #0f5fe0;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
@@ -109,11 +108,23 @@ svg {
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
-  background: var(--on-cover);
-  color: #25367f;
+  border-radius: 9px;
+  background: #000;
   flex: none;
-  font: 27px/1 Georgia, serif;
+}
+.brand-symbol svg {
+  width: 21px;
+  height: 21px;
+}
+:is(.mk-a, .mk-b) {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+}
+.mk-b {
+  stroke: #ff4245;
+  stroke-width: 4.4;
 }
 .icon-button {
   display: inline-flex;
@@ -141,12 +152,8 @@ svg {
   isolation: isolate;
   container-type: size;
   margin: 16px 0 16px 16px;
-  border-radius: 28px;
-  /* The same ink and indigo light as the front of the blog. */
-  background:
-    radial-gradient(90% 70% at 62% 68%, var(--cover), transparent),
-    #0a0f20;
-  box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: 34px;
+  background: #1c1c1e;
   color: var(--on-cover);
 }
 .cover-copy {
@@ -155,7 +162,7 @@ svg {
 }
 .cover-title {
   font-size: clamp(2.125rem, 3.5vw, 3.375rem);
-  font-weight: 640;
+  font-weight: 700;
   line-height: 1.28;
   letter-spacing: -0.02em;
 }
@@ -166,84 +173,54 @@ svg {
   font-size: 0.9375rem;
   line-height: 1.85;
 }
-.growth-rings {
-  /* Scaled by both sides of the cover, and never higher than the copy, whose
-     last line ends about 325px down: the marks must not run through the text. */
-  --size: min(108cqw, 95.5cqh);
+/* One server from above: two processors, eight ports, eight cards and the switch
+   between them. The same machine the blog opens with. */
+.cover-art {
   position: absolute;
   z-index: -1;
-  top: max(20.3125rem - 0.117 * var(--size), 100cqh - 0.771 * var(--size));
-  right: calc(34.5cqw - var(--size) / 2);
-  width: var(--size);
-  max-width: none;
+  right: 0;
+  bottom: 6%;
+  left: 7%;
+  width: 93%;
+  /* Never higher than the line above it ends. */
+  height: calc(94% - 21.5rem);
   overflow: visible;
 }
-.rings > path {
-  stroke: var(--cover-ring);
-  stroke-width: 1.3;
-  stroke-opacity: calc(0.5 - var(--ring) * 0.02);
-  transform-origin: center;
-  animation: ring-grow 1.1s var(--ease-out) backwards;
-  animation-delay: calc(var(--ring) * 45ms);
+.ca-host rect {
+  fill: #48484a;
 }
-.ring-core {
-  fill: var(--on-cover);
+.ca-port {
+  fill: #3bdeec;
 }
-.ring-mark {
-  --tone: var(--mark-sun);
+.ca-gpu,
+.ca-bar {
+  fill: #ff4245;
 }
-.ring-mark[data-mark="coral"] {
-  --tone: var(--mark-coral);
+.ca-bus,
+.ca-net,
+.ca-link {
+  fill: none;
+  stroke-width: 2;
 }
-.ring-mark[data-mark="leaf"] {
-  --tone: var(--mark-leaf);
+.ca-bus {
+  stroke: #636366;
 }
-.ring-mark[data-mark="sky"] {
-  --tone: var(--mark-sky);
+.ca-net {
+  stroke: #2aa9b8;
 }
-.ring-mark[data-mark="iris"] {
-  --tone: var(--mark-iris);
+.ca-link {
+  stroke: #ff4245;
+  stroke-width: 9;
 }
-.ring-mark > path {
-  stroke: var(--tone);
-  stroke-width: 3.4;
-  stroke-linecap: round;
-  stroke-dasharray: 1 1.1;
-  animation: ring-draw 1.3s var(--ease-out) backwards;
-  animation-delay: calc(500ms + var(--mark) * 110ms);
+.ca-gpu,
+.ca-port {
+  animation: cover-rise 0.7s cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+  animation-delay: calc(var(--n) * 45ms);
 }
-.ring-mark > :is(circle, text) {
-  animation: ring-appear 0.5s ease-out backwards;
-  animation-delay: calc(1250ms + var(--mark) * 110ms);
-}
-.ring-mark > circle {
-  fill: var(--tone);
-  stroke: var(--cover);
-  stroke-width: 5;
-  paint-order: stroke;
-}
-.ring-mark > text {
-  fill: var(--on-cover);
-  stroke: var(--cover);
-  stroke-width: 6;
-  stroke-linejoin: round;
-  paint-order: stroke;
-  font: 550 1.1875rem var(--font-sans);
-}
-@keyframes ring-grow {
+@keyframes cover-rise {
   from {
     opacity: 0;
-    transform: scale(0.8);
-  }
-}
-@keyframes ring-draw {
-  from {
-    stroke-dashoffset: 1.05;
-  }
-}
-@keyframes ring-appear {
-  from {
-    opacity: 0;
+    transform: translateY(18px);
   }
 }
 .login-card {
@@ -253,8 +230,8 @@ svg {
   padding-block: 88px 48px;
 }
 .login-card h1 {
-  font-size: 2rem;
-  font-weight: 640;
+  font-size: 2.25rem;
+  font-weight: 700;
   line-height: 1.3;
   letter-spacing: -0.02em;
 }
@@ -278,8 +255,8 @@ svg {
   gap: 10px;
   min-height: 52px;
   padding: 0 15px;
-  border: 1px solid var(--line-strong);
-  border-radius: 12px;
+  border: 1px solid transparent;
+  border-radius: 16px;
   background: var(--surface);
   transition:
     border-color var(--duration-fast),
@@ -386,7 +363,7 @@ svg {
   gap: 10px;
   width: 100%;
   min-height: 52px;
-  border-radius: 12px;
+  border-radius: 99px;
   background: var(--button);
   color: #fff;
   font-size: 1rem;
@@ -490,16 +467,6 @@ svg {
   .cover-note {
     display: none;
   }
-  .growth-rings {
-    --size: 640px;
-    top: auto;
-    right: auto;
-    left: max(60px, 100cqw - 310px);
-    bottom: -240px;
-  }
-  .ring-mark > text {
-    display: none;
-  }
   .login-card {
     align-self: start;
     padding-block: 32px 40px;
@@ -524,11 +491,6 @@ svg {
   }
   .cover-title {
     font-size: 1.375rem;
-  }
-  .growth-rings {
-    --size: 480px;
-    left: max(120px, 100cqw - 230px);
-    bottom: -210px;
   }
   .login-card {
     padding-block: 24px 28px;
@@ -564,16 +526,6 @@ svg {
     font-size: 1.5rem;
   }
   .cover-note {
-    display: none;
-  }
-  .growth-rings {
-    --size: 480px;
-    top: auto;
-    right: auto;
-    left: 70px;
-    bottom: -290px;
-  }
-  .ring-mark > text {
     display: none;
   }
   .login-card {
@@ -612,10 +564,6 @@ svg {
   }
 }
 
-/* Decorative lettering stays visual without entering visible-label text matching. */
-.brand-symbol[data-glyph]::before {
-  content: attr(data-glyph);
-}
 
 /* Forced colours drop shadows and tints, which are the only focus mark of some fields. */
 @media (forced-colors: active) {
@@ -640,14 +588,24 @@ svg {
   place-items: center;
   min-height: 46px;
   padding: 6px 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--text);
+  border: 1px solid transparent;
+  border-radius: 99px;
+  background: var(--fill);
+  color: var(--accent);
   font-size: max(12px, 0.9375rem);
   font-weight: 500;
 }
 .open-reading a:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  background: var(--fill-2);
+}
+
+/* On a phone the machine stands behind the line, cut at the edge of the card. */
+@media (max-width: 900px) {
+  .cover-art {
+    right: -42%;
+    bottom: 22px;
+    left: auto;
+    width: 82%;
+    height: 58%;
+  }
 }

@@ -19,7 +19,7 @@ var staticFiles embed.FS
 //go:embed css/*.css
 var cssFiles embed.FS
 
-var cssParts = []string{"base", "home", "lists", "work", "article", "kit", "small"}
+var cssParts = []string{"base", "levels", "home", "lists", "work", "explore", "article", "kit", "small"}
 
 type fixedFile struct {
 	data []byte

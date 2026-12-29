@@ -42,6 +42,7 @@ export class KnowledgeGraphCanvas {
     private canvas: HTMLCanvasElement,
     private stage: HTMLElement,
     private snapshot: GraphSnapshot,
+    private addressOf: (id: string) => string = (id) => `/articles/${encodeURIComponent(id)}/`,
   ) {
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Canvas is unavailable");
@@ -87,6 +88,13 @@ export class KnowledgeGraphCanvas {
       }),
     );
     this.stage.dataset.layoutReady = "true";
+  }
+
+  /** Before another drawing takes the place of this one. */
+  destroy(): void {
+    this.worker.terminate();
+    cancelAnimationFrame(this.frame);
+    this.visible = false;
   }
 
   setHighlighted(id: string): void {
@@ -199,7 +207,7 @@ export class KnowledgeGraphCanvas {
     if (this.dragging) {
       if (!this.reducedMotion)
         this.worker.postMessage({ type: "drag", id: this.dragging, active: false });
-      if (!this.moved) location.assign(`/articles/${encodeURIComponent(this.dragging)}/`);
+      if (!this.moved) location.assign(this.addressOf(this.dragging));
     }
     this.dragging = "";
     if (this.pointers.size < 2) this.pinchDistance = 0;

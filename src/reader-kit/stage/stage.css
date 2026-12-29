@@ -102,10 +102,6 @@
 .stage-intro > .stage-ways {
   display: none;
 }
-.menu-all .stage-list {
-  width: var(--header-width);
-  margin-inline: auto;
-}
 .stage-list ol,
 .stage-peek ul {
   margin: 0;
@@ -432,69 +428,6 @@
   color: var(--accent);
 }
 
-body:has(main :is(.stage, .split, .is-stage-known)) .page-backdrop {
-  display: none;
-}
-/* The bar belongs to the picture below it. */
-body:has(main :is(.stage, .split, .is-stage-known)) .site-header,
-.site-header:has(.menu-all[open]) {
-  --nav-ink: #fff;
-  --nav-soft: #c3cbe6;
-  --nav-hover: #ffffff1f;
-  border-color: transparent;
-  background: #04060f;
-}
-/* Only a page that begins with the stage has the stage's margins: a bar that
-   changed its width with the menu would move the entry away from the pointer. */
-body:has(main :is(.stage, .split, .is-stage-known)) .site-header {
-  --header-width: calc(100% - 2 * clamp(24px, 5.5vw, 96px));
-}
-body:has(main :is(.stage, .split, .is-stage-known)) :is(.header-search, .search-trigger),
-.site-header:has(.menu-all[open]) :is(.header-search, .search-trigger) {
-  border-color: #ffffff24;
-  background: #ffffff14;
-}
-@media (min-width: 861px) {
-  .menu-all > .menu-panel {
-    max-height: none;
-    overflow: hidden;
-    padding: 24px 0 20px;
-    border: 1px solid #ffffff29;
-    border-width: 1px 0;
-    border-radius: 0 0 20px 20px;
-    background: #080c1b;
-    box-shadow: 0 24px 60px #0000008c;
-    color: #fff;
-  }
-  /* What lies under the open panel steps back. */
-  .site-header:has(.menu-all[open])::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    top: 100%;
-    right: 0;
-    left: 0;
-    height: 100vh;
-    background: #04060f99;
-  }
-  .menu-all .stage-list li > a[data-hue]::before {
-    content: "";
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    margin-right: 10px;
-    border-radius: 50%;
-    background: var(--hue);
-  }
-  .menu-all .menu-foot {
-    width: var(--header-width);
-    margin: 18px auto 0;
-    border-color: #ffffff1f;
-  }
-  .menu-all .menu-foot a {
-    color: #ffffffcc;
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   .stage-art {
     transition: opacity 0.7s;
@@ -545,9 +478,6 @@ body:has(main :is(.stage, .split, .is-stage-known)) :is(.header-search, .search-
   }
 }
 @media (max-width: 860px) {
-  body:has(main :is(.stage, .split, .is-stage-known)) .site-header {
-    --header-width: calc(100% - 32px);
-  }
   /* Who this is and where to go comes first; the sculpture is the air behind it. */
   .stage {
     display: block;
@@ -665,30 +595,6 @@ body:has(main :is(.stage, .split, .is-stage-known)) :is(.header-search, .search-
     margin: 0 -20px 0 -40px;
     padding-inline: 20px;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  }
-  .menu-all .stage-list {
-    width: auto;
-    padding: 4px 4px 8px;
-  }
-  .menu-all .stage-list ol {
-    display: grid;
-    grid-template: none / repeat(2, minmax(0, 1fr));
-    grid-auto-flow: row;
-    gap: 0 24px;
-  }
-  .menu-all .stage-number {
-    color: var(--muted);
-  }
-  .menu-all .stage-list ol > li > a {
-    display: flex;
-    align-items: baseline;
-    width: auto;
-    padding-block: 10px;
-    padding-right: 0;
-    white-space: normal;
-    color: var(--text);
-    font-size: max(12px, 0.9375rem);
-    font-weight: 400;
   }
 }
 @media print {

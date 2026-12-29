@@ -73,7 +73,7 @@ test("each card opens with what it knows, and a machine is one step away", async
 
 test("a condition shows its result at once and can be taken back", async ({ page }) => {
   await page.goto("/blog/field/");
-  await page.getByText("更多条件").click();
+  await page.getByText("按内容、组件和证据筛选").click();
   await page.getByRole("checkbox", { name: /^NCCL/ }).check();
   await page.getByRole("checkbox", { name: /^已复测/ }).check();
   await expect(page).toHaveURL(/component=NCCL&status=/);
@@ -94,7 +94,7 @@ test("the strip and the result stay in sight while the page moves under them", a
   await page.goto("/blog/field/");
   await page.getByRole("link", { name: "GB300 2" }).click();
   await expect(page.locator(".w-head .sub")).toContainText("共 5 张卡，按现在的条件是 2 张");
-  await page.getByText("更多条件").click();
+  await page.getByText("按内容、组件和证据筛选").click();
   await page.evaluate(() => { const box = document.querySelector(".field-filters")!.getBoundingClientRect(); scrollBy(0, box.top + 40); });
   await expect(page.locator("html")).toHaveClass(/is-stuck/);
   // The melting edge belongs to the strip, behind its links; the one of the header would cover them.
@@ -147,7 +147,7 @@ test("without a script everything but the comparison is there", async ({ browser
     await page.goto("/blog/field/");
     await expect(page.getByText("放进并排").first()).toBeHidden();
     await page.getByRole("link", { name: "GB300 2" }).click();
-    await page.getByText("更多条件").click();
+    await page.getByText("按内容、组件和证据筛选").click();
     await page.getByRole("checkbox", { name: /^已复测/ }).check();
     await page.getByRole("button", { name: /^查看/ }).click();
     await expect(page).toHaveURL(/project=GB300&status=/);
@@ -162,7 +162,7 @@ test("it reads well in either appearance and at every width", async ({ page }) =
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await page.goto("/blog/field/");
-    await page.getByText("更多条件").click();
+    await page.getByText("按内容、组件和证据筛选").click();
     const found = await new AxeBuilder({ page }).analyze();
     expect(found.violations.map((v) => `${v.id} ${v.nodes[0].target}`), colorScheme).toEqual([]);
   }

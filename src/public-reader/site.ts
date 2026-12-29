@@ -2,6 +2,7 @@
  * Without this file each of them is an ordinary link or simply absent. */
 import { make } from '../reader-kit/dom';
 import { wordWrap } from '../reader-kit/headline';
+import { initLevels } from '../reader-kit/levels';
 import { initFeel } from './feel';
 import { openMenu } from './feel/layers';
 
@@ -35,6 +36,7 @@ new MutationObserver(sayTone).observe(root, { attributes: true, attributeFilter:
 sayTone();
 document.addEventListener('DOMContentLoaded', sayTone);
 initFeel();
+initLevels();
 
 for (const title of all('h1 .ph, .c-top h1, .card h3 .ph, .row-t .ph, .trail h2, .part > header h2')) wordWrap(title);
 
@@ -119,7 +121,7 @@ one('[data-find]')?.addEventListener('click', (event) => {
 });
 
 /* The keys, and the table that explains and can switch them off. */
-const KEYS = [['/', '打开搜索'], ['j k', '下一节、上一节；工程现场是下一张、上一张'], ['[ ]', '上一篇、下一篇；列表是上一页、下一页'], ['t', '换外观：跟随系统、浅色、深色'], ['?', '打开这张表'], ['Esc', '关闭，回到原来的地方']];
+const KEYS = [['/', '打开搜索'], ['c', '打开分类'], ['j k', '下一节、上一节；工程现场是下一张、上一张'], ['[ ]', '上一篇、下一篇；列表是上一页、下一页'], ['t', '换外观：跟随系统、浅色、深色'], ['?', '打开这张表'], ['Esc', '关闭，回到原来的地方']];
 const off = () => { try { return localStorage.getItem('asher-keys') === 'off'; } catch { return false; } };
 let table: HTMLDialogElement | undefined;
 function keys() {
@@ -150,14 +152,53 @@ addEventListener('keydown', (event) => {
   const at = document.activeElement;
   if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing || off() || one('dialog[open]') || at?.matches('input, textarea, select, [contenteditable]')) return;
   const act = ({
-    '/': one('[data-find]') && search, '?': keys, t: () => choose(NEXT[mode()]), j: () => step(1), k: () => step(-1),
+    '/': one('[data-find]') && search, c: one('[data-cats]') && (() => one('[data-cats]')!.click()), '?': keys, t: () => choose(NEXT[mode()]), j: () => step(1), k: () => step(-1),
     '[': () => one('.pager [rel="prev"], .pages [rel="prev"]')?.click(), ']': () => one('.pager [rel="next"], .pages [rel="next"]')?.click(),
   } as Record<string, (() => void) | null | undefined>)[event.key];
   if (act) { event.preventDefault(); act(); }
 });
 
+/* Somebody who works here sees the way back to the desk. The mark is left by the
+   signed-in pages in this browser and says nothing else; the link is the same. */
+try {
+  const enter = one('[data-enter]');
+  if (enter && localStorage.getItem('asher-member') === '1') enter.lastElementChild!.textContent = '工作台';
+} catch { /* It says 登录, which leads to the same place. */ }
+
 /* What only one kind of page needs is fetched by that page. */
 if (one('.plates')) void import('./front').then(({ initFront }) => initFront()).catch(() => { /* The drawing is links without it. */ });
 if (one('#cat-body, .in-page')) void import('./directory').then(({ initDirectory }) => initDirectory()).catch(() => { /* The fields are ordinary forms without it. */ });
+const own = one('.r-tools');
+if (own) void import('./own/article').then(({ initArticle }) => initArticle(own)).catch(() => { own.hidden = true; });
+if (one('[data-route], [data-shelf]')) void import('./own/pages').then(({ initRoutes }) => initRoutes()).catch(() => { /* The links are there without the progress. */ });
+const ahead = one('#continue'), me = one('#me'), stars = one('#graph');
+if (ahead) void import('./own/pages').then(({ initContinue }) => initContinue(ahead)).catch(() => { /* It stays away. */ });
+if (me) void import('./own/pages').then(({ initMe }) => initMe(me)).catch(() => { /* The chapters are links without it. */ });
+if (stars) void import('./own/graph').then(({ initGraph }) => initGraph(stars)).catch(() => { /* The page says how else to find an article. */ });
+
+/* The classification over any page. */
+let sheet: HTMLDialogElement | undefined;
+one('[data-cats]')?.addEventListener('click', (event) => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+  event.preventDefault();
+  if (!sheet) {
+    const box = sheet = make('dialog', 'cats-box'), top = make('div', 'box-top'), title = make('h2', '', '分类'), close = make('button', '', '完成'), body = make('div', 'cats-body'), foot = make('p', 'cats-foot');
+    title.id = 'cats-title'; box.setAttribute('aria-labelledby', title.id);
+    close.type = 'button'; close.addEventListener('click', () => box.close());
+    top.append(title, close);
+    foot.append(...[['标签', '/blog/catalog/?view=tags'], ['知识点速查', '/blog/catalog/?view=components'], ['专题路线', '/blog/catalog/?view=trails'], ['知识星图', '/blog/graph/'], ['学习', '/blog/learn/'], ['搜索和全部', '/blog/catalog/']].map(([name, href]) => { const link = make('a', '', name); link.href = href; return link; }));
+    box.append(top, body, foot);
+    box.addEventListener('click', (press) => { if (press.target === box) box.close(); });
+    document.body.append(box);
+    body.append(make('p', 'none', '正在读取…'));
+    void fetch('/blog/catalog/?part=levels').then(async (response) => {
+      if (!response.ok) throw new Error(String(response.status));
+      // Rendered by this site from its own directory, escaped by its templates.
+      body.innerHTML = await response.text();
+      initLevels(body);
+    }).catch(() => { location.assign('/blog/catalog/'); });
+  }
+  sheet.showModal();
+});
 const field = one('#field');
 if (field) void import('./field').then(({ initField }) => initField(field)).catch(() => { /* The filters are links and a form without it. */ });

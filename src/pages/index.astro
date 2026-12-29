@@ -2,22 +2,28 @@
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
 import TodaySection from '../components/daily/TodaySection.astro';
-import GrowthRings from '../components/GrowthRings.astro';
 import LearningEntrance from '../components/LearningEntrance.astro';
 import { exampleContentEnabled } from '../lib/examples';
 import '../styles/desk.css';
-const marks = [
-  { ring: 2, from: 60, to: 200, tone: 'sun' },
-  { ring: 4, from: 150, to: 300, tone: 'leaf' },
-  { ring: 6, from: 120, to: 214, tone: 'sky' },
-  { ring: 7, from: 246, to: 338, tone: 'coral' },
-  { ring: 9, from: 172, to: 236, tone: 'iris' },
+/* Everything the space can do, in one place. The colours follow the drawing on the public front page. */
+const apps = [
+  { name: '写作空间', href: '/manage/', tone: 'blue', who: 'editor', path: 'M5 19l1-4L16.5 4.5a1.8 1.8 0 0 1 2.6 0l.4.4a1.8 1.8 0 0 1 0 2.6L9 18l-4 1zM14.5 6.5l3 3' },
+  { name: '待整理', href: '/inbox/', id: 'desk-pending', tone: 'orange', who: 'editor', path: 'M4 13l2.4-7h11.2L20 13v5.5H4zM4 13h4.5l1.3 2.5h4.4l1.3-2.5H20' },
+  { name: '待验证', href: '/inbox/?view=unverified', id: 'desk-unverified', tone: 'orange', who: 'editor', path: 'M12 4l7 3v5c0 4.2-3 6.8-7 8-4-1.2-7-3.8-7-8V7zM9 12l2.2 2.2L15.5 10' },
+  { name: '学习路线', href: '/learn/', tone: 'green', who: 'editor', path: 'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6' },
+  { name: '研究专题', href: '/workspaces/', tone: 'teal', who: 'editor', path: 'M4 7.5h6l1.5 2H20v9H4zM8 13.5h8' },
+  { name: '案例卡片', href: '/field/', tone: 'red', who: 'editor', path: 'M5.9 18.1a8.6 8.6 0 1 1 12.2 0M12 12.6l3.6-4' },
+  { name: '我的书架', href: '/library/', tone: 'gray', path: 'M5 5h3.5v14H5zM8.5 5H12v14H8.5zM13.5 6l3.3-.9 3.2 13-3.3.9z' },
+  { name: '知识问答', href: '/ask/', tone: 'teal', path: 'M5 6h14v9.5h-7L8 19v-3.5H5zM9 10.7h.01M12 10.7h.01M15 10.7h.01' },
+  { name: '知识图谱', href: '/graph/', tone: 'gray', path: 'M12 7.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM11 7.3 7 15.7M13 7.3l4 8.4M8 17.5h8' },
+  { name: '复测对比', href: '/lab/#compare', tone: 'red', who: 'editor', path: 'M5 19V11M10 19V6M15 19v-5M20 19V9' },
+  { name: '大盘', href: '/board/', tone: 'green', who: 'admin', path: 'M3.5 13h4l2.5-7 4 12 2.5-5h4' },
+  { name: '公开博客', href: '/blog/', tone: 'gray', path: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM4 12h16M12 4c5 5 5 11 0 16M12 4c-5 5-5 11 0 16' },
 ];
 const includeExamples = exampleContentEnabled(process.env.BLOG_INCLUDE_EXAMPLES);
 ---
 <Layout active="home">
   <section class="hero shell">
-    <GrowthRings seed="asher" count={17} size={640} reach={0.72} marks={marks} />
     <div class="hero-copy">
       <p class="hero-date" id="desk-date">我的知识空间</p>
       <h1>让知识生长，让思考发光。</h1>
@@ -29,19 +35,13 @@ const includeExamples = exampleContentEnabled(process.env.BLOG_INCLUDE_EXAMPLES)
       </div>
     </div>
   </section>
+  <nav class="shell apps" aria-label="工作台快捷入口">{apps.map(({ name, href, id, tone, who, path }) => <a href={href} id={id} data-requires={who} aria-label={id ? undefined : name}><span class={`app-sign is-${tone}`} aria-hidden="true"><svg viewBox="0 0 24 24"><path d={path} /></svg></span><span class="app-name">{name}</span></a>)}</nav>
   <section class="shell desk" aria-label="继续上次的工作">
     <div class="desk-tracks">
       <div id="continue-reading" class="desk-track" aria-live="polite"></div>
       <div id="continue-writing" class="desk-track"></div>
       <div id="continue-practice" class="desk-track"></div>
     </div>
-    <nav class="desk-links" aria-label="工作台快捷入口">
-      <a href="/manage/">写作空间 ↗</a>
-      <a href="/inbox/" id="desk-pending">待整理</a>
-      <a href="/inbox/?view=unverified" id="desk-unverified">待验证</a>
-      <a href="/library/">我的书架</a>
-      <a href="/lab/#compare">复测对比 ↗</a>
-    </nav>
   </section>
   <TodaySection />
   <LearningEntrance />

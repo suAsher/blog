@@ -115,8 +115,8 @@
 }
 
 .p-body {
-  --size: 17px;
-  --text: calc(var(--size) * 38);
+  --size: var(--type-size, 17px);
+  --text: calc(var(--size) * var(--chars, 38));
   display: grid;
   grid-template-columns: 264px minmax(0, 760px) minmax(0, 1fr);
   gap: 0 56px;
@@ -207,12 +207,12 @@
   grid-row: 1;
   min-width: 0;
   font-size: var(--size);
-  line-height: 1.85;
+  line-height: var(--line-height, 1.85);
   text-wrap: pretty;
   color: color-mix(in srgb, var(--ink) 92%, var(--paper));
 }
 .prose > * {
-  max-width: 760px;
+  max-width: max(760px, var(--text));
 }
 .prose > :is(p, h2, h3, h4, ul, ol, blockquote, hr) {
   max-width: var(--text);

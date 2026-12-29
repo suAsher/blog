@@ -56,7 +56,10 @@ type fieldPage struct {
 	Filters      []fieldFilter
 	Chosen       []fieldChoice
 	Recent       bool
+	ByPick       string // the same choice in the other order
+	ByDate       string
 	Machines     []fieldMachine
+	Kinds        []fieldKind
 	Both         bool // the two machines there is a drawing of
 	Only         bool // and no other
 	ByPart       bool
@@ -71,6 +74,15 @@ type fieldMachine struct {
 	Count     int
 	Current   bool
 }
+
+// fieldKind leads to one kind of record, as the three ways into this page.
+type fieldKind struct {
+	Name, About, URL string
+	Count            int
+	Current          bool
+}
+
+var fieldAbout = map[string]string{"实测记录": "这组数字怎么测，能不能比", "故障复盘": "为什么会这样，怎样排除", "工程手记": "为什么这样选，什么时候改判"}
 
 type fieldGroup struct {
 	Key, Name string
@@ -246,6 +258,10 @@ func (h *Handler) field(w http.ResponseWriter, r *http.Request) {
 		}
 		return true
 	}
+	pick, date := without(q, "", ""), without(q, "", "")
+	pick.Del("sort")
+	date.Set("sort", "recent")
+	view.ByPick, view.ByDate = fieldView(pick), fieldView(date)
 	projects, here := map[string]int{}, map[string]int{}
 	for _, c := range cards {
 		projects[c.Project]++
@@ -291,6 +307,17 @@ func (h *Handler) field(w http.ResponseWriter, r *http.Request) {
 					filter.Options = append(filter.Options, o)
 				} else {
 					filter.More = append(filter.More, o)
+				}
+			}
+		}
+		if f.key == "kind" {
+			for _, name := range content.FieldKinds {
+				if counts[name] > 0 {
+					to, on := without(q, "kind", ""), len(want["kind"]) == 1 && want["kind"][0] == name
+					if !on {
+						to.Set("kind", name)
+					}
+					view.Kinds = append(view.Kinds, fieldKind{name, fieldAbout[name], fieldView(to), left[name], on})
 				}
 			}
 		}

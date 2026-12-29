@@ -2,22 +2,27 @@
    tokens for its page, so the header and its menus follow without rules of their own. */
 body:has(.board) {
   color-scheme: dark;
-  --bg: #04060f;
-  --surface: #0b1022;
-  --surface-raised: #161d36;
-  --surface-glass: #0b1022;
-  --card: #0b1022;
-  --text: #eef1fb;
-  --muted: #a9b2cf;
-  --faint: #8d97b8;
-  --line: #c9d4ff17;
-  --line-strong: #c9d4ff2e;
-  --accent: #a3b8ff;
-  --accent-strong: #c0ceff;
-  --accent-bg: #a3b8ff1c;
-  --header: #04060f;
-  --input: #0b1022;
-  --hover: #d3dcff12;
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --surface-raised: #2c2c2e;
+  --surface-glass: #1c1c1e;
+  --card: #1c1c1e;
+  --text: #ffffff;
+  --muted: #c7c7cc;
+  --faint: #a1a1a8;
+  --line: #54545899;
+  --line-strong: #6e6e73b3;
+  --accent: #5cb8ff;
+  --accent-strong: #8fceff;
+  --accent-bg: #5cb8ff24;
+  --header: transparent;
+  --input: #2c2c2e;
+  --hover: #7878803d;
+  --glass: #262629bd;
+  --glass-edge: #0000008c;
+  --glass-hi: #ffffff57;
+  --fill: #7878803d;
+  --fill-2: #7878805c;
   --scrollbar: #d3dcff38;
   background: var(--bg);
   color: var(--text);
@@ -27,15 +32,15 @@ body:has(.board) :is(.page-backdrop, .quick-capture-fab, .site-footer) {
 }
 .board {
   /* One colour for amounts, in steps; three more are kept for states alone. */
-  --mark: #5f7dff;
-  --step-0: #131a33;
-  --step-1: #24346f;
-  --step-2: #3850ad;
-  --step-3: #5f7dff;
-  --step-4: #a9bbff;
-  --good: #3fcf8e;
-  --warning: #f2b84b;
-  --critical: #ff7272;
+  --mark: #0a84ff;
+  --step-0: #2c2c2e;
+  --step-1: #0f3c6e;
+  --step-2: #0f5fb0;
+  --step-3: #0a84ff;
+  --step-4: #7cc0ff;
+  --good: #30d158;
+  --warning: #ffb340;
+  --critical: #ff6961;
   box-sizing: border-box;
   max-width: 1760px;
   margin-inline: auto;
@@ -61,8 +66,8 @@ body:has(.board) :is(.page-backdrop, .quick-capture-fab, .site-footer) {
   margin-bottom: 16px;
 }
 .board-head h1 {
-  font-size: 24px;
-  font-weight: 640;
+  font-size: 34px;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 .board-state {
@@ -71,7 +76,7 @@ body:has(.board) :is(.page-backdrop, .quick-capture-fab, .site-footer) {
   gap: 9px;
   min-height: 32px;
   padding: 0 14px;
-  border: 1px solid var(--line-strong);
+  background: var(--fill);
   border-radius: 999px;
   font-size: 14px;
 }
@@ -95,7 +100,7 @@ body:has(.board) :is(.page-backdrop, .quick-capture-fab, .site-footer) {
   display: flex;
   margin-left: auto;
   padding: 3px;
-  border: 1px solid var(--line-strong);
+  background: var(--fill);
   border-radius: 999px;
 }
 .board-range button {
@@ -106,8 +111,8 @@ body:has(.board) :is(.page-backdrop, .quick-capture-fab, .site-footer) {
   font-size: 14px;
 }
 .board-range [aria-pressed="true"] {
-  background: #e9edff;
-  color: #101a3d;
+  background: #636366;
+  color: #fff;
   font-weight: 600;
 }
 .board-clock {
@@ -118,7 +123,7 @@ body:has(.board) :is(.page-backdrop, .quick-capture-fab, .site-footer) {
 .board-full {
   min-height: 40px;
   padding: 0 16px;
-  border: 1px solid var(--line-strong);
+  background: var(--fill);
   border-radius: 999px;
   color: var(--text);
   font-size: 14px;
@@ -131,18 +136,17 @@ body:has(.board) :is(.page-backdrop, .quick-capture-fab, .site-footer) {
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 14px;
 }
-.tile {
+.board-tile {
   min-width: 0;
   padding: 18px 20px 16px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 26px;
   background: var(--surface);
 }
-.tile h2 {
+.board-tile h2 {
   font-size: 15px;
   font-weight: 620;
 }
-.tile h3 {
+.board-tile h3 {
   margin: 20px 0 8px;
   color: var(--muted);
   font-size: 13px;
@@ -153,7 +157,7 @@ body:has(.board) :is(.page-backdrop, .quick-capture-fab, .site-footer) {
   font-size: 13px;
   line-height: 1.6;
 }
-.tile .chart {
+.board-tile .chart {
   margin-top: 12px;
 }
 .tile-views,
@@ -527,11 +531,11 @@ body:has(.board) :is(.page-backdrop, .quick-capture-fab, .site-footer) {
 }
 @media (max-width: 1180px) {
   .rings { grid-column: 1 / -1; order: -1; }
-  .tile { grid-column: span 6; }
+  .board-tile { grid-column: span 6; }
   .tile-year { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
-  .tile { grid-column: 1 / -1; }
+  .board-tile { grid-column: 1 / -1; }
   .rings { min-height: 380px; }
   .rings-row { overflow-x: auto; justify-content: start; }
   .rings-row button { flex: 0 0 34px; }

@@ -47,7 +47,7 @@ func (h *Handler) directory(w http.ResponseWriter, r *http.Request, rest string)
 		return
 	}
 	q := r.URL.Query()
-	answer, found, err := index.directory.Page(site, catalog.Request{Chapter: strings.TrimSuffix(rest, "/"), View: q.Get("view"), Query: q.Get("q")})
+	answer, found, err := index.directory.Page(site, catalog.Request{Chapter: strings.TrimSuffix(rest, "/"), View: q.Get("view"), Query: q.Get("q"), Group: q.Get("group")})
 	if err != nil {
 		log.Printf("directory failed: %v", err)
 		http.Error(w, "page unavailable", http.StatusInternalServerError)
@@ -74,6 +74,18 @@ func (h *Handler) directory(w http.ResponseWriter, r *http.Request, rest string)
 	}
 	if answer.Found >= 0 {
 		w.Header().Set("X-Robots-Tag", "noindex, follow")
+	}
+	if q.Get("part") == "levels" {
+		sheet, err := index.directory.Sheet(site)
+		if err != nil {
+			http.Error(w, "unavailable", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "public, max-age=300")
+		w.Header().Set("X-Robots-Tag", "noindex")
+		_, _ = w.Write(sheet)
+		return
 	}
 	if q.Get("part") == "body" {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")

@@ -684,7 +684,7 @@ syncBookmarkButtons();
 // Mark the page with the account's role so writing tools can be hidden from
 // readers. Reading progress syncs to the shared space, so only editors sync.
 void currentUser().then((user) => {
-  if (user) document.documentElement.dataset.role = user.role;
+  if (user) { document.documentElement.dataset.role = user.role; try { localStorage.setItem("asher-member", "1"); } catch { /* The public pages say 登录 then. */ } }
   editorAccess = canEdit(user);
   if (scopes) scopes.hidden = !editorAccess || usingExamples();
   if (dialog?.open && editorAccess) void quickSearch();

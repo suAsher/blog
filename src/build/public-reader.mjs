@@ -16,6 +16,8 @@ export async function buildPublicReader() {
     configFile: false, logLevel: 'error', base: '/blog/reader/', publicDir: false,
     css: { postcss: { plugins: [scalableType()] } },
     plugins: [{ name: 'skip-unused-diagrams', enforce: 'pre', load: (id) => (UNUSED.test(id.split('?')[0]) ? 'export const diagram = undefined; export const render = undefined; export default undefined;' : null) }],
+    // The service serves this one folder and nothing below it.
+    worker: { format: 'es', rollupOptions: { output: { entryFileNames: '[name]-[hash].js', chunkFileNames: '[name]-[hash].js' } } },
     build: {
       outDir: out, emptyOutDir: false, modulePreload: { polyfill: false }, chunkSizeWarningLimit: 2000,
       rollupOptions: {

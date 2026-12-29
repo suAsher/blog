@@ -28,7 +28,7 @@
 
 {{define "menu"}}{{$v := .}}<details class="menu-item menu-all"><summary>分类</summary>
 <div class="menu-panel">
-<nav class="stage-list" aria-label="全部分类"><ol>{{range items $v}}<li{{if .Lead}} class="is-lead"{{end}}><a href="{{topic $v.Site .Topic}}" data-rings="{{.Rings}}" data-hue="{{.Tone}}" data-title="{{.Title}}"><span class="stage-number" aria-hidden="true">{{.Number}}</span>{{.Title}}</a></li>{{end}}</ol></nav>
+<div class="menu-levels">{{template "levels" $v}}</div>
 <p class="menu-foot"><a href="{{mode $v.Site "components"}}">知识点速查</a><a href="{{mode $v.Site "trails"}}">专题路线</a><a href="{{$v.Site.List}}">回到首页</a></p>
 </div></details>
 <a href="{{.Site.Latest}}">最新</a>
