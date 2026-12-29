@@ -18,3 +18,15 @@ export function has(text: string, word: string, unfinished = false): boolean {
   }
   return false;
 }
+
+/** Other names for the same thing, as the directory knows them (auth/catalog/reach.go). */
+export const ALIKE = [['kubernetes', 'k8s'], ['service', 'svc'], ['postgresql', 'postgres', 'pg'], ['go', 'golang'], ['python', 'py'], ['configmap', 'configmaps'], ['elasticsearch', 'es'], ['infiniband', 'ib'], ['prometheus', 'prom'], ['javascript', 'js'], ['terraform', 'tf'], ['大模型', 'llm']];
+const hasOne = (text: string, word: string, unfinished: boolean) => has(text, word, unfinished) || ALIKE.some((same) => same.includes(word) && same.some((other) => has(text, other)));
+/** Whether a title answers a question, by the rules of the search over the whole
+ * site: "k8s svc" asks for the same as "Kubernetes Service", or just "Service". */
+export function answers(title: string, query: string): boolean {
+  let words = wordsOf(query);
+  if (words.length > 1 && words[0] === 'kubernetes') words = words.slice(1);
+  const text = fold(title);
+  return words.every((word, index) => hasOne(text, word, index === words.length - 1));
+}

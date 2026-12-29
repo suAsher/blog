@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { fold, has, SHORT, wordsOf } from '../../src/reader-kit/terms';
+import { ALIKE, answers, fold, has, SHORT, wordsOf } from '../../src/reader-kit/terms';
 
 test('the page and the server know the same short names', () => {
   const source = readFileSync(new URL('../../auth/catalog/search.go', import.meta.url), 'utf8');
@@ -24,4 +24,14 @@ test('Latin words begin at a word, and only the last may be unfinished', () => {
   expect(has(title, 'gb3', true)).toBe(true);
   expect(has(title, '实测')).toBe(true);
   expect(has(fold('GB300 与 B300'), 'b300')).toBe(true);
+});
+
+test('the star map finds what the search over the site finds', () => {
+  const source = readFileSync(new URL('../../auth/catalog/reach.go', import.meta.url), 'utf8');
+  const list = /range \[\]\[\]string\{(.*)\} \{/.exec(source)![1];
+  expect(ALIKE).toEqual([...list.matchAll(/\{([^{}]+)\}/g)].map(([, names]) => [...names.matchAll(/"([^"]+)"/g)].map(([, name]) => name)));
+  const title = 'Kubernetes Service 详解｜从服务名、端口到真正接单的 Pod';
+  for (const query of ['k8s svc', 'K8S service', 'svc', 'Kubernetes Serv', 'service 详解']) expect(answers(title, query)).toBe(true);
+  expect(answers(title, 'k8s ingress')).toBe(false);
+  expect(answers('K8s 排障', 'kubernetes')).toBe(true);
 });

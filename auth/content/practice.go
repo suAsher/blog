@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"time"
 )
 
 // The routes belong to the space; having done an exercise belongs to whoever
@@ -157,11 +158,13 @@ func (h *handler) learningPractice(w http.ResponseWriter, r *http.Request, id st
 		for _, chapter := range path.Chapters {
 			known = known || chapter.ID == input.ChapterID
 		}
-		if !known || who.Key == "" {
+		if !known {
 			err = bad(404, "这一章不存在，路线可能已经更新。")
 		}
 	}
-	if err == nil {
+	if err == nil && who.Key == "" {
+		path, err = h.store.practicedHere(id, input.ChapterID, input.Practiced)
+	} else if err == nil {
 		err = h.store.practiced(who, map[string]bool{input.ChapterID: input.Practiced})
 	}
 	if err != nil {
@@ -178,4 +181,30 @@ func (h *handler) answerPath(w http.ResponseWriter, r *http.Request, status int,
 		return
 	}
 	respond(w, status, own[0])
+}
+
+// practicedHere marks an exercise of the first account, whose marks stand in
+// the route itself.
+func (s *Store) practicedHere(id, chapter string, done bool) (LearningPath, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	state, err := s.loadLearningLocked()
+	if err != nil {
+		return LearningPath{}, err
+	}
+	path, exists := state.Paths[id]
+	if !exists || path.Version == maxSafeRevision {
+		return LearningPath{}, bad(404, "路线不存在。")
+	}
+	path.Chapters = append([]LearningChapter{}, path.Chapters...)
+	for i := range path.Chapters {
+		if path.Chapters[i].ID == chapter && path.Chapters[i].Practiced != done {
+			path.Chapters[i].Practiced = done
+			path.Version++
+			path.UpdatedAt = s.now().UTC().Format(time.RFC3339Nano)
+			state.Paths[id] = path
+			return path, s.saveLearningLocked(state)
+		}
+	}
+	return path, nil
 }

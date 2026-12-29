@@ -708,6 +708,24 @@ test("a copied link says which one it is, and may name the part of the text", as
   }
 });
 
+test("what is shared is the part that is marked, not the one that was clicked", async ({ browser, context, baseURL }) => {
+  test.slow();
+  const content = new ContentHarness(context.request, baseURL!), part = "这一段够长，读的人会一直往下滚。".repeat(60);
+  const visitor = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: { width: 1280, height: 800 }, permissions: ["clipboard-read", "clipboard-write"] });
+  try {
+    const doc = await content.action(await content.create({ ...sampleContent("分享段落", ["第一节", "第二节", "第三节", "第四节"].map((name) => `## ${name}\n\n${part}`).join("\n\n")), visibility: "public" }), "publish");
+    const guest = await visitor.newPage();
+    await expect.poll(async () => (await guest.goto(`/blog/${doc.id}/`))?.status(), { timeout: 40000 }).toBe(200);
+    await guest.evaluate(() => { location.hash = document.querySelector(".prose h2")!.id; });
+    await guest.locator(".prose h2").nth(2).evaluate((node) => scrollBy({ top: node.getBoundingClientRect().top - 110, behavior: "instant" }));
+    await guest.mouse.wheel(0, 30);
+    await expect(guest.locator(".share-part")).toHaveText("第三节");
+    await guest.getByRole("button", { name: "分享当前段落" }).evaluate((button: HTMLButtonElement) => button.click());
+    const goal = await guest.locator(".prose h2").nth(2).getAttribute("id");
+    await expect.poll(async () => decodeURIComponent(new URL(await guest.evaluate(() => navigator.clipboard.readText()) || baseURL!).hash)).toBe(`#${goal}`);
+  } finally { await visitor.close(); await content.cleanup(); }
+});
+
 test("without scripts the directory is a page of links", async ({ context, baseURL, browser }) => {
   test.slow();
   const plain = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, javaScriptEnabled: false });

@@ -1,7 +1,9 @@
 import { atEnd } from '../lib/daily';
-import { parseState } from '../lib/storage';
 import { readPlace, restorePlace, returning, savePlace } from './list-place';
 import { allNotes, before, join, joinNotes, passOver, takeIn } from '../public-reader/own/shelf';
+import { exportAll, preview } from '../public-reader/own/backup';
+import { refreshReadingState } from './reading-sync';
+import { parseState } from '../lib/storage';
 import { getState, loadLibraryIndex, makeCard, replaceState, syncBookmarkButtons, toast, element } from './shared';
 
 type Tab = 'bookmarked' | 'continue' | 'read' | 'notes';
@@ -90,22 +92,30 @@ document.getElementById('export-reading')?.addEventListener('click', () => {
   const data = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), entries: getState() }, null, 2);
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   const link = document.createElement('a'); link.href = url; link.download = `asher-reading-${new Date().toISOString().slice(0,10)}.json`;
-  link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); toast('已导出阅读记录，可以在另一设备手动导入。');
+  link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); toast('已导出阅读进度，不含批注、专题路线和实践。');
 });
-document.getElementById('import-reading')?.addEventListener('change', async event => {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0]; if (!file) return;
+/** Examples are kept by this browser only, under names of their own; a file from
+ * here may hold some beside the articles of the account. */
+async function takeFile(file: File) {
+  let kept = {}, articles = true;
   try {
-    if (file.size > 2_000_000) throw new Error('文件过大');
-    const data = JSON.parse(await file.text());
-    if (!data || data.version !== 1 || !data.entries || typeof data.entries !== 'object' || Array.isArray(data.entries)) throw new Error('格式错误');
-    const entries = parseState(JSON.stringify(data.entries));
-    if (Object.keys(entries).length !== Object.keys(data.entries).length) throw new Error('记录无效');
-    const saved = replaceState({ ...getState(), ...entries });
-    if (saved) toast(`已导入 ${Object.keys(entries).length} 条记录，已合并到本机；联网后同步，冲突请在页脚选择。`);
-  } catch { toast('无法导入：请选择有效的 asher 阅读记录 JSON 文件（小于 2 MB）。'); }
+    const data = file.size > 2_000_000 ? undefined : JSON.parse(await file.text()), entries = data?.version === 1 ? data.entries ?? {} : {};
+    const names = Object.keys(entries).filter(name => !/^[0-9a-f]{32}$/.test(name));
+    kept = parseState(JSON.stringify(Object.fromEntries(names.map(name => [name, entries[name]]))));
+    articles = names.length !== Object.keys(entries).length || !names.length;
+  } catch { /* The preview says what is wrong with it. */ }
+  if (Object.keys(kept).length) replaceState({ ...getState(), ...kept });
+  if (articles) await preview(file); else toast(`已导入 ${Object.keys(kept).length} 条示例文章的记录。`);
+}
+document.getElementById('export-all')?.addEventListener('click', () => void exportAll());
+document.getElementById('import-reading')?.addEventListener('change', event => {
+  const input = event.target as HTMLInputElement, file = input.files?.[0];
+  if (file) void takeFile(file);
   input.value = '';
 });
+// Taken in by the account; this page then shows what the account has.
+window.addEventListener('asher:imported', () => { void refreshReadingState(); void renderLibrary(); });
+window.addEventListener('asher:shelf', () => { if (tab === 'notes') void renderLibrary(); });
 document.addEventListener('reading:change', renderLibrary);
 showTab(tab);
 void renderLibrary();

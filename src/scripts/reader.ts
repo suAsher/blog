@@ -1,5 +1,6 @@
 import { getState, patchEntry, toast } from './shared';
-import { change, here, isMember, item } from '../public-reader/own/shelf';
+import { change, here, isMember, item, join } from '../public-reader/own/shelf';
+import { isSpot, spotOf, topOf } from '../reader-kit/spot';
 import { performReadingReview } from './reading-sync';
 import { reviewedToday, reviewUndoAction, type ReadingReviewAction } from '../lib/reading-sync';
 import { initReadingTools } from './reading-tools';
@@ -21,7 +22,7 @@ const mark = document.getElementById('mark-read');
 const endRead = document.getElementById('end-read');
 const focus = document.getElementById('focus-toggle');
 const exit = document.getElementById('exit-focus');
-let toldAt = 0, reading: HTMLElement | undefined;
+let toldAt = 0, jumped = false;
 let lastSaved = getState()[id]?.progress || 0;
 let progress = 0;
 let pendingScroll = false;
@@ -185,8 +186,8 @@ function saveProgress() {
   if (!isMember() || !/^[0-9a-f]{32}$/.test(id)) return;
   const asked = new URLSearchParams(location.search);
   // Without a name: whether the article is public, and called what, the public pages find out.
-  change(id, item(id)?.title || '', { at: Date.now(), progress: Math.round(progress), slug: reading?.id || undefined, part: reading?.textContent?.trim().slice(0, 60), trail: asked.get('trail') || undefined, by: asked.get('step') || undefined });
-  if (Date.now() - toldAt > 10000) { toldAt = Date.now(); void here(id); }
+  if (body) change(id, item(id)?.title || '', { at: Date.now(), pt: Date.now(), progress: Math.round(progress), ...spotOf(body), trail: asked.get('trail') || undefined, by: asked.get('step') || undefined });
+  if (Date.now() - toldAt > 10000) { toldAt = Date.now(); void here(); }
 }
 function updateProgress() {
   scheduled = false;
@@ -200,7 +201,6 @@ function updateProgress() {
   document.querySelector('[role="progressbar"]')?.setAttribute('aria-valuenow', String(Math.round(progress)));
   const headings = [...body.querySelectorAll<HTMLElement>('h2,h3')];
   const active = [...headings].reverse().find(h => h.getBoundingClientRect().top <= 150) || headings[0];
-  reading = active;
   document.querySelectorAll<HTMLAnchorElement>('.toc-sidebar nav a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === `#${active?.id}`));
   if (pendingScroll) {
     clearTimeout(saveTimer); saveTimer = setTimeout(saveProgress, 350);
@@ -211,17 +211,21 @@ window.addEventListener('scroll', () => {
   if (resumeY === undefined || Math.abs(window.scrollY - resumeY) > 1) {
     resumeRequested = false;
     resumeY = undefined;
-    pendingScroll = !lookingUp();
+    // A link into the text moves the page, not the reader's place.
+    pendingScroll = !lookingUp() && !jumped;
   }
   if (!scheduled) { scheduled = true; requestAnimationFrame(updateProgress); }
 }, { passive: true });
+document.addEventListener('click', event => { if ((event.target as Element).closest?.('a[href^="#"]')) jumped = true; }, { capture: true });
+for (const kind of ['wheel', 'touchmove', 'keydown'] as const) window.addEventListener(kind, event => { if (!(event instanceof KeyboardEvent) || event.key !== 'Enter' && event.key !== 'Tab') jumped = false; }, { passive: true });
+if (isMember()) void join();
 window.addEventListener('resize', updateProgress);
 function flushProgress() {
   if (scheduled) updateProgress();
   clearTimeout(saveTimer);
   const waiting = pendingScroll;
   saveProgress();
-  if (waiting && isMember()) void here(id);
+  if (waiting && isMember()) void here();
 }
 window.addEventListener('pagehide', flushProgress);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushProgress(); });
@@ -235,8 +239,10 @@ function resumeReading() {
   syncLookup();
   resume.hidden = true;
   const top = body.getBoundingClientRect().top + window.scrollY;
-  const distance = Math.max(1, body.offsetHeight - window.innerHeight + 100);
-  window.scrollTo({ top: top - 100 + distance * lastSaved / 100, behavior: 'instant' });
+  const distance = Math.max(1, body.offsetHeight - window.innerHeight + 100), spot = isMember() ? item(id) : undefined;
+  // The very paragraph, when this place belongs to that progress; else the same share of the text.
+  const exact = isSpot(spot) && Math.abs((spot.share || 0) * 100 - lastSaved) < 3;
+  window.scrollTo({ top: exact ? topOf(body, spot) : top - 100 + distance * lastSaved / 100, behavior: 'instant' });
   resumeY = window.scrollY;
   toast(`已回到上次读到的 ${Math.round(lastSaved)}%`);
   updateProgress();

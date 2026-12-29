@@ -19,6 +19,12 @@ type Visit struct {
 	Part  string `json:"part,omitempty"` // and its words
 	Trail string `json:"trail,omitempty"`
 	Step  string `json:"step,omitempty"`
+	// The paragraph at the line where one reads: which one, how it begins, and
+	// how far into it. Its number alone would not survive a change of the text.
+	Block int     `json:"block,omitempty"`
+	Mark  string  `json:"mark,omitempty"`
+	Into  float64 `json:"into,omitempty"`
+	Share float64 `json:"share,omitempty"` // of the whole text, when nothing else is found again
 }
 
 type visitsFile struct {
@@ -69,7 +75,8 @@ func (s *Store) Visits(who string) (map[string]Visit, error) {
 func (s *Store) visit(who string, fresh map[string]Visit) error {
 	now := s.now().UnixMilli()
 	for key, one := range fresh {
-		if !documentID.MatchString(key) || one.At <= 0 || utf8.RuneCountInString(one.Slug) > 300 || utf8.RuneCountInString(one.Part) > 120 ||
+		if !documentID.MatchString(key) || one.At <= 0 || utf8.RuneCountInString(one.Slug) > 300 || utf8.RuneCountInString(one.Part) > 120 || utf8.RuneCountInString(one.Mark) > 80 ||
+			one.Block < 0 || one.Block > 100000 || !(one.Into >= -1 && one.Into <= 1) || !(one.Share >= 0 && one.Share <= 1) ||
 			one.Trail != "" && !trailName.MatchString(one.Trail) || one.Step != "" && !trailName.MatchString(one.Step) {
 			return bad(400, "阅读位置格式无效。")
 		}

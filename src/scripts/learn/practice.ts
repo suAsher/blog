@@ -90,11 +90,16 @@ export function practicePanel(
   return panel;
 }
 
+/** Readers follow the routes of the space; only the others arrange them. */
+export const mayEdit = () => document.documentElement.dataset.role !== "reader";
+
 export function pathContext(path: LearningPath) {
+  // Without aims of the whole route, a reader is told those of its chapters.
+  const aims = path.objectives?.length || mayEdit() ? path.objectives : path.chapters.map((chapter) => chapter.goal).filter(Boolean).slice(0, 4) as string[];
   const grid = element("div", "learn-context");
   for (const [heading, items, empty] of [
-    ["这一程，你将能够", path.objectives, "在「整理章节」中写下学习目标，让每一步都有方向。"],
-    ["出发之前", path.prerequisites, "未设置先修要求。可以从第一章开始，随时回到这里补充。"],
+    ["这一程，你将能够", aims, mayEdit() ? "在「整理章节」中写下学习目标，让每一步都有方向。" : "这条路线没有写学习目标。按章节往下读，上面会指出下一篇。"],
+    ["出发之前", path.prerequisites, mayEdit() ? "未设置先修要求。可以从第一章开始，随时回到这里补充。" : "没有先修要求，可以从第一章开始。"],
   ] as const) {
     const section = element("section", "learn-context-card");
     section.append(element("h3", "", heading));

@@ -2,23 +2,28 @@
  * this browser and is never sent. For somebody who is signed in the account holds
  * it, the same here and at the desk: this is a copy of that, and what could not
  * be sent yet is marked and goes with the next page. */
-import { isMember, OWN, confirmOwner, signedOut, VISITOR } from '../../reader-kit/owner';
+import { announce } from '../../reader-kit/dom';
+import { isMember, knowMember, OWN, confirmOwner, signedOut, VISITOR } from '../../reader-kit/owner';
+import type { Spot } from '../../reader-kit/spot';
 
 export { isMember };
 type Field = 'bookmarked' | 'read' | 'progress';
-type Wait = Partial<Pick<Remote, Field>> & { at: number; review?: 'enable' | 'complete' };
-export interface Item {
+type Wait = Partial<Pick<Remote, Field>> & { at: number; exact?: true; review?: 'enable' | 'complete' };
+export interface Item extends Spot {
   title: string; at: number; progress: number;
-  slug?: string; part?: string; // the heading that was being read
+  pt?: number; put?: number; // when the place in the text was taken, and which of them the account has
   trail?: string; by?: string; // the route one came by, and the step on it
   saved?: number; read?: number;
   step?: number; due?: number; // of looking at it again
   inside?: true; // only at the desk: a public page has no name for it
   wait?: Wait; // not sent yet
 }
-export interface Note { id: string; quote: { exact: string; prefix: string; suffix: string }; body: string; at: number; remote?: number; wait?: true; gone?: true }
+export interface Note { id: string; quote: { exact: string; prefix: string; suffix: string }; body: string; at: number; remote?: number; wait?: true;
+  gone?: number; // deleted, and when
+  clash?: { body: string; at: number; version: number }; // what another device wrote in the meantime
+}
 interface Remote { bookmarked: boolean; read: boolean; progress: number; updatedAt: number; fieldRevisions: Record<string, number>; review?: { enabled: boolean; step: number; dueAt: string | null } }
-interface Visit { at: number; slug?: string; part?: string; trail?: string; step?: string }
+interface Visit extends Spot { at: number; trail?: string; step?: string }
 
 const MOST = 600, DAY = 86400000;
 /** Days until an article is worth another look; each time it was still known, the next one. */
@@ -59,7 +64,7 @@ export const names = (): Promise<Record<string, [string, string]>> => (named ||=
 /* The account. A session that has run out turns this back into a visitor's record. */
 const ask = async (path: string, method = 'GET', body?: unknown) => {
   const response = await fetch(path, { method, credentials: 'same-origin', redirect: 'manual', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, keepalive: method !== 'GET' });
-  if (response.status === 401 || response.type === 'opaqueredirect') { signedOut(); told(); throw new Error('signed out'); }
+  if (response.status === 401 || response.type === 'opaqueredirect') { signedOut(); throw new Error('signed out'); }
   const answer = response.status === 204 ? {} : await response.json().catch(() => ({}));
   if (!response.ok) throw Object.assign(new Error(answer.error?.message || String(response.status)), { status: response.status });
   return answer.data;
@@ -78,11 +83,23 @@ async function sendDesk() {
 /** Takes over what the account knows. Says whether there is one. */
 export async function join(): Promise<boolean> {
   if (!isMember()) return false;
+  const fresh = !asked;
   asked ||= (async () => {
-    const session = await fetch('/auth/session', { credentials: 'same-origin', cache: 'no-store' }).then((response) => response.json()) as { authenticated?: boolean; user?: { id: string; role: string; elder: boolean } };
-    if (!session.authenticated || !session.user) { signedOut(); told(); throw new Error('signed out'); }
-    role = session.user.role;
-    if (session.user.id && confirmOwner(session.user)) told();
+    // Taken before the record is read, so that nothing changed since is missed.
+    const mark = ask('/api/pulse').then((answer) => answer.mark as string);
+    mark.catch(() => undefined);
+    const session = await fetch('/auth/session', { credentials: 'same-origin', cache: 'no-store' }).then((response) => response.json()) as { authenticated?: boolean; user?: { id: string; username: string; role: string; elder: boolean } };
+    if (!session.authenticated || !session.user) { signedOut(); throw new Error('signed out'); }
+    role = session.user.role; called = session.user.username;
+    if (session.user.id) {
+      const known = isMember(), was = localStorage.getItem('asher-member');
+      const changed = confirmOwner(session.user);
+      // Somebody else than this page was opened for: it begins again.
+      if (known && was !== '1' && was !== session.user.id) { dispatchEvent(new CustomEvent('asher:account')); throw new Error('another account'); }
+      knowMember();
+      if (changed) told();
+    }
+    pulse = await mark;
     await sendDesk();
     const [state, places] = await Promise.all([ask('/api/reading-state'), ask('/api/places').catch(() => ({ visits: {} }))]);
     remote = state.entries || {};
@@ -96,7 +113,7 @@ export async function join(): Promise<boolean> {
       if (!id.test(key) || !(entry.bookmarked || entry.read || entry.progress || all[key])) continue;
       const own = all[key] || { title: '', at: visits[key] ? 0 : entry.updatedAt || 0, progress: 0 }, wait = own.wait;
       const says = <T>(field: Field, value: T) => (wait?.[field] === undefined ? value : wait[field] as T);
-      own.progress = wait?.progress === undefined ? Math.round(entry.progress || 0) : Math.max(wait.progress, Math.round(entry.progress || 0));
+      own.progress = wait?.exact ? wait.progress! : wait?.progress === undefined ? Math.round(entry.progress || 0) : Math.max(wait.progress, Math.round(entry.progress || 0));
       if (says('bookmarked', entry.bookmarked)) own.saved ||= entry.updatedAt || Date.now(); else delete own.saved;
       if (says('read', entry.read)) own.read ||= entry.updatedAt || Date.now(); else delete own.read;
       if (entry.review?.enabled && entry.review.dueAt) { own.step = entry.review.step; own.due = Date.parse(entry.review.dueAt); } else { delete own.step; delete own.due; }
@@ -104,22 +121,72 @@ export async function join(): Promise<boolean> {
     }
     // Something the account has never heard of was kept here while it could not be told.
     for (const [key, own] of Object.entries(all)) if (!remote![key] && !own.wait && (own.saved || own.read || own.progress)) own.wait = { at: own.at, ...(own.saved ? { bookmarked: true } : {}), ...(own.read ? { read: true } : {}), ...(own.progress ? { progress: own.progress } : {}) };
-    for (const [key, visit] of Object.entries(visits)) if (id.test(key) && visit.at >= (all[key]?.at || 0)) { const { step, ...where } = visit; all[key] = { ...(all[key] || { title: '', progress: 0 }), slug: undefined, part: undefined, trail: undefined, ...where, by: step }; }
-    const later = Object.fromEntries(Object.entries(all).filter(([key, one]) => one.slug && one.at > (visits[key]?.at || 0)).sort((a, b) => b[1].at - a[1].at).slice(0, 60).map(([key, one]) => [key, visitOf(one)]));
+    for (const one of Object.values(all)) if (one.slug && !one.pt) one.pt = one.at; // kept before places had a time of their own
+    for (const [key, visit] of Object.entries(visits)) if (id.test(key) && visit.at > (all[key]?.pt || 0)) {
+      const { at, step, ...where } = visit, own = all[key] || { title: '', at: 0, progress: 0 };
+      all[key] = { ...own, block: undefined, mark: undefined, into: undefined, share: undefined, slug: undefined, part: undefined, trail: undefined, ...where, by: step, at: Math.max(own.at, at), pt: at, put: at };
+    }
     if (titles) for (const [key, one] of Object.entries(all)) if (!one.title) { if (titles[key]) { one.title = titles[key][0]; delete one.inside; } else one.inside = true; }
     put(OWN.items, all);
     told();
-    if (Object.keys(later).length) void ask('/api/places', 'PUT', { visits: later }).catch(() => undefined);
   })();
   try { await asked; } catch { asked = undefined; return false; }
-  void flush();
+  if (fresh && waiting()) setTimeout(() => void push());
   return true;
 }
-const visitOf = (one: Item): Visit => ({ at: one.at, slug: one.slug, part: one.part, trail: one.trail, step: one.by });
+const visitOf = (one: Item): Visit => ({ at: one.pt!, slug: one.slug, part: one.part, trail: one.trail, step: one.by, block: one.block, mark: one.mark, into: one.into, share: one.share });
+const unplaced = ([, one]: [string, Item]) => Boolean(one.pt && (one.put || 0) < one.pt);
+
+/* What the reader is told about it. */
+export type Saving = 'none' | 'sending' | 'saved' | 'waiting' | 'failed' | 'clash';
+let saving: Saving = 'none', tries = 0, timer: ReturnType<typeof setTimeout> | undefined;
+export const state = () => ({ saving, left: waiting() });
+const say = (now: Saving) => { if (now === saving) return; saving = now; dispatchEvent(new CustomEvent('asher:saving')); };
+const waitingNote = (note: Note) => !note.clash && (!note.remote || Boolean(note.wait) || Boolean(note.gone));
+const clashes = () => Object.values(get<Note[]>(OWN.notes)).flat().some((note) => note.clash);
+function waiting(): number { return Object.entries(within(OWN.items)).filter((one) => one[1].wait || unplaced(one)).length + Object.values(get<Note[]>(OWN.notes)).flat().filter(waitingNote).length; }
+/** Sends everything that waits, and tries again by itself when it could not. */
+export async function push(): Promise<number> {
+  if (!isMember()) return 0;
+  clearTimeout(timer);
+  if (waiting()) say('sending');
+  const joined = await join(), left = joined ? await flush() : waiting();
+  if (!isMember()) return left;
+  if (left) {
+    say(navigator.onLine === false ? 'waiting' : 'failed');
+    timer = setTimeout(() => void push(), [4000, 15000, 30000, 60000][Math.min(tries++, 3)]);
+  } else { tries = 0; say(clashes() ? 'clash' : 'saved'); }
+  return left;
+}
 /** Tells the account where one is, and by which route. */
-export async function here(key: string) {
-  const one = item(key);
-  if (one && await join()) try { await ask('/api/places', 'PUT', { visits: { [key]: visitOf(one) } }); } catch { /* The next page tells it. */ }
+export const here = () => push();
+
+/* Another device, another tab. */
+let pulse = '', looked = 0, looking = false, marks: string | undefined | null = null;
+/** Asks whether the account has something new, and takes it over. */
+export async function look(now = false) {
+  if (!isMember() || looking || sending || !now && (document.hidden || Date.now() - looked < 3000)) return;
+  looking = true; looked = Date.now();
+  try {
+    const { mark } = await ask('/api/pulse');
+    if (mark !== pulse) {
+      asked = undefined;
+      if (await join() && marks !== null) await joinNotes(marks);
+    }
+  } catch { /* Without a connection the page stays as it is. */ } finally { looking = false; }
+}
+if (typeof addEventListener === 'function' && typeof document !== 'undefined') {
+  addEventListener('online', () => { tries = 0; if (waiting()) void push(); else void look(true); });
+  addEventListener('offline', () => { if (waiting()) say('waiting'); });
+  addEventListener('focus', () => void look());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (isMember() && waiting()) void push(); void look(); } });
+  setInterval(() => void look(), 30000);
+  let later: ReturnType<typeof setTimeout> | undefined;
+  addEventListener('storage', (event) => {
+    if (event.key === store().items || event.key === store().notes) told();
+    // The desk has changed something here; the account will know it in a moment.
+    else if (event.key === 'asher-reading-v1' && isMember()) { clearTimeout(later); later = setTimeout(() => void look(true), 1500); }
+  });
 }
 
 /** Notes one change for the account and sends it. What cannot be sent stays here,
@@ -130,27 +197,30 @@ export async function tell(key: string, patch: Omit<Wait, 'at'>) {
   if (!all[key]) return;
   all[key].wait = { ...all[key].wait, ...patch, at: Date.now() };
   put(OWN.items, all);
-  if (await join()) await flush();
+  await push();
 }
 /** Whether this is an account that may write in the space. */
 export let role = '';
+let called = '';
+/** The name of the account, once it is known. */
+export const whoAmI = () => called;
 let sending: Promise<number> | undefined;
 /** Sends everything that waits. Says how much is still waiting. */
 export const flush = (): Promise<number> => (sending ||= send().finally(() => { sending = undefined; }));
 async function send(): Promise<number> {
-  const waiting = () => Object.entries(items()).filter(([, one]) => one.wait);
+  const states = () => Object.entries(items()).filter(([, one]) => one.wait);
   try {
     let size = 16;
     // Twice round: an answer may say that another device was here in between.
-    for (let round = 0; round < 48 && waiting().length; round++) {
-      const batch = waiting().slice(0, size);
+    for (let round = 0; round < 48 && states().length; round++) {
+      const batch = states().slice(0, size);
       const operations = batch.map(([key, one]) => {
-        const { at: _, review: asked, ...patch } = one.wait!, now = remote?.[key];
+        const { at: _, review: asked, exact, ...patch } = one.wait!, now = remote?.[key];
         const review = asked === 'complete' && !now?.review?.enabled ? 'enable' : asked; // a plan ended elsewhere begins again
         for (const field of ['bookmarked', 'read', 'progress'] as const) {
           if (patch[field] === undefined) continue;
           // Already so: then there is nothing to say. Otherwise the last hand decides.
-          if (now && (now[field] === patch[field] || field === 'progress' && now.progress >= patch.progress!)) delete patch[field];
+          if (now && (now[field] === patch[field] || field === 'progress' && !exact && now.progress >= patch.progress!)) delete patch[field];
         }
         const all = { ...patch, ...(review ? { reviewAction: review } : {}) } as Record<string, unknown>;
         return { opId: crypto.randomUUID(), key, base: Object.fromEntries(Object.keys(all).map((name) => { const field = name === 'reviewAction' ? 'review' : name; return [field, now?.fieldRevisions[field] || 0]; })), patch: all };
@@ -168,9 +238,15 @@ async function send(): Promise<number> {
       for (const [key, one] of batch) if (all[key]?.wait && !again.has(key) && all[key].wait!.at === one.wait!.at) delete all[key].wait;
       put(OWN.items, all);
     }
-    for (const [key, list] of Object.entries(get<Note[]>(OWN.notes))) for (const note of list) if (!note.remote || note.wait || note.gone) await sendNote(key, note);
+    for (let places = Object.entries(items()).filter(unplaced).slice(0, 60); places.length; places = Object.entries(items()).filter(unplaced).slice(0, 60)) {
+      await ask('/api/places', 'PUT', { visits: Object.fromEntries(places.map(([key, one]) => [key, visitOf(one)])) });
+      const all = items();
+      for (const [key, one] of places) if (all[key]) all[key].put = Math.max(all[key].put || 0, one.pt!);
+      put(OWN.items, all);
+    }
+    for (const [key, list] of Object.entries(get<Note[]>(OWN.notes))) for (const note of list) if (waitingNote(note)) await sendNote(key, note);
   } catch { /* It keeps its mark. */ }
-  const left = waiting().length + Object.values(get<Note[]>(OWN.notes)).flat().filter((note) => !note.remote || note.wait || note.gone).length;
+  const left = waiting();
   told();
   return left;
 }
@@ -185,26 +261,47 @@ const keepNote = (key: string, was: string, note?: Note) => {
   put(store().notes, all); told();
 };
 async function sendNote(key: string, note: Note) {
+  const other = async () => (((await ask(`/api/annotations?documentId=${key}`)).annotations as Kept[]).find((one) => one.id === note.id));
   try {
     if (note.gone) { if (note.remote) await ask(`/api/annotations/${note.id}`, 'DELETE', { version: note.remote }); keepNote(key, note.id); return; }
     const kept = note.remote
       ? await ask(`/api/annotations/${note.id}`, 'PUT', { version: note.remote, body: note.body, color: 'amber' })
       : await ask('/api/annotations', 'POST', { documentId: key, quote: note.quote, body: note.body, color: 'amber' });
-    keepNote(key, note.id, { id: kept.id, quote: note.quote, body: note.body, at: note.at, remote: kept.version });
+    // Written on while this was under way: the next round sends that.
+    const now = (get<Note[]>(OWN.notes)[key] || []).find((one) => one.id === note.id);
+    const later = now && (now.body !== note.body || now.gone);
+    keepNote(key, note.id, { id: kept.id, quote: note.quote, body: later ? now.body : note.body, at: later ? now.at : note.at, remote: kept.version, ...(later ? { wait: true, gone: now.gone } : {}) });
   } catch (error) {
     const status = (error as { status?: number }).status;
-    // It is gone on the server, or was changed there: the words are kept as a new note, never lost.
-    if (status === 404 && note.gone) keepNote(key, note.id);
-    else if ((status === 404 || status === 409) && note.remote && note.body) keepNote(key, note.id, { ...note, id: crypto.randomUUID(), remote: undefined, wait: true });
-    else throw error;
+    if (status === 404 && note.gone) { keepNote(key, note.id); return; }
+    if (status === 404 && note.remote) {
+      keepNote(key, note.id, note.body ? { ...note, id: crypto.randomUUID(), remote: undefined, wait: true } : undefined);
+      announce(note.body ? '另一台设备删掉了这条批注，你写的已另存为一条' : '另一台设备已经删掉了这条批注');
+      return;
+    }
+    if (status !== 409 || !note.remote) throw error;
+    const now = await other();
+    if (!now || now.body === note.body && !note.gone) { keepNote(key, note.id, now ? fromAccount([now], [])[0] : undefined); return; }
+    // Neither version is thrown away: the reader says which one it is to be.
+    if (note.gone) { keepNote(key, note.id, fromAccount([now], [])[0]); announce('另一台设备刚改过这条批注，没有删除'); return; }
+    keepNote(key, note.id, { ...note, wait: undefined, clash: { body: now.body, at: Date.parse(now.updatedAt) || Date.now(), version: now.version } });
+    announce('这条批注在另一台设备上也改过，请选一个版本');
   }
+}
+/** Ends a clash with the words the reader has decided on. */
+export async function settleNote(key: string, note: Note, body: string) {
+  if (!note.clash) return;
+  const same = body === note.clash.body;
+  keepNote(key, note.id, { id: note.id, quote: note.quote, body, at: same ? note.clash.at : Date.now(), remote: note.clash.version, ...(same ? {} : { wait: true }) });
+  await push();
 }
 interface Kept { id: string; documentId: string; quote: Note['quote']; body: string; version: number; updatedAt: string }
 const fromAccount = (list: Kept[], own: Note[]) => {
-  const mine = own.filter((note) => !note.remote || note.wait || note.gone), held = new Set(mine.map((note) => note.id));
+  const mine = own.filter((note) => waitingNote(note) || note.clash), held = new Set(mine.map((note) => note.id));
   return [...list.filter((one) => !held.has(one.id)).map((one) => ({ id: one.id, quote: one.quote, body: one.body, at: Date.parse(one.updatedAt) || 0, remote: one.version })), ...mine];
 };
 export async function joinNotes(key?: string) {
+  marks = key;
   if (!(await join())) return;
   await flush();
   try {
@@ -217,20 +314,37 @@ export async function joinNotes(key?: string) {
   } catch { /* The ones of this browser remain. */ }
 }
 export async function saveNote(key: string, note: Note) {
-  const mark: Note = isMember() ? { ...note, wait: true } : note;
-  keepNote(key, note.id, mark);
-  if (isMember() && await join()) await flush();
+  keepNote(key, note.id, isMember() ? { ...note, clash: undefined, wait: true } : note);
+  await push();
 }
+const KEPT_FOR = 30;
 export async function dropNote(key: string, note: Note) {
-  keepNote(key, note.id, isMember() && note.remote ? { ...note, gone: true } : undefined);
-  if (isMember() && await join()) await flush();
+  keepNote(key, note.id, isMember() && !note.remote ? undefined : { ...note, gone: Date.now() });
+  await push();
+}
+/** Takes a deletion back, whether the account has heard of it or not. */
+export async function bringBack(key: string, note: Note): Promise<boolean> {
+  const here = (get<Note[]>(store().notes)[key] || []).find((one) => one.id === note.id);
+  if (!isMember() || here || !note.remote) { keepNote(key, note.id, { ...note, gone: undefined, ...(isMember() && !note.remote ? { wait: true } : {}) }); await push(); return true; }
+  try { const [back] = fromAccount([await ask(`/api/annotations/${note.id}/restore`, 'POST')], []); keepNote(key, note.id, back); return true; } catch { return false; }
+}
+/** What was deleted within the last month. */
+export async function binned(): Promise<{ key: string; note: Note }[]> {
+  const old = Date.now() - KEPT_FOR * DAY;
+  if (isMember()) return ((await ask('/api/annotations/trash')).notes as (Kept & { deletedAt: string })[]).map((one) => ({ key: one.documentId, note: { ...fromAccount([one], [])[0], gone: Date.parse(one.deletedAt) } }));
+  return Object.entries(get<Note[]>(VISITOR.notes)).flatMap(([key, list]) => list.filter((note) => note.gone && note.gone > old).map((note) => ({ key, note }))).sort((a, b) => b.note.gone! - a.note.gone!);
+}
+export async function emptyBin() {
+  if (isMember()) await ask('/api/annotations/trash', 'DELETE');
+  else { const all = get<Note[]>(VISITOR.notes); for (const key of Object.keys(all)) { all[key] = all[key].filter((note) => !note.gone); if (!all[key].length) delete all[key]; } put(VISITOR.notes, all); }
+  told();
 }
 
 /* What was kept here before signing in. It is somebody's, but not certainly this
  * account's: a shared computer has one browser. So it is asked, never assumed. */
 const PASSED = 'asher-visitor-passed';
 export function before() {
-  const all = Object.values(within(VISITOR.items)).filter((one) => one.saved || one.read || one.progress >= 5), marks = Object.values(get<Note[]>(VISITOR.notes)).flat().length;
+  const all = Object.values(within(VISITOR.items)).filter((one) => one.saved || one.read || one.progress >= 5), marks = Object.values(get<Note[]>(VISITOR.notes)).flat().filter((note) => !note.gone).length;
   const last = Math.max(0, ...all.map((one) => one.at));
   if (!isMember() || !(all.length || marks) || last <= Number(localStorage.getItem(PASSED) || 0)) return undefined;
   return { read: all.length, saved: all.filter((one) => one.saved).length, notes: marks };
@@ -241,14 +355,39 @@ export async function takeIn(): Promise<number> {
   const all = items(), old = within(VISITOR.items), marks = get<Note[]>(OWN.notes);
   for (const [key, one] of Object.entries(old)) {
     const own = all[key];
-    all[key] = { ...one, ...own, title: one.title || own?.title, at: Math.max(one.at, own?.at || 0), progress: Math.max(one.progress, own?.progress || 0), saved: own?.saved || one.saved, read: own?.read || one.read, due: own?.due, step: own?.step,
+    // The later place is the place, with its route; the numbers alone are not enough.
+    const place = (own?.pt || 0) >= (one.pt || (one.slug ? one.at : 0)) ? own || one : { ...one, pt: one.pt || one.at, put: 0 };
+    all[key] = { ...one, ...own, ...placeOf(place), title: one.title || own?.title, at: Math.max(one.at, own?.at || 0), progress: Math.max(one.progress, own?.progress || 0), saved: own?.saved || one.saved, read: own?.read || one.read, due: own?.due, step: own?.step,
       wait: { ...own?.wait, at: Date.now(), ...(one.saved ? { bookmarked: true } : {}), ...(one.read ? { read: true } : {}), ...(one.progress ? { progress: Math.max(one.progress, own?.progress || 0) } : {}) } };
   }
-  for (const [key, list] of Object.entries(get<Note[]>(VISITOR.notes))) marks[key] = [...(marks[key] || []), ...list.filter((note) => !(marks[key] || []).some((other) => other.quote.exact === note.quote.exact && other.body === note.body)).map((note) => ({ ...note, remote: undefined, wait: true as const }))];
+  for (const [key, list] of Object.entries(get<Note[]>(VISITOR.notes))) marks[key] = [...(marks[key] || []), ...list.filter((note) => !note.gone && !(marks[key] || []).some((other) => other.quote.exact === note.quote.exact && other.body === note.body)).map((note) => ({ ...note, remote: undefined, wait: true as const }))];
   // First written down under the account, then taken from the visitor.
   if (!put(OWN.items, all) || !put(OWN.notes, marks)) return -1;
   forget();
-  return flush();
+  return push();
+}
+const placeOf = (one: Item): Partial<Item> => ({ block: one.block, mark: one.mark, into: one.into, share: one.share, slug: one.slug, part: one.part, trail: one.trail, by: one.by, pt: one.pt, put: one.put });
+
+/** Takes over what a file holds, as the reader has decided about what differs. */
+export async function takeOver(articles: Map<string, Item>, list: { key: string; note: Note }[], choice: 'both' | 'file' | 'keep'): Promise<number> {
+  const all = items(), marks = get<Note[]>(store().notes), member = isMember();
+  for (const [key, one] of articles) {
+    const own = all[key], bare = !own || !own.saved && !own.read && !own.progress;
+    if (!bare && choice === 'keep') continue;
+    const take = bare || choice === 'file', next: Item = { ...own, title: own?.title || one.title, at: Math.max(own?.at || 0, one.at), progress: take ? one.progress : Math.max(own!.progress, one.progress), saved: take ? one.saved : own!.saved || one.saved, read: take ? one.read : own!.read || one.read };
+    if ((one.pt || 0) > (own?.pt || 0) || take && one.pt) Object.assign(next, placeOf(one), { pt: choice === 'file' ? Math.max(one.pt || 0, (own?.pt || 0) + 1) : one.pt, put: 0 });
+    if (member) next.wait = { ...own?.wait, at: Date.now(), bookmarked: Boolean(next.saved), read: Boolean(next.read), progress: next.progress, ...(choice === 'file' ? { exact: true as const } : {}) };
+    all[key] = next;
+  }
+  for (const { key, note } of list) {
+    const here = (marks[key] || []).filter((one) => !one.gone && one.quote.exact === note.quote.exact);
+    if (here.some((one) => one.body === note.body) || here.length && choice === 'keep') continue;
+    if (here.length && choice === 'file') { const [first] = here; marks[key] = marks[key].map((one) => (one === first ? { ...one, body: note.body, at: note.at, ...(member ? { wait: true as const } : {}) } : one)); continue; }
+    marks[key] = [...(marks[key] || []), { ...note, ...(member ? { wait: true as const } : {}) }];
+  }
+  if (!put(store().items, all) || !put(store().notes, marks)) return -1;
+  told();
+  return push();
 }
 
 /* Looking again. For an account it is the plan the desk keeps. */

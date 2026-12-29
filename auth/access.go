@@ -70,7 +70,7 @@ func authorizeAPI(role string, r *http.Request) bool {
 	read := r.Method == http.MethodGet || r.Method == http.MethodHead
 	switch {
 	// One's own reading and marks: kept for this account, of published articles.
-	case path == "/api/reading-state", path == "/api/places", path == "/api/reviews", path == "/api/annotations", strings.HasPrefix(path, "/api/annotations/"):
+	case path == "/api/reading-state", path == "/api/places", path == "/api/pulse", path == "/api/reviews", path == "/api/annotations", strings.HasPrefix(path, "/api/annotations/"):
 		return true
 	// The routes of the space, read only; an exercise is ticked for oneself.
 	case readerPractice.MatchString(path):

@@ -79,6 +79,8 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.importReports(w, r)
 	case path == "/api/offline-revisions":
 		h.offlineRevisions(w, r)
+	case path == "/api/pulse":
+		h.pulse(w, r)
 	case path == "/api/places":
 		h.places(w, r)
 	case path == "/api/reading-state":

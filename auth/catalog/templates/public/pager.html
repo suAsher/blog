@@ -3,7 +3,7 @@
 <p class="q">按「{{.Name}}」读，第 {{.At}} / {{.Of}} 步　<a href="{{article $v.Site $v.Current}}" data-leave-trail>退出路线</a></p>
 <ol class="chain">{{$t := .Trail}}{{range $t.Steps}}{{if eq .ID $v.Current}}<li class="here" aria-current="page"><span>{{with .Note}}{{.}}{{else}}{{.Title}}{{end}}</span></li>{{else}}<li><a href="{{step $v.Site .ID $t.Key .Key}}">{{with .Note}}{{.}}{{else}}{{.Title}}{{end}}</a></li>{{end}}{{end}}</ol>{{end}}
 {{else}}{{with .Place}}<h2>{{.Section.Title}}</h2>
-<p class="q">同一小节 {{len .Section.Articles}} 篇，这是第 {{.Nth}} 篇</p>
+<p class="q">同一小节 {{count .Section}} 篇{{with tools .Section}}，另有 {{.}} 篇索引{{end}}，这是第 {{.Nth}} 篇</p>
 <ol class="chain">{{range .Section.Articles}}{{if eq .ID $v.Current}}<li class="here" aria-current="page"><span>{{.Title}}</span></li>{{else}}<li><a href="{{article $v.Site .ID}}">{{.Title}}</a></li>{{end}}{{end}}</ol>{{end}}{{end}}</section>
 {{with .Way}}<nav class="turn" aria-label="{{if $trail}}沿路线继续{{else}}上一篇和下一篇{{end}}">
 {{with .Prev}}<p><span>{{if $trail}}上一步{{else}}上一篇{{template "where" .}}{{end}}</span><a rel="prev" href="{{template "to" (dictTo $v .)}}">{{.Article.Title}}</a></p>{{end}}

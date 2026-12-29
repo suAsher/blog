@@ -266,7 +266,7 @@ test('JSON backup restores records and rejects malformed input without erasing t
   await page.getByRole('button', { name: bookmarkLabel, exact: true }).click();
   await page.goto('/library/');
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: '导出记录', exact: true }).click();
+  await page.getByRole('button', { name: '只导出阅读进度', exact: true }).click();
   const download = await downloadPromise;
   const backup = await readFile((await download.path())!, 'utf8');
   expect(JSON.parse(backup).entries['build-a-learning-system'].bookmarked).toBe(true);

@@ -161,7 +161,7 @@ test("signing in leads back to the lines being read", async ({ browser, page: li
     await signIn(page, "reader");
     await expect(page).toHaveURL(new RegExp(`/blog/${id}/`));
     await expect.poll(async () => Math.abs(await top() - before)).toBeLessThan(40);
-    await expect(page.locator("[data-enter]")).toHaveText("工作台");
+    await expect(page.locator("[data-enter]")).toHaveText(`reader-${tag}`);
   } finally { await context.close(); }
 });
 
@@ -185,4 +185,204 @@ test("a reader uses the routes and the lab, and is not offered to change them", 
     await context.close();
     await owner.request.delete(`/api/learning-paths/${path.id}`, { headers: { Origin: content.origin }, data: { version: path.version } });
   }
+});
+
+/* What the report on 2.2.0 found, as it was found. */
+const LEAD = `${Array.from({ length: 14 }, (_, n) => `第 ${n + 1} 段。${"这里还没有小标题，读的人在中间离开。".repeat(14)}`).join("\n\n")}\n\n## 很后面的小节\n\n${PART}`;
+const readTo = async (page: Page, share: number) => {
+  await page.evaluate((share) => { const box = document.querySelector(".prose")!.getBoundingClientRect(); scrollTo(0, scrollY + box.top + box.height * share); }, share);
+  await page.mouse.move(300, 400);
+  for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(60); }
+  await page.waitForTimeout(900);
+};
+const own = (page: Page, key: string) => page.evaluate((key) => { const all = { ...JSON.parse(localStorage.getItem("asher-visitor-v1") || "{}"), ...JSON.parse(localStorage.getItem("asher-own-v1") || "{}") }; return all[key]; }, key);
+
+test("what was open for one account is gone when another signs in", async ({ browser, page: like, baseURL }) => {
+  const { context, page } = await newBrowser(browser, like, baseURL);
+  try {
+    await page.goto(`/login/?next=${encodeURIComponent(`/blog/${id}/`)}`);
+    await signIn(page, "reader");
+    await page.getByRole("button", { name: /^批注/ }).click();
+    await expect(page.getByRole("dialog", { name: "批注" })).toContainText("先核对网口再看带宽");
+    const mine = await context.newPage();
+    await mine.goto("/blog/me/");
+    await expect(mine.locator(".me-body")).toContainText("先核对网口再看带宽");
+    const third = await context.newPage();
+    await signOut(third);
+    await expect(third).toHaveURL(/reason=logout/);
+    await expect.poll(() => third.evaluate(() => Object.keys(localStorage).filter((key) => /^asher-(own|reading)/.test(key) && !/epoch/.test(key)))).toEqual([]);
+    for (const old of [page, mine]) await expect(old.locator("body")).not.toContainText("读者的话");
+    await expect(page.getByRole("dialog", { name: "批注" })).toHaveCount(0);
+    await expect(mine.locator(".me-body")).not.toContainText("先核对网口再看带宽");
+    await expect(mine.locator("[data-where]")).toContainText("还没有登录");
+    await signIn(third, "editor");
+    await expect(mine.locator("[data-where]")).toContainText("已登录");
+    await expect(mine.locator(".me-body")).not.toContainText("先核对网口再看带宽");
+  } finally { await context.close(); }
+});
+
+test("going on takes nobody further, and finds the paragraph where there is no heading", async ({ browser, page: like, baseURL }) => {
+  test.slow();
+  const long = (await content.action(await content.create({ ...sampleContent("长引言", LEAD), title: "QA 长引言", visibility: "public" }), "publish")).id;
+  const { context, page } = await newBrowser(browser, like, baseURL);
+  try {
+    await expect.poll(async () => (await page.request.get(`/blog/${long}/`)).status(), { timeout: 45000, intervals: [3000] }).toBe(200);
+    await page.goto(`/blog/${long}/`);
+    await readTo(page, 0.4);
+    const first = await own(page, long), y = await page.evaluate(() => scrollY);
+    expect(first.progress).toBeGreaterThan(25);
+    expect(first.part).toBeUndefined();
+    for (let round = 0; round < 3; round++) {
+      await page.goto("/blog/me/");
+      await expect(page.locator(".go-on")).toContainText(`${first.progress}%`);
+      await page.locator(".go-on").click();
+      await expect(page).toHaveURL(new RegExp(`/blog/${long}/$`));
+      await expect.poll(async () => Math.abs(await page.evaluate(() => scrollY) - y)).toBeLessThan(6);
+      await page.setViewportSize({ width: like.viewportSize()!.width, height: like.viewportSize()!.height - 60 });
+      await page.waitForTimeout(1600);
+      await page.setViewportSize(like.viewportSize()!);
+      await page.waitForTimeout(900);
+      expect((await own(page, long)).progress).toBe(first.progress);
+    }
+    // A jump into the text is not reading either.
+    await page.evaluate(() => { (document.querySelector(".prose h2") as HTMLElement).scrollIntoView(); });
+    await page.waitForTimeout(1000);
+    expect((await own(page, long)).progress).toBe(first.progress);
+  } finally { await context.close(); }
+});
+
+test("without a connection the page says so, and stores by itself when it is back", async ({ browser, page: like, baseURL }) => {
+  const { context, page } = await newBrowser(browser, like, baseURL);
+  try {
+    await page.goto(`/login/?next=${encodeURIComponent(`/blog/${other}/`)}`);
+    await signIn(page, "editor");
+    await expect(page.getByRole("link", { name: "在工作台打开" })).toBeVisible();
+    const before = Boolean((await state(page))[other]?.bookmarked);
+    await context.setOffline(true);
+    await page.getByRole("button", { name: before ? "已收藏" : "收藏", exact: true }).click();
+    await mark(page, "先核对网口再看带宽");
+    await expect(page.locator(".r-saved")).toContainText("断网了");
+    await context.setOffline(false);
+    await expect(page.locator(".r-saved")).toContainText("已存到账号", { timeout: 15000 });
+    expect(Boolean((await state(page))[other]?.bookmarked)).toBe(!before);
+    expect((await (await page.request.get(`/api/annotations?documentId=${other}`)).json()).data.annotations).toHaveLength(1);
+  } finally { await context.close(); }
+});
+
+test("two devices: changes arrive, a clash is asked about, a deletion can be taken back", async ({ browser, page: like, baseURL }) => {
+  test.slow();
+  const first = await newBrowser(browser, like, baseURL), second = await newBrowser(browser, like, baseURL);
+  const notesOf = async (page: Page) => (await (await page.request.get(`/api/annotations?documentId=${other}`)).json()).data.annotations as { body: string }[];
+  try {
+    for (const { page } of [first, second]) {
+      await page.goto(`/login/?next=${encodeURIComponent(`/blog/${other}/`)}`);
+      await signIn(page, "editor");
+      await expect(page.getByRole("button", { name: "批注 1" })).toBeVisible();
+    }
+    const list = (page: Page) => page.getByRole("dialog", { name: "批注" });
+    for (const { page } of [first, second]) await page.getByRole("button", { name: "批注 1" }).click();
+    const write = async (page: Page, words: string) => { await list(page).getByRole("textbox").fill(words); await list(page).getByRole("textbox").blur(); };
+    await write(first.page, "第一台写的");
+    await expect.poll(async () => (await notesOf(first.page))[0].body).toBe("第一台写的");
+    await write(second.page, "第二台写的");
+    // Nothing was written over, and nothing was doubled behind the reader's back.
+    await expect(list(second.page)).toContainText("两台设备上都改过");
+    await expect(list(second.page)).toContainText("第一台写的");
+    expect((await notesOf(first.page)).map((one) => one.body)).toEqual(["第一台写的"]);
+    await list(second.page).getByRole("button", { name: "保存合并后的文字" }).click();
+    await expect.poll(async () => (await notesOf(first.page)).map((one) => one.body)).toEqual(["第二台写的\n第一台写的"]);
+    // The other one hears of it when it is looked at again.
+    await first.page.waitForTimeout(3100);
+    await first.page.evaluate(() => dispatchEvent(new Event("focus")));
+    await expect(list(first.page).getByRole("textbox")).toHaveValue("第二台写的\n第一台写的", { timeout: 10000 });
+
+    await list(first.page).getByRole("button", { name: "删除" }).click();
+    await expect(list(first.page)).toContainText("选中正文里的一句话");
+    await expect.poll(() => notesOf(first.page)).toHaveLength(0);
+    await first.page.getByRole("button", { name: "撤销" }).click();
+    await expect.poll(() => notesOf(first.page)).toHaveLength(1);
+    await list(first.page).getByRole("button", { name: "删除" }).click();
+    await expect.poll(() => notesOf(first.page)).toHaveLength(0);
+    await first.page.goto("/blog/me/");
+    await first.page.getByText(/批注回收站，\d+ 条/).click();
+    await first.page.getByRole("button", { name: "恢复" }).first().click();
+    await expect.poll(() => notesOf(first.page)).toHaveLength(1);
+  } finally { await first.context.close(); await second.context.close(); }
+});
+
+test("a mark in the list leads to its sentence", async ({ browser, page: like, baseURL }) => {
+  const { context, page } = await newBrowser(browser, like, baseURL);
+  try {
+    await page.goto(`/blog/${id}/`);
+    await mark(page, "先核对网口再看带宽");
+    await readTo(page, 0.6);
+    await page.goto("/blog/me/");
+    await page.locator(".is-notes a").first().click();
+    const sentence = page.locator(".prose p").first();
+    await expect(sentence).toBeInViewport();
+    await page.waitForTimeout(1500);
+    await expect(sentence).toBeInViewport();
+  } finally { await context.close(); }
+});
+
+test("a visitor's record brings its place and route into the account", async ({ browser, page: like, baseURL }) => {
+  const { context, page } = await newBrowser(browser, like, baseURL);
+  try {
+    await page.goto(`/blog/${id}/?trail=qa-route&step=abcd1234`);
+    await page.evaluate(() => history.replaceState(null, "", `${location.pathname}?trail=qa-route&step=abcd1234`));
+    await readTo(page, 0.5);
+    // No such route here, so the page has dropped it; one that exists is kept the same way.
+    await page.evaluate((id) => { const all = JSON.parse(localStorage.getItem("asher-visitor-v1")!); Object.assign(all[id], { trail: "helm", by: "abcd1234" }); localStorage.setItem("asher-visitor-v1", JSON.stringify(all)); }, id);
+    const kept = await own(page, id);
+    await page.goto(`/login/?next=${encodeURIComponent("/blog/me/")}`);
+    await signIn(page, "editor");
+    await page.getByRole("button", { name: "并入我的账号" }).click();
+    await expect.poll(async () => (await (await page.request.get("/api/places")).json()).data.visits[id]).toMatchObject({ trail: "helm", step: "abcd1234", mark: kept.mark, block: kept.block });
+  } finally { await context.close(); }
+});
+
+test("everything can be taken along in a file, and is looked at before it comes back", async ({ browser, page: like, baseURL }) => {
+  const from = await newBrowser(browser, like, baseURL), to = await newBrowser(browser, like, baseURL);
+  try {
+    await from.page.goto(`/login/?next=${encodeURIComponent("/blog/me/")}`);
+    await signIn(from.page, "reader");
+    await expect(from.page.locator(".me-body")).toContainText("先核对网口再看带宽");
+    const saved = from.page.waitForEvent("download");
+    await from.page.getByRole("button", { name: "导出全部学习数据" }).click();
+    const path = await (await saved).path(), data = JSON.parse((await import("node:fs")).readFileSync(path, "utf8"));
+    expect(data.notes[0]).toMatchObject({ articleId: id, quote: { exact: "先核对网口再看带宽" } });
+    expect(data.articles.find((one: { id: string }) => one.id === id)).toMatchObject({ bookmarked: true, read: true });
+    await to.page.goto(`/blog/${id}/`);
+    await to.page.getByRole("button", { name: "收藏", exact: true }).click();
+    await to.page.goto("/blog/me/");
+    const pick = to.page.waitForEvent("filechooser");
+    await to.page.getByRole("button", { name: "导入", exact: true }).click();
+    await (await pick).setFiles(path);
+    const box = to.page.getByRole("dialog", { name: "导入前看一眼" });
+    await expect(box.getByRole("row", { name: /^文章/ })).toContainText("1");
+    await expect(box).toContainText("不一致的怎么办");
+    await box.getByRole("button", { name: "导入", exact: true }).click();
+    await expect(box).toHaveCount(0);
+    await expect(to.page.locator(".me-body")).toContainText("先核对网口再看带宽");
+    expect((await own(to.page, id)).read).toBeTruthy();
+  } finally { await from.context.close(); await to.context.close(); }
+});
+
+test("the public pages say who is signed in, and lead out again", async ({ browser, page: like, baseURL }) => {
+  const { context, page } = await newBrowser(browser, like, baseURL);
+  try {
+    await page.goto(`/login/?next=${encodeURIComponent(`/blog/${id}/`)}`);
+    await signIn(page, "reader");
+    await expect(page.locator(".foot")).not.toContainText("登录学习");
+    await expect(page.locator('.foot a[href^="/login/"]')).toHaveCount(0);
+    const enter = page.locator("[data-enter]");
+    await expect(enter).toHaveAttribute("aria-label", new RegExp(`reader-${tag}，读者`));
+    await enter.click();
+    const menu = page.getByRole("menu");
+    await expect(menu).toHaveAttribute("data-head", `reader-${tag} · 读者`);
+    await menu.getByRole("menuitem", { name: "退出登录" }).click();
+    await expect(page).toHaveURL(new RegExp(`/blog/${id}/`), { timeout: 20000 });
+    await expect(enter).toHaveText("登录");
+    expect((await (await page.request.get("/auth/session")).json()).authenticated).toBe(false);
+  } finally { await context.close(); }
 });

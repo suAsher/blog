@@ -5,7 +5,7 @@ import { wordWrap } from '../reader-kit/headline';
 import { initLevels } from '../reader-kit/levels';
 import { initFeel } from './feel';
 import { openMenu } from './feel/layers';
-import { isMember } from '../reader-kit/owner';
+import { isMember, onAccountChange } from '../reader-kit/owner';
 import { keepPlace, returnToPlace } from './place';
 
 const root = document.documentElement;
@@ -161,12 +161,15 @@ addEventListener('keydown', (event) => {
   if (act) { event.preventDefault(); act(); }
 });
 
-/* Somebody who works here sees the way back to the desk. The mark is left by the
-   signed-in pages in this browser and says nothing else; the link is the same. */
+/* Whoever is signed in sees who that is, and the ways to and out of the
+   account. The browser knows it from the signed-in pages; without that, or
+   without this file, the link leads to the sign-in page. */
 try {
   const enter = one<HTMLAnchorElement>('[data-enter]');
-  if (enter && isMember()) { enter.lastElementChild!.textContent = '工作台'; enter.href = '/'; }
-  else {
+  if (enter && isMember()) {
+    void import('./own/account').then(({ initAccount }) => initAccount(enter, all<HTMLAnchorElement>('.foot a[href^="/login/"]')));
+    enter.lastElementChild!.textContent = '我的账号'; enter.href = '/account/';
+  } else {
     // Signing in leads back to this page, and to the lines being read.
     const back = () => {
       if (location.pathname.startsWith('/blog/')) for (const link of all<HTMLAnchorElement>('a[href^="/login/"]')) link.href = `/login/?next=${encodeURIComponent(location.pathname + location.search)}`;
@@ -175,6 +178,15 @@ try {
     for (const link of all<HTMLAnchorElement>('a[href^="/login/"]')) for (const kind of ['pointerdown', 'focus', 'click']) link.addEventListener(kind, back);
   }
 } catch { /* It says 登录, which leads to the same place. */ }
+/* Another account, or none, is signed in now: what this page shows of the one
+   before is taken away at once, and the page begins again for the new one. */
+onAccountChange(() => {
+  for (const box of all<HTMLDialogElement>('dialog[open]')) box.close();
+  for (const box of all('.notes-box, .import-box, .me-body > *, #continue > *, .r-resume, .r-saved, .snack')) box.remove();
+  if ('highlights' in CSS) CSS.highlights.clear();
+  keepPlace();
+  location.reload();
+});
 
 /* What only one kind of page needs is fetched by that page. */
 if (one('.plates')) void import('./front').then(({ initFront }) => initFront()).catch(() => { /* The drawing is links without it. */ });

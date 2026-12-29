@@ -1,6 +1,7 @@
 import { normalizeGraphSnapshot, type GraphSnapshot } from '../../lib/graph';
 import { KnowledgeGraphCanvas } from '../../scripts/graph/canvas';
 import { control, make } from '../../reader-kit/dom';
+import { answers } from '../../reader-kit/terms';
 import { names } from './shelf';
 
 /** The articles and the links between them. The list beside the drawing holds
@@ -46,7 +47,7 @@ export function initGraph(page: HTMLElement) {
   page.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach((button) => button.addEventListener('click', () => { const by = Number(button.dataset.zoom); if (by) graph?.zoomBy(by); else graph?.resetView(); }));
   /** Looks in this drawing first, then among every article of the space. */
   const find = async () => {
-    const typed = field.value.trim(), words = typed.toLocaleLowerCase().split(/\s+/).filter(Boolean), fits = (title: string) => words.every((word) => title.toLocaleLowerCase().includes(word));
+    const typed = field.value.trim(), words = typed.split(/\s+/).filter(Boolean), fits = (title: string) => !words.length || answers(title, typed);
     const links = [...list.querySelectorAll('a')], here = new Set(links.map((link) => /[0-9a-f]{32}/.exec(link.href)![0]));
     links.forEach((link) => { link.hidden = !fits(link.textContent!); });
     const shown = links.filter((link) => !link.hidden), first = words.length ? shown[0] : undefined;

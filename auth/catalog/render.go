@@ -85,8 +85,16 @@ var pages = func() *template.Template {
 		},
 		"mode":  func(s Site, name string) string { return s.Catalog + "?view=" + name },
 		"short": shortTitle,
-		"count": func(s *Section) int { return len(s.Articles) },
-		"hue":   func(v view, key string) int { return v.Catalog.Hue(key) },
+		// An index is listed where it belongs and counted apart, here as everywhere.
+		"count": func(s *Section) int { return len(s.Articles) - tools(s.Articles) },
+		"tools": func(s *Section) int { return tools(s.Articles) },
+		"indexes": func(i *Item) (n int) {
+			for _, p := range i.Parts {
+				n += tools(p.Articles)
+			}
+			return n
+		},
+		"hue": func(v view, key string) int { return v.Catalog.Hue(key) },
 		"items": func(v view) []Item {
 			if v.Some != nil {
 				return v.Some
@@ -140,6 +148,15 @@ func shortTitle(a *Article) string {
 		return a.Short
 	}
 	return a.Title
+}
+
+func tools(articles []*Article) (n int) {
+	for _, a := range articles {
+		if a.Tool {
+			n++
+		}
+	}
+	return n
 }
 
 func stepOf(t *Trail, id string) string {

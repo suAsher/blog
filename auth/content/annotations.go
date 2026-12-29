@@ -65,7 +65,24 @@ func (h *handler) annotations(w http.ResponseWriter, r *http.Request, path strin
 		}
 		return
 	}
+	if path == "/api/annotations/trash" {
+		h.noteTrash(w, r)
+		return
+	}
 	id := strings.TrimPrefix(path, "/api/annotations/")
+	if back, ok := strings.CutSuffix(id, "/restore"); ok && documentID.MatchString(back) {
+		if r.Method != "POST" {
+			method(w, "POST")
+			return
+		}
+		a, err := h.store.restoreNote(who, back)
+		if err != nil {
+			respondError(w, err)
+			return
+		}
+		respond(w, 200, a)
+		return
+	}
 	if !strings.HasPrefix(path, "/api/annotations/") || !documentID.MatchString(id) {
 		respondError(w, bad(404, "批注不存在。"))
 		return
@@ -192,6 +209,9 @@ func (s *Store) changeAnnotation(who, id string, input annotationUpdate, remove 
 		return Annotation{}, researchConflict()
 	}
 	if remove {
+		if err = s.trashNoteLocked(who, a); err != nil {
+			return Annotation{}, err
+		}
 		delete(state.Annotations, id)
 	} else {
 		if a.Version == maxSafeRevision {

@@ -127,7 +127,7 @@ export function initLayers() {
 }
 
 /** A few choices that grow out of their button. */
-export function openMenu(from: HTMLElement, label: string, choices: { name: string; icon: string; chosen: boolean; choose: () => void }[]) {
+export function openMenu(from: HTMLElement, label: string, choices: { name: string; icon?: string; chosen?: boolean; choose: () => void }[], head = '') {
   const menu = make('div', 'menu glass'), stop = new AbortController(), at = from.getBoundingClientRect();
   menu.setAttribute('role', 'menu');
   menu.setAttribute('aria-label', label);
@@ -139,14 +139,15 @@ export function openMenu(from: HTMLElement, label: string, choices: { name: stri
   const buttons = choices.map(({ name, icon, chosen, choose }) => {
     const button = make('button');
     button.type = 'button';
-    button.setAttribute('role', 'menuitemradio');
-    button.setAttribute('aria-checked', String(chosen));
+    button.setAttribute('role', chosen === undefined ? 'menuitem' : 'menuitemradio');
+    if (chosen !== undefined) button.setAttribute('aria-checked', String(chosen));
     // Icons are constants of this site.
-    button.innerHTML = `${icon}<span></span><svg viewBox="0 0 24 24" class="ic tick" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+    button.innerHTML = `${icon || ''}<span></span>${chosen === undefined ? '' : '<svg viewBox="0 0 24 24" class="ic tick" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'}`;
     button.querySelector('span')!.textContent = name;
     button.addEventListener('click', () => { shut(true); choose(); });
     return button;
   });
+  if (head) menu.dataset.head = head; // the label of the menu says it aloud
   menu.append(...buttons);
   menu.style.top = `${at.top}px`;
   menu.style.right = `${document.documentElement.clientWidth - at.right}px`;

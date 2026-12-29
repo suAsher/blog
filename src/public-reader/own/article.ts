@@ -1,6 +1,8 @@
 import { announce, control, make } from '../../reader-kit/dom';
 import { createQuoteResolver, createQuoteSelector } from '../../lib/annotations';
-import { change, dropNote, here, isMember, item, join, joinNotes, notes, saveNote, tell, type Note } from './shelf';
+import { enough, goTo, goToSpot, progressOf, spotOf, watchReading, type Spot } from '../../reader-kit/spot';
+import { ago, bringBack, change, dropNote, here, isMember, item, join, joinNotes, notes, push, saveNote, settleNote, state, tell, type Item, type Note } from './shelf';
+import { snack } from './snack';
 
 /** What a reader does with an article: keep it, tick it, mark a sentence, set
  * the type, and come back to where the reading stopped. */
@@ -50,6 +52,8 @@ function typeSheet(): HTMLDialogElement {
   return box;
 }
 
+const when = (at: number) => `${ago(at)} ${new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit' }).format(at)}`;
+
 /** The text of the article as one string, and the way back from a place in it. */
 function project(body: HTMLElement) {
   const walk = document.createTreeWalker(body, NodeFilter.SHOW_TEXT, (node) => (node.parentElement!.closest('button, [data-reader-tools], [aria-hidden="true"], .reader-live, script, style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
@@ -88,7 +92,7 @@ export function initArticle(bar: HTMLElement) {
   const member = isMember(), asked = new URLSearchParams(location.search), route = { trail: asked.get('trail') || undefined, by: asked.get('step') || undefined };
   let before = item(key);
   // The account may know a later place, from another device: it is asked first.
-  if (!member) change(key, title, { at: Date.now(), ...route });
+  if (!member) change(key, title, { at: Date.now(), ...(route.trail ? route : {}) });
   show();
   addEventListener('asher:shelf', show);
   save.addEventListener('click', () => { const on = !item(key)?.saved; change(key, title, { saved: on ? Date.now() : undefined }); void tell(key, { bookmarked: on }); announce(on ? '已收藏，在「我的」里' : '已取消收藏'); });
@@ -97,40 +101,51 @@ export function initArticle(bar: HTMLElement) {
   one('[data-type]').addEventListener('click', () => (type ||= typeSheet()).showModal());
   if (isMember()) { const desk = bar.querySelector<HTMLAnchorElement>('[data-desk]')!; desk.href = `/articles/${key}/`; desk.title = '复习卡、批注整理和专题在那里'; void join().then((inside) => { desk.hidden = !inside; }); }
 
-  /* Where the reading stopped. */
-  const heads = [...body.querySelectorAll<HTMLElement>('h2[id], h3[id]')];
-  const goOn = () => {
-  if (before && !before.read && before.progress >= 8 && before.progress < 95 && !location.hash && before.slug) {
-    const goal = document.getElementById(before.slug), wayback = make('button', 'r-resume');
-    if (goal) {
-      wayback.type = 'button';
-      wayback.append(make('span', '', `上次读到 ${before.progress}%`), make('b', '', before.part || '继续读'));
-      wayback.addEventListener('click', () => { goal.scrollIntoView(); goal.tabIndex = -1; goal.focus({ preventScroll: true }); wayback.remove(); });
-      bar.append(wayback);
-    }
-  }
+  /* Whether it has reached the account. */
+  const told = make('p', 'r-saved'), words = make('span'), retry = control('再试一次', '', () => void push());
+  told.setAttribute('role', 'status'); told.hidden = true; told.append(words, retry); bar.append(told);
+  const sayState = () => {
+    const { saving, left } = state(), offline = navigator.onLine === false;
+    told.hidden = !isMember() || saving === 'none'; told.dataset.state = saving;
+    words.textContent = { none: '', sending: '正在存到账号…', saved: '已存到账号', waiting: `断网了，${left} 项先存在这个浏览器里，联网后自动补存`, failed: `有 ${left} 项还没存到账号，会自动再试`, clash: '有批注在两台设备上都改过，请打开批注选一个版本' }[saving];
+    retry.hidden = saving !== 'failed' || offline;
   };
-  let timer = 0, most = before?.progress || 0, sent = most, told = 0, moved = false;
-  if (!member) goOn();
-  else void join().then(() => {
+  addEventListener('asher:saving', sayState); addEventListener('asher:shelf', sayState);
+
+  /* Where the reading stopped. A place is taken only from what the reader does:
+     being brought to one, or resizing the window, moves nothing on. */
+  const wanted = asked.get('resume') === '1' && !location.hash, wantedNote = /^#note-([0-9a-f-]{8,40})$/.exec(location.hash)?.[1];
+  if (wanted) { asked.delete('resume'); history.replaceState(history.state, '', location.pathname + (asked.size ? `?${asked}` : '')); }
+  let timer = 0, most = before?.progress || 0, sent = most, last = 0, moved = false, far = 0, wayback: HTMLButtonElement | undefined;
+  const known = (one: Item): Spot => (one.mark || one.slug || one.share ? one : { share: one.progress / 100 });
+  const goOn = () => {
+    wayback?.remove(); wayback = undefined;
+    if (!before || (before.read || before.progress < 3) && !before.mark && !before.slug || moved) return;
+    if (wanted) { goToSpot(body, known(before)); return; }
+    if (before.read || before.progress >= 95 || location.hash) return;
+    const button = wayback = make('button', 'r-resume'), spot = known(before);
+    button.type = 'button';
+    button.append(make('span', '', `上次读到 ${before.progress}%`), make('b', '', before.part || '继续读'));
+    button.addEventListener('click', () => { button.remove(); goToSpot(body, spot); body.tabIndex = -1; body.focus({ preventScroll: true }); });
+    bar.append(button);
+  };
+  goOn();
+  if (member) void join().then(() => {
     if (moved) return;
-    before = item(key); most = sent = before?.progress || 0;
-    goOn();
-    change(key, title, { at: Date.now(), ...route });
+    const newer = item(key);
+    if (newer && (newer.pt || 0) !== (before?.pt || 0) || !before) { before = newer; most = sent = newer?.progress || 0; goOn(); }
+    change(key, title, { at: Date.now() });
   });
   const measure = () => {
     timer = 0;
-    const box = body.getBoundingClientRect(), progress = Math.round(Math.min(1, Math.max(0, (innerHeight * 0.7 - box.top) / box.height)) * 100);
-    if (scrollY < 200) return;
+    if (scrollY < 200 || far < enough()) return;
     moved = true;
-    const head = heads.findLast((node) => node.getBoundingClientRect().top < innerHeight * 0.45);
-    most = Math.max(most, progress);
-    change(key, title, { at: Date.now(), progress: most, slug: head?.id, part: head?.textContent?.trim().slice(0, 60), ...route });
-    if (Date.now() - told > 10000) { told = Date.now(); void here(key); }
-    if (most - sent >= 10 || most > 97 && sent <= 97) { sent = most; void tell(key, { progress: most }); }
+    most = Math.max(most, Math.round(progressOf(body)));
+    change(key, title, { at: Date.now(), pt: Date.now(), progress: most, ...spotOf(body), ...route });
+    if (most - sent >= 10 || most > 97 && sent <= 97) { sent = most; void tell(key, { progress: most }); } else if (Date.now() - last > 10000) { last = Date.now(); void here(); }
   };
-  addEventListener('scroll', () => { timer ||= window.setTimeout(measure, 700); }, { passive: true });
-  addEventListener('pagehide', () => { if (timer) { clearTimeout(timer); measure(); } if (moved) { if (most > sent) void tell(key, { progress: most }); void here(key); } });
+  watchReading((travelled) => { far = travelled; timer ||= window.setTimeout(measure, 700); });
+  addEventListener('pagehide', () => { if (timer) { clearTimeout(timer); measure(); } if (moved) { if (most > sent) void tell(key, { progress: most }); else void here(); } });
 
   /* Marked sentences. They are drawn over the text, which itself is not touched. */
   const paint = 'highlights' in CSS && typeof Highlight === 'function';
@@ -141,26 +156,58 @@ export function initArticle(bar: HTMLElement) {
     if (paint) CSS.highlights.set('note', new Highlight(...found.flatMap(({ range }) => (range ? [range] : []))));
   };
   setTimeout(draw, 600);
-  addEventListener('asher:shelf', draw);
-  void joinNotes(key).then(draw);
+  addEventListener('asher:shelf', () => { draw(); if (list?.open) fill(); });
+  /** Brings a marked sentence into the middle and lights it for a moment. */
+  const showNote = (id: string, tries = 6) => {
+    const one = found.find(({ note }) => note.id === id);
+    if (!one && tries) { setTimeout(() => showNote(id, tries - 1), 500); return; }
+    if (!one?.range) { announce(one ? '原文改过，找不到这句了，批注还在' : '这条批注已经不在了'); if (one) openNotes(id); return; }
+    const { range } = one;
+    goTo(() => { const box = range.getBoundingClientRect(); return scrollY + box.top - (innerHeight - Math.min(box.height, innerHeight / 2)) / 2; });
+    if (paint) { CSS.highlights.set('note-now', new Highlight(range)); setTimeout(() => CSS.highlights.delete('note-now'), 2600); }
+  };
+  void joinNotes(key).then(() => { draw(); if (wantedNote) showNote(wantedNote); });
 
-  let list: HTMLDialogElement | undefined;
+  let list: HTMLDialogElement | undefined, fill = (_first?: string) => { /* The list is not open. */ };
   const openNotes = (first?: string) => {
     list?.remove();
-    const box = list = make('dialog', 'notes-box'), heading = make('h2', '', '批注'), top = make('div', 'box-top');
+    const box = list = make('dialog', 'notes-box'), heading = make('h2', '', '批注'), top = make('div', 'box-top'), rows = make('div', 'note-rows');
     heading.id = 'notes-title'; box.setAttribute('aria-labelledby', heading.id);
-    top.append(heading, control('完成', '', () => box.close())); box.append(top);
-    const all = [...found].sort((a, b) => (a.range && b.range ? a.range.compareBoundaryPoints(Range.START_TO_START, b.range) : a.range ? -1 : 1));
-    if (!all.length) box.append(make('p', 'box-note', '选中正文里的一句话，就能高亮它，或者在旁边记一句。'));
-    for (const { note, range } of all) {
-      const row = make('div', 'note-row'), quote = control(note.quote.exact.length > 90 ? `${note.quote.exact.slice(0, 90)}…` : note.quote.exact, 'note-quote', () => { box.close(); range?.startContainer.parentElement?.scrollIntoView({ block: 'center' }); }), field = make('textarea'), drop = control('删除', 'note-drop', () => { void dropNote(key, note); row.remove(); });
+    top.append(heading, control('完成', '', () => box.close())); box.append(top, rows);
+    fill = (first) => {
+      // Words being written are not taken from under the hands.
+      if (!first && rows.contains(document.activeElement) && document.activeElement instanceof HTMLTextAreaElement && document.activeElement.value !== document.activeElement.defaultValue) return;
+      const all = [...found].sort((a, b) => (a.range && b.range ? a.range.compareBoundaryPoints(Range.START_TO_START, b.range) : a.range ? -1 : 1));
+      rows.replaceChildren(...(all.length ? [] : [make('p', 'box-note', '选中正文里的一句话，就能高亮它，或者在旁边记一句。')]));
+      for (const { note, range } of all) rows.append(noteRow(note, range));
+      if (first) queueMicrotask(() => rows.querySelector<HTMLElement>(`[data-note="${CSS.escape(first)}"] textarea`)?.focus());
+    };
+    const noteRow = (note: Note, range?: Range) => {
+      const row = make('div', 'note-row'), short = note.quote.exact.length > 90 ? `${note.quote.exact.slice(0, 90)}…` : note.quote.exact, quote = control(short, 'note-quote', () => { box.close(); showNote(note.id); }), foot = make('div', 'note-foot');
+      row.dataset.note = note.id;
       quote.disabled = !range;
       if (!range) row.append(make('small', '', '原文改过，找不到这句了'));
-      field.value = note.body; field.rows = 2; field.maxLength = 2000; field.placeholder = '记一句'; field.setAttribute('aria-label', `给「${note.quote.exact.slice(0, 20)}」记一句`);
-      field.addEventListener('change', () => { const now = notes(key).find((other) => other.id === note.id || other.quote.exact === note.quote.exact) || note; void saveNote(key, { ...now, body: field.value.trim(), at: Date.now() }); });
-      row.append(quote, field, drop); box.append(row);
-      if (note.id === first) queueMicrotask(() => field.focus());
-    }
+      row.append(quote);
+      if (note.clash) { row.append(chooser(note, note.clash)); return row; }
+      const field = make('textarea');
+      field.value = field.defaultValue = note.body; field.rows = 2; field.maxLength = 2000; field.placeholder = '记一句'; field.setAttribute('aria-label', `给「${note.quote.exact.slice(0, 20)}」记一句`);
+      // The version that was read when the writing began: if it has changed since, the reader is asked.
+      field.addEventListener('change', () => { field.defaultValue = field.value; void saveNote(key, { ...note, id: (notes(key).find((other) => other.id === note.id) || notes(key).find((other) => other.quote.exact === note.quote.exact) || note).id, remote: note.remote || notes(key).find((other) => other.quote.exact === note.quote.exact)?.remote, body: field.value.trim(), at: Date.now() }).then(() => fill()); });
+      foot.append(make('small', '', `${when(note.at)}${note.wait || isMember() && !note.remote ? '，等待存到账号' : ''}`), control('删除', 'note-drop', () => {
+        void dropNote(key, note).then(() => fill()); draw(); fill();
+        snack('已删除这条批注', '撤销', () => void bringBack(key, note).then((back) => { draw(); fill(); announce(back ? '批注回来了' : '没能撤销，可以在「我的」的回收站里恢复'); }));
+      }));
+      row.append(field, foot);
+      return row;
+    };
+    const chooser = (note: Note, other: NonNullable<Note['clash']>) => {
+      const part = make('div', 'note-clash'), side = (name: string, body: string, at: number, act: string) => { const one = make('div'); one.append(make('b', '', name), make('small', '', when(at)), make('p', '', body || '（没有写字，只有高亮）'), control(act, '', () => void settleNote(key, note, body).then(() => { draw(); fill(); announce('已按你选的版本保存'); }))); return one; };
+      const both = make('textarea'); both.value = [note.body, other.body].filter(Boolean).join('\n'); both.rows = 3; both.maxLength = 2000; both.setAttribute('aria-label', '合并后的批注');
+      const newer = note.at >= other.at;
+      part.append(make('p', 'clash-say', '这条批注在两台设备上都改过，还没有合成一条。'), side(`这台设备的${newer ? '，较新' : ''}`, note.body, note.at, '保留这一版'), side(`另一台设备的${newer ? '' : '，较新'}`, other.body, other.at, '保留另一版'), both, control('保存合并后的文字', '', () => void settleNote(key, note, both.value.trim()).then(() => { draw(); fill(); announce('已合并保存'); })));
+      return part;
+    };
+    fill(first);
     box.addEventListener('click', (event) => { if (event.target === box) box.close(); });
     document.body.append(box);
     box.showModal();
@@ -197,4 +244,5 @@ export function initArticle(bar: HTMLElement) {
   };
   let later = 0;
   document.addEventListener('selectionchange', () => { clearTimeout(later); later = window.setTimeout(offer, 260); });
+  offer(); // words chosen while this was still loading
 }

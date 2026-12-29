@@ -8,8 +8,8 @@ import { requestJSON, type DocumentList } from "../lib/documents";
 import { reviewDocuments } from "../lib/daily";
 import { clearPrivateSession, releaseLogoutIntent } from '../lib/auth-lifecycle';
 import { initReadingSync, settleReadingSync } from './reading-sync';
-import { canEdit, currentUser } from '../lib/session';
-import { confirmOwner, putAside, unsent } from '../reader-kit/owner';
+import { canEdit, currentUser, ROLE_LABELS } from '../lib/session';
+import { confirmOwner, knowMember, putAside, putAway, signedOut, unsent } from '../reader-kit/owner';
 import { flush } from '../public-reader/own/shelf';
 import './pwa/client';
 import './action-menu';
@@ -85,6 +85,8 @@ const chooseTheme = (mode: "light" | "dark" | "system") =>
   document.dispatchEvent(new CustomEvent("asher:choose-theme", { detail: mode }));
 
 const logoutButton = document.querySelector<HTMLButtonElement>("[data-logout]");
+let leaveTo = "";
+document.querySelector("[data-switch]")?.addEventListener("click", () => { leaveTo = "/login/"; logoutButton?.click(); });
 /** Asks what to do with what the account has not received. */
 function askUnsent(count: number): Promise<"again" | "keep" | "stay"> {
   const box = document.createElement("dialog");
@@ -125,7 +127,9 @@ logoutButton?.addEventListener("click", async () => {
     });
     if (!response.ok) throw new Error("Logout unavailable");
     const cleared = await cleanup;
-    location.replace(`/login/?reason=logout${cleared ? '' : '&cleanup=incomplete'}`);
+    putAway(false);
+    signedOut(true);
+    location.replace(cleared && leaveTo || `/login/?reason=logout${cleared ? '' : '&cleanup=incomplete'}`);
   } catch {
     const cleared = await cleanup;
     releaseLogoutIntent();
@@ -712,11 +716,15 @@ syncBookmarkButtons();
 // Mark the page with the account's role so writing tools can be hidden from
 // readers. What one reads and keeps belongs to the account, whatever its role.
 void currentUser().then((user) => {
-  if (user) { document.documentElement.dataset.role = user.role; if (user.id && confirmOwner(user)) { location.reload(); return; } }
+  if (user) { document.documentElement.dataset.role = user.role; const changed = Boolean(user.id && confirmOwner(user)); knowMember(); if (changed) { location.reload(); return; }
+    const name = document.querySelector<HTMLElement>('[data-account-name]'); if (name) { name.textContent = `${user.username} · ${ROLE_LABELS[user.role]}`; name.hidden = false; } }
   editorAccess = canEdit(user);
   if (scopes) scopes.hidden = !editorAccess || usingExamples();
   if (dialog?.open && editorAccess) void quickSearch();
   initReadingSync();
+  // Asked for on a public page: this is where everything of the account is put away.
+  let to = ''; try { to = sessionStorage.getItem('asher-leave') || ''; sessionStorage.removeItem('asher-leave'); } catch { /* Nothing was asked. */ }
+  if (user && /^\/(?:blog|login)\/(?!\/)/.test(to)) { leaveTo = to; logoutButton?.click(); }
 });
 
 const density = document.querySelector<HTMLButtonElement>("#compact-view");

@@ -69,6 +69,39 @@ func TestEveryAccountHasItsOwnRecord(t *testing.T) {
 
 // The administrators who shared the common record keep it, each a copy; an
 // account that comes later has none of it, and none can inherit the first one's.
+func TestADeletedMarkCanComeBack(t *testing.T) {
+	s, admin, _, reader, published, _ := accountServer(t)
+	made := decodeData(t, call(s, "POST", "/api/annotations", `{"documentId":"`+published+`","quote":{"exact":"句","prefix":"","suffix":""},"body":"留着"}`, reader))
+	id := made["id"].(string)
+	pulse := func(who *http.Cookie) string { return call(s, "GET", "/api/pulse", "", who).Body.String() }
+	mine, theirs := pulse(reader), pulse(admin)
+	if call(s, "DELETE", "/api/annotations/"+id, `{"version":1}`, reader).Code != 200 {
+		t.Fatal("delete")
+	}
+	if pulse(reader) == mine || pulse(admin) != theirs {
+		t.Error("only one's own pulse moves")
+	}
+	bin := func(who *http.Cookie) string { return call(s, "GET", "/api/annotations/trash", "", who).Body.String() }
+	if !strings.Contains(bin(reader), "留着") || strings.Contains(bin(admin), "留着") {
+		t.Error("what was deleted is there for its owner only")
+	}
+	if call(s, "POST", "/api/annotations/"+id+"/restore", "", admin).Code != 404 {
+		t.Error("nobody restores the mark of another")
+	}
+	for range 2 {
+		if back := call(s, "POST", "/api/annotations/"+id+"/restore", "", reader); back.Code != 200 || !strings.Contains(back.Body.String(), `"version":2`) {
+			t.Fatal("restore", back.Code, back.Body.String())
+		}
+	}
+	if strings.Contains(bin(reader), "留着") || !strings.Contains(call(s, "GET", "/api/annotations?all=1", "", reader).Body.String(), "留着") {
+		t.Error("restored, it is a mark again and no longer deleted")
+	}
+	call(s, "DELETE", "/api/annotations/"+id, `{"version":2}`, reader)
+	if call(s, "DELETE", "/api/annotations/trash", "", reader).Code != 200 || strings.Contains(bin(reader), "留着") {
+		t.Error("the bin can be emptied")
+	}
+}
+
 func TestARouteIsSharedAndItsExercisesAreNot(t *testing.T) {
 	s, admin, editor, reader, published, draft := accountServer(t)
 	made := call(s, "POST", "/api/learning-paths", `{"title":"路线","description":"","accent":"mint","chapters":[{"id":"one","title":"一","description":"","documentIds":["`+published+`","`+draft+`"],"exercise":"做一遍"}]}`, editor)

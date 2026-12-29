@@ -13,7 +13,7 @@ import '../styles/practice-records.css';
     <p id="learn-status" role="status" aria-live="polite">正在读取你的知识路线…</p>
     <button id="learn-retry" type="button" class="button" hidden>重新读取</button>
     <nav id="learn-paths" class="learn-paths" aria-label="技术方向" aria-busy="true"></nav>
-    <section id="learn-empty" class="learn-empty" hidden><span aria-hidden="true">✧</span><h2>你的下一步，从这里开始。</h2><p>创建一个方向，把已有文章按章节串起来。分类由你决定，文章依然是知识的中心。</p><button id="learn-empty-create" class="button button-primary" type="button" data-requires="editor">创建第一条路线</button></section>
+    <section id="learn-empty" class="learn-empty" hidden><span aria-hidden="true">✧</span><h2>你的下一步，从这里开始。</h2><p data-requires="editor">创建一个方向，把已有文章按章节串起来。分类由你决定，文章依然是知识的中心。</p><p class="for-reader">这里还没有学习路线。可以先从<a href="/catalog/">技术目录</a>按章节读。</p><button id="learn-empty-create" class="button button-primary" type="button" data-requires="editor">创建第一条路线</button></section>
     <div id="learn-detail" hidden></div>
   </div>
   <dialog id="learn-dialog" class="learn-dialog" aria-labelledby="learn-dialog-title">

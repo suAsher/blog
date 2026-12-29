@@ -392,25 +392,23 @@ export function initSharing(pager: HTMLElement) {
   const route = Boolean(new URLSearchParams(location.search).get('trail') && document.querySelector('.on-trail'));
   row.append(share('复制文章链接', '文章链接', clean));
   if (route) row.append(share('分享当前路线', '路线链接', () => location.origin + location.pathname + location.search));
-  // The part is the one the contents mark as being read, not the last one that
-  // was clicked. At the end of the page, where this button stands, that is the
-  // last part, so the one that was read before coming down here is remembered.
+  // The part is the one the contents mark at this moment, never an address left
+  // behind by an earlier click. The button names it, so nobody has to guess.
   const base = () => (route ? location.origin + location.pathname + location.search : clean());
-  const marked = () => document.querySelector<HTMLAnchorElement>('.toc a[aria-current], #reader-toc a.active, .toc-sidebar nav a.active')?.getAttribute('href') || '';
-  // A short article has no contents: then the heading above the middle of the window.
+  const marked = () => document.querySelector<HTMLAnchorElement>('.toc a[aria-current], .toc-sidebar nav a.active')?.getAttribute('href') || '';
+  // A short article has no contents: then the last heading above the middle of the window.
   const above = () => { const head = [...document.querySelectorAll<HTMLElement>('.prose :is(h2, h3)[id]')].findLast((node) => node.getBoundingClientRect().top < innerHeight * 0.45); return head ? `#${encodeURIComponent(head.id)}` : ''; };
-  let part = marked();
-  const button = share('分享当前段落', '段落链接', () => base() + part);
+  // Above the first heading only an address the reader has opened can name a part.
+  const opened = () => (location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))) ? location.hash : '');
+  const now = () => marked() || above() || opened();
+  const button = share('分享当前段落', '段落链接', () => base() + now());
+  const which = make('span', 'share-part');
   const named = () => {
-    const box = pager.getBoundingClientRect(), now = marked() || above();
-    if (now && (box.top > innerHeight || !part)) part = now;
-    // Somebody who opened a part by its address, and is still at it, means that one.
-    if (!part && location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)))) part = location.hash;
-    button.hidden = !part;
-    const name = part ? document.getElementById(decodeURIComponent(part.slice(1)))?.textContent?.trim() : '';
-    if (name) button.title = name;
+    const part = now(), name = part ? document.getElementById(decodeURIComponent(part.slice(1)))?.textContent?.trim() || '' : '';
+    button.hidden = which.hidden = !part;
+    if (which.textContent !== name) which.textContent = name;
   };
-  named(); addEventListener('scroll', () => requestAnimationFrame(named), { passive: true }); addEventListener('hashchange', named);
-  row.append(button);
+  named(); addEventListener('scroll', () => requestAnimationFrame(() => requestAnimationFrame(named)), { passive: true }); addEventListener('hashchange', named);
+  row.append(button, which);
   pager.append(row);
 }

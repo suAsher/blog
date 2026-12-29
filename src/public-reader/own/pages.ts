@@ -1,6 +1,6 @@
 import { announce, control, make } from '../../reader-kit/dom';
-import { again, ago, allNotes, before, due, flush, forget, isMember, items, join, joinNotes, names, passOver, role, takeIn, type Item } from './shelf';
-import { unsent } from '../../reader-kit/owner';
+import { again, ago, allNotes, before, binned, bringBack, due, emptyBin, forget, isMember, items, join, joinNotes, names, passOver, push, role, state, takeIn, type Item, type Note } from './shelf';
+import { exportAll, importFile } from './backup';
 
 const all = <T extends HTMLElement>(what: string, within: ParentNode = document) => [...within.querySelectorAll<T>(what)];
 type Entry = [string, Item];
@@ -26,7 +26,7 @@ function fill() {
     if (!visited) return;
     const next = Math.max(to, 0), part = known[ids[next]];
     go.textContent = to < 0 ? '再读一遍' : `接着第 ${next + 1} ${unit}`;
-    go.href = steps[next].getAttribute('href')! + (to >= 0 && part?.slug && !over(ids[next]) ? `#${part.slug}` : '');
+    go.href = steps[next].getAttribute('href')! + (to >= 0 && part?.progress && !over(ids[next]) ? '&resume=1' : '');
   });
   all('[data-shelf]').forEach((row) => {
     const ids = row.dataset.shelf!.split(' '), done = ids.filter((id) => short.has(id)).length, meter = row.querySelector<HTMLElement>('.meter')!;
@@ -37,7 +37,7 @@ function fill() {
 export function initRoutes() { fill(); addEventListener('asher:shelf', fill); void join(); }
 
 /** The article as it was being read: by the same route, at the same heading. */
-const address = (id: string, one: Item) => `/blog/${id}/${one.trail && one.by ? `?${new URLSearchParams({ trail: one.trail, step: one.by })}` : ''}${one.slug && !one.read ? `#${one.slug}` : ''}`;
+const address = (id: string, one: Item) => { const ask = new URLSearchParams({ ...(one.trail && one.by ? { trail: one.trail, step: one.by } : {}), ...(!one.read && one.progress ? { resume: '1' } : {}) }); return `/blog/${id}/${ask.size ? `?${ask}` : ''}`; };
 const card = (id: string, one: Item, note: string) => {
   const link = make('a', 'go-on'), meter = make('span', 'meter'), bar = make('i');
   link.href = address(id, one);
@@ -69,7 +69,7 @@ const WRITING = ['/', '/manage/', '/inbox/', '/workspaces/'];
 
 export async function initMe(page: HTMLElement) {
   const body = page.querySelector<HTMLElement>('.me-body')!, where = page.querySelector<HTMLElement>('[data-where]')!;
-  let titles: Titles = {}, inside = false, whole = false;
+  let titles: Titles = {}, inside = false, whole = false, keepOpen = false;
   const section = (title: string, note: string, ...rows: Node[]) => { const box = make('section'), head = make('header', 'h'); head.append(make('h2', '', title), ...(note ? [make('p', '', note)] : [])); box.append(head, ...rows); return box; };
   const row = (id: string, one: Item, note: string, ...tools: Node[]) => {
     const li = make('li'), link = make('a'), name = titles[id]?.[0] || one.title;
@@ -77,14 +77,23 @@ export async function initMe(page: HTMLElement) {
     li.append(link, ...tools);
     return li;
   };
+  const noteRow = (id: string, one: Item | undefined, note: Note, ...tools: Node[]) => {
+    const li = row(id, one || { title: titles[id]?.[0] || '', at: 0, progress: 0 }, note.gone ? `${ago(note.gone)}删除` : ago(note.at), ...tools), link = li.querySelector('a')!;
+    // To the sentence itself, not to where the article was left.
+    link.href = `/blog/${id}/#note-${note.id}`;
+    li.prepend(make('blockquote', '', note.quote.exact.slice(0, 160)), ...(note.clash ? [make('p', 'clash-say', '在两台设备上都改过，点开选一个版本')] : []), ...(note.body ? [make('p', '', note.body)] : []));
+    return li;
+  };
+  let bin: { key: string; note: Note }[] = [];
+  const fetchBin = async () => { try { bin = await binned(); show(); } catch { /* The marks themselves are there. */ } };
   const show = () => {
     // Articles only a signed-in reader may open are counted, not named, on a public page.
     const known = Object.fromEntries((Object.entries(items()) as Entry[]).filter(([id, one]) => titles[id] || !whole && one.title).map(([id, one]) => [id, { ...one, title: titles[id]?.[0] || one.title }])), rows = Object.entries(known) as Entry[];
     const other = whole ? (Object.entries(items()) as Entry[]).filter(([id, one]) => !titles[id] && (one.saved || one.read)).length : 0;
-    const parts: HTMLElement[] = [], earlier = before(), late = isMember() ? unsent() : 0;
-    if (late) {
+    const parts: HTMLElement[] = [], earlier = before(), { left: late, saving } = isMember() ? state() : { left: 0, saving: 'none' };
+    if (late && saving !== 'sending') {
       const box = make('div', 'own-ask');
-      box.append(make('p', '', `有 ${late} 项还没有存到账号，先留在这个浏览器里。`), control('再试一次', 'start', () => { void flush().then((left) => announce(left ? '还是没有存上，请检查网络' : '都存到账号了')); }));
+      box.append(make('p', '', `${navigator.onLine === false ? '断网了。' : ''}有 ${late} 项还没有存到账号，先留在这个浏览器里，联网后自动补存。`), control('再试一次', 'start', () => { void push().then((left) => announce(left ? '还是没有存上，请检查网络' : '都存到账号了')); }));
       parts.push(box);
     }
     if (earlier && inside) {
@@ -110,8 +119,16 @@ export async function initMe(page: HTMLElement) {
     const marks = Object.entries(allNotes()).filter(([id, list]) => known[id] && Array.isArray(list) && list.length);
     if (marks.length) {
       const list = make('ul', 'own-list is-notes');
-      list.append(...marks.flatMap(([id, some]) => some.map((note) => { const li = row(id, known[id], ''); li.prepend(make('blockquote', '', note.quote.exact.slice(0, 160)), ...(note.body ? [make('p', '', note.body)] : [])); return li; })));
+      list.append(...marks.flatMap(([id, some]) => some.map((note) => { return noteRow(id, known[id], note); })));
       parts.push(section('批注', `${marks.reduce((sum, [, some]) => sum + some.length, 0)} 条`, list));
+    }
+    const thrown = bin.filter(({ key }) => titles[key]);
+    if (thrown.length) {
+      const box = make('details', 'own-bin'), list = make('ul', 'own-list is-notes');
+      list.append(...thrown.map(({ key, note }) => { const li = noteRow(key, known[key], note, control('恢复', '', () => { void bringBack(key, note).then((back) => { announce(back ? '批注已恢复' : '没有恢复，请稍后再试'); void fetchBin(); }); })); li.querySelector('a')!.href = `/blog/${key}/`; return li; }));
+      box.append(make('summary', '', `批注回收站，${thrown.length} 条`), make('p', 'q', '删除的批注保留 30 天。'), list, control('清空回收站', 'own-more', () => { if (confirm(`彻底删除回收站里的 ${bin.length} 条批注？清空后找不回来。`)) void emptyBin().then(fetchBin); }));
+      box.open = keepOpen; box.addEventListener('toggle', () => { keepOpen = box.open; });
+      parts.push(box);
     }
     const past = rows.sort((a, b) => b[1].at - a[1].at);
     if (past.length) {
@@ -124,14 +141,14 @@ export async function initMe(page: HTMLElement) {
     if (!past.length && !kept.length) { const box = make('div', 'none'), link = make('a', 'start', '找一篇来读'); link.href = document.querySelector("[data-cats]") ? "/blog/catalog/" : "/blog/"; box.append(make('p', '', '还没有记录。打开一篇文章，读到哪里、收藏了什么，都会出现在这里。'), link); parts.push(box); }
     else {
       const foot = make('p', 'own-foot');
-      foot.append(...(other ? [make('span', '', `另有 ${other} 篇只在登录后的文章页能看。`)] : []), isMember() ? make('span', '', '退出登录时，这台设备上的副本会清掉，账号里的留着。') : control('清空这台设备上的记录', '', () => { if (confirm('清空收藏、批注和阅读记录？清空后找不回来。')) { forget(); announce('已清空'); } }));
+      foot.append(control('导出全部学习数据', '', () => void exportAll()), control('导入', '', () => void importFile()), ...(other ? [make('span', '', `另有 ${other} 篇只在登录后的文章页能看。`)] : []), isMember() ? make('span', '', '退出登录时，这台设备上的副本会清掉，账号里的留着。') : control('清空这台设备上的记录', '', () => { if (confirm('清空收藏、批注和阅读记录？清空后找不回来。')) { forget(); announce('已清空'); } }));
       parts.push(foot);
     }
     body.replaceChildren(...parts);
   };
   show(); fill();
-  addEventListener('asher:shelf', () => { show(); fill(); });
-  if (isMember() && await join()) { inside = true; where.textContent = '已登录。读到哪里、收藏、已读和批注都存在你的账号里，和工作台的「我的书架」是同一份，换设备登录也在。'; void joinNotes(); }
+  addEventListener('asher:shelf', () => { show(); fill(); }); addEventListener('asher:saving', show);
+  if (isMember() && await join()) { inside = true; where.textContent = '已登录。读到哪里、收藏、已读和批注都存在你的账号里，和工作台的「我的书架」是同一份，换设备登录也在。'; void joinNotes().then(fetchBin); } else void fetchBin();
   try { titles = await names(); whole = true; } catch { /* The titles kept with the record do. */ }
   show(); fill();
 }

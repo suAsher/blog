@@ -118,5 +118,5 @@ test("signed in, the same record is at the desk, and signing out leaves none her
   await expect(page.getByRole("link", { name: "写作空间" })).toBeVisible();
   await page.goto("/");
   await page.evaluate(() => document.dispatchEvent(new CustomEvent("auth:clear", { detail: { reason: "logout" } })));
-  await expect.poll(() => page.evaluate(() => ["asher-member", "asher-own-v1", "asher-own-notes-v1", "asher-reading-v1"].map((key) => localStorage.getItem(key)))).toEqual([null, null, null, null]);
+  await expect.poll(() => page.evaluate(() => ["asher-own-v1", "asher-own-notes-v1", "asher-reading-v1"].map((key) => localStorage.getItem(key)))).toEqual([null, null, null]);
 });

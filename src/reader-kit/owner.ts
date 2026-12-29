@@ -18,8 +18,8 @@ const kept = () => { try { return Object.keys(localStorage).filter((key) => DESK
 /** Counts what the account has not received yet. */
 export function unsent(): number {
   const parsed = (key: string) => { try { return JSON.parse(read(key) || '{}') || {}; } catch { return {}; } };
-  const items = Object.values(parsed(OWN.items)) as { wait?: object }[], notes = Object.values(parsed(OWN.notes)).flat() as { remote?: number; wait?: true; gone?: true }[];
-  return items.filter((one) => one?.wait).length + notes.filter((one) => one && (!one.remote || one.wait || one.gone)).length
+  const items = Object.values(parsed(OWN.items)) as { wait?: object; pt?: number; put?: number }[], notes = Object.values(parsed(OWN.notes)).flat() as { remote?: number; wait?: true; gone?: number; clash?: object }[];
+  return items.filter((one) => one && (one.wait || one.pt && (one.put || 0) < one.pt)).length + notes.filter((one) => one && (!one.remote || one.wait || one.gone || one.clash)).length
     + (parsed(DESK[1]).outbox?.length || 0) + (parsed(DESK[1]).conflicts?.length || 0) + kept().filter((key) => key.startsWith(JOURNAL)).length;
 }
 
@@ -62,6 +62,26 @@ export function settleOwner(id = read(MEMBER) || ''): boolean {
   // Where nothing can be written, nothing was exchanged either.
   return changed && read(OWNER) === id;
 }
+let who = read(MEMBER) || '';
+/** This page knows now who is signed in; it is not a change of the account. */
+export const knowMember = () => { who = read(MEMBER) || ''; };
+/** Calls back once when another account, or none, is signed in than when the page
+ * was opened: in another tab, or while the page was put aside. */
+export function onAccountChange(changed: () => void) {
+  let done = false;
+  const look = () => {
+    const now = read(MEMBER) || '';
+    if (done || now === who) return;
+    // From before accounts had numbers here: it is the same one, named now.
+    if (who === '1' && now) { who = now; return; }
+    done = true; changed();
+  };
+  addEventListener('storage', (event) => { if (event.key === MEMBER || event.key === null) look(); });
+  addEventListener('pageshow', (event) => { if (event.persisted) look(); });
+  addEventListener('focus', look);
+  document.addEventListener('visibilitychange', look);
+  addEventListener('asher:account', look);
+}
 export const isMember = () => /^(1|[0-9a-f]{32})$/.test(read(MEMBER) || '');
 /** Settles a copy from before with what the server says of the account. Only the
  * administrators of that time shared the common record; a reader's was never sent
@@ -76,6 +96,6 @@ export function confirmOwner(user: { id: string; role: string; elder: boolean })
   return had && read(OWNER) === user.id;
 }
 /** The session is over; the copy stays with its owner's name on it. */
-export const signedOut = () => { write(MEMBER, null); };
+export const signedOut = (byHand = false) => { write(MEMBER, null); if (byHand) knowMember(); else dispatchEvent(new CustomEvent('asher:account')); };
 
 settleOwner();

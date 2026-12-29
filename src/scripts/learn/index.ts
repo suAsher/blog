@@ -9,7 +9,8 @@ import { progressLabel } from "../../lib/daily";
 import { button, element, get } from "../workspaces/dom";
 import { editLearningPath } from "./editor";
 import { learningPractice } from "../../lib/learning-practice";
-import { pathContext, practicePanel } from "./practice";
+import { mayEdit, pathContext, practicePanel } from "./practice";
+import { currentUser } from "../../lib/session";
 import { practiceRecords } from "./records";
 
 let paths: LearningPath[] = [];
@@ -25,7 +26,9 @@ export async function loadLearningPaths(selectId?: string) {
   get("learn-retry").hidden = true;
   get("learn-status").textContent = "正在读取你的知识路线…";
   try {
-    const [result, live, snapshots] = await Promise.all([
+    // The page speaks to a reader and to an editor differently, so it is known first.
+    const [, result, live, snapshots] = await Promise.all([
+      currentUser().then((user) => { if (user) document.documentElement.dataset.role = user.role; }),
       requestJSON<{ paths: LearningPath[] }>("/api/learning-paths"),
       loadDocuments("all"),
       loadDocuments("published"),
@@ -226,7 +229,7 @@ function renderDetail() {
   const practiceSummary = element("div", "learn-practice-summary");
   practiceSummary.append(
     element("span", "eyebrow", "实践"),
-    element("strong", "", practice.total ? `${practice.completed} / ${practice.total} 项实践已完成` : "为下一章留一个实践目标"),
+    element("strong", "", practice.total ? `${practice.completed} / ${practice.total} 项实践已完成` : mayEdit() ? "为下一章留一个实践目标" : "这条路线没有实践任务"),
     element("span", "", "读过，与亲手做过，都值得记录。"),
   );
   if (practice.next) {
@@ -318,7 +321,7 @@ function renderDetail() {
       } else {
         body.append(
           element("strong", "", "文章暂不可用"),
-          element("p", "", "引用仍然保留，可在整理章节中调整。"),
+          element("p", "", mayEdit() ? "引用仍然保留，可在整理章节中调整。" : "它可能还没有发布，不影响读后面的。"),
         );
         row.append(body);
       }
@@ -329,7 +332,7 @@ function renderDetail() {
         element(
           "p",
           "learn-chapter-description",
-          "这一章等待你的第一篇文章。点击「整理章节」加入已有文档，或去写作空间开始记录。",
+          mayEdit() ? "这一章等待你的第一篇文章。点击「整理章节」加入已有文档，或去写作空间开始记录。" : "这一章还没有公开的文章，可以先读后面的。",
         ),
       );
     section.append(lessons);
@@ -348,7 +351,7 @@ function renderDetail() {
   });
   if (!path.chapters.length)
     chapters.append(
-      element("p", "learn-empty", "先画出路线：点击「整理章节」，添加第一章。"),
+      element("p", "learn-empty", mayEdit() ? "先画出路线：点击「整理章节」，添加第一章。" : "这条路线还没有章节，可以先看别的方向。"),
     );
   layout.append(navigation, chapters);
   root.append(overview, pathContext(path), practiceSummary, layout);

@@ -35,7 +35,7 @@ export function initTools(text: HTMLElement, parts: HTMLElement[], go: (part: nu
     text.classList.toggle('is-filtered', asked.length > 0);
     note.hidden = !asked.length;
     if (asked.length) {
-      note.textContent = found ? `找到 ${found} 篇` : '这一类里没有。';
+      note.textContent = found ? `找到 ${found} ${bar.dataset.unit || '篇'}` : '这一类里没有。';
       if (!found) { const link = make('a', '', '到全部目录里找'); link.href = `${bar.getAttribute('action')}?q=${encodeURIComponent(field.value.trim())}`; note.append(link); }
     }
     say();
