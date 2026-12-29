@@ -88,6 +88,21 @@ test("a visitor keeps, marks, sets the type and comes back, and nothing is sent"
   } finally { await guest.close(); }
 });
 
+test("an article begun at the desk can be gone on with here", async ({ browser, page: like, baseURL }) => {
+  const known = (await (await owner.request.get("/api/reading-state")).json()).data.entries[id]?.fieldRevisions.progress || 0;
+  const answer = await owner.request.post("/api/reading-state", { headers: { Origin: content.origin }, data: { operations: [{ opId: crypto.randomUUID(), key: id, base: { progress: known }, patch: { progress: 42 } }] } });
+  expect(answer.status()).toBe(200);
+  // Another browser of the same reader: it has never opened the article itself.
+  const other = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: like.viewportSize()!, storageState: await owner.storageState() }), page = await other.newPage();
+  try {
+    await page.goto("/");
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("asher-member"))).toBe("1");
+    await page.goto("/blog/me/");
+    await expect(page.locator(".go-on").filter({ hasText: "QA 自己的阅读" })).toContainText("42%");
+    await expect.poll(() => page.evaluate((id) => JSON.parse(localStorage.getItem("asher-visitor-v1") || "{}")[id]?.title, id)).toBe("QA 自己的阅读");
+  } finally { await other.close(); }
+});
+
 test("signed in, the same record is at the desk, and signing out leaves none here", async ({ page }) => {
   await page.goto("/");
   await expect.poll(() => page.evaluate(() => localStorage.getItem("asher-member"))).toBe("1");

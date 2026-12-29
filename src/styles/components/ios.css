@@ -423,6 +423,12 @@
 .content-strip {
   border: 0;
 }
+/* Twelve signs stand in one row, in two of six or in three of four, never with one left over. */
+@media (max-width: 1290px) {
+  .apps {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
 @media (max-width: 800px) {
   .hero-copy {
     grid-template-columns: minmax(0, 1fr);

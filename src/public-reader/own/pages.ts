@@ -1,5 +1,5 @@
 import { announce, control, make } from '../../reader-kit/dom';
-import { again, ago, allNotes, due, forget, isMember, items, join, type Item } from './shelf';
+import { again, ago, allNotes, due, forget, isMember, items, join, names, type Item } from './shelf';
 
 const all = <T extends HTMLElement>(what: string, within: ParentNode = document) => [...within.querySelectorAll<T>(what)];
 type Entry = [string, Item];
@@ -65,7 +65,7 @@ export async function initMe(page: HTMLElement) {
   };
   const show = () => {
     // Articles only a signed-in reader may open are counted, not named, on a public page.
-    const known = Object.fromEntries((Object.entries(items()) as Entry[]).filter(([id, one]) => titles[id] || !whole && one.title)), rows = Object.entries(known) as Entry[];
+    const known = Object.fromEntries((Object.entries(items()) as Entry[]).filter(([id, one]) => titles[id] || !whole && one.title).map(([id, one]) => [id, { ...one, title: titles[id]?.[0] || one.title }])), rows = Object.entries(known) as Entry[];
     const other = whole ? (Object.entries(items()) as Entry[]).filter(([id, one]) => !titles[id] && (one.saved || one.read)).length : 0;
     const parts: HTMLElement[] = [];
     if (inside) {
@@ -74,7 +74,7 @@ export async function initMe(page: HTMLElement) {
       parts.push(section('个人空间', '写作、复习卡、专题和实验在那里', list));
     }
     const open = going(known);
-    if (open.length) { const box = make('div', 'go-row'); box.append(...open.slice(0, 6).map(([id, one]) => card(id, { ...one, title: titles[id]?.[0] || one.title }, `${ago(one.at)}，${one.progress}%`))); parts.push(section('接着读', '', box)); }
+    if (open.length) { const box = make('div', 'go-row'); box.append(...open.slice(0, 6).map(([id, one]) => card(id, one, `${ago(one.at)}，${one.progress}%`))); parts.push(section('接着读', '', box)); }
     const old = due().filter(([id]) => known[id]);
     if (old.length) {
       const list = make('ul', 'own-list');
@@ -108,6 +108,6 @@ export async function initMe(page: HTMLElement) {
   show(); fill();
   addEventListener('asher:shelf', () => { show(); fill(); });
   if (isMember() && await join()) { inside = true; where.textContent = '已经和你的个人空间接上：收藏、已读、进度和批注两边一样。'; }
-  try { titles = await (await fetch('/blog/me/titles.json')).json(); whole = true; } catch { /* The titles kept with the record do. */ }
+  try { titles = await names(); whole = true; } catch { /* The titles kept with the record do. */ }
   show(); fill();
 }

@@ -6,6 +6,7 @@ export interface Item {
   slug?: string; part?: string; // the heading that was being read
   saved?: number; read?: number;
   step?: number; due?: number; // of looking at it again
+  inside?: true; // only at the desk: a public page has no name for it
 }
 export interface Note { id: string; quote: { exact: string; prefix: string; suffix: string }; body: string; at: number; remote?: number }
 interface Remote { bookmarked: boolean; read: boolean; progress: number; updatedAt: number; fieldRevisions: Record<string, number> }
@@ -39,6 +40,10 @@ export function forget(key?: string) {
   dispatchEvent(new CustomEvent('asher:shelf'));
 }
 
+/** The public articles by number: title and chapter. */
+let named: Promise<Record<string, [string, string]>> | undefined;
+export const names = () => (named ||= fetch('/blog/me/titles.json').then((response) => { if (!response.ok) throw new Error(String(response.status)); return response.json(); }).catch((error) => { named = undefined; throw error; }));
+
 /* The account. A session that has run out turns this back into a visitor's record. */
 const ask = async (path: string, method = 'GET', body?: unknown) => {
   const response = await fetch(path, { method, credentials: 'same-origin', redirect: 'manual', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, keepalive: method !== 'GET' });
@@ -61,6 +66,12 @@ export async function join(): Promise<boolean> {
       if (entry.bookmarked) own.saved ||= entry.updatedAt || Date.now(); else delete own.saved;
       if (entry.read) own.read ||= entry.updatedAt || Date.now(); else delete own.read;
       all[key] = own;
+    }
+    // The account knows numbers only. A name is asked for once, and is needed
+    // before an article can stand under 接着读.
+    if (Object.values(all).some((one) => !one.title && !one.inside)) {
+      const titles = await names().catch(() => undefined);
+      if (titles) for (const [key, one] of Object.entries(all)) if (!one.title) { if (titles[key]) { one.title = titles[key][0]; delete one.inside; } else one.inside = true; }
     }
     put(ITEMS, all);
     dispatchEvent(new CustomEvent('asher:shelf'));

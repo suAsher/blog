@@ -77,6 +77,17 @@ test.describe("visual system regressions", () => {
     for (const [name, href] of [["写作空间", "/manage/"], ["学习路线", "/learn/"], ["研究专题", "/workspaces/"], ["案例卡片", "/field/"], ["我的书架", "/library/"], ["知识问答", "/ask/"], ["知识图谱", "/graph/"], ["大盘", "/board/"], ["公开博客", "/blog/"]])
       await expect(apps.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
     await expect(page.locator("#desk-pending")).toHaveText(/^待整理 · \d+$/);
+    const size = page.viewportSize()!;
+    for (const width of [1920, 1440, 1291, 1290, 1200, 1024, 801, 800, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      const rows = await apps.evaluate((nav) => {
+        const at = new Map<number, number>();
+        for (const link of nav.querySelectorAll("a")) if (link.offsetParent) at.set(Math.round(link.getBoundingClientRect().top), (at.get(Math.round(link.getBoundingClientRect().top)) || 0) + 1);
+        return [...at.values()];
+      });
+      expect(new Set(rows).size, `${width}: ${rows}`).toBe(1);
+    }
+    await page.setViewportSize(size);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 
