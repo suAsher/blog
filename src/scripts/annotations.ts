@@ -14,6 +14,7 @@ import {
 import { shanghaiToday } from "../lib/quick-note";
 import { openRecallComposer } from "./recall-composer";
 import { toast } from "./shared";
+import { DRAFTS, holdDraft, isMember, pageOwner, turned } from "../reader-kit/owner";
 
 type TextSlice = { node: Text; start: number; end: number };
 type HighlightAPI = { highlights: Map<string, unknown> };
@@ -119,6 +120,22 @@ function cardLinks(cards: AnnotationCard[]) {
   return row;
 }
 
+/** A note that is being written. It is kept with the rest of the account's copy
+ * in this browser: put away when somebody signs out, given back when they return. */
+interface Draft { document: string; id?: string; version?: number; quote: QuoteSelector; body: string; color: string; at: number }
+const drafts = (): Record<string, Draft> => { try { return JSON.parse(localStorage.getItem(DRAFTS) || "{}") || {}; } catch { return {}; } };
+const nameOf = (document: string, quote: QuoteSelector, id?: string) => `${document}:${id || quote.exact.slice(0, 80)}`;
+function keepDraft(name: string, draft?: Draft): boolean {
+  if (turned()) return false;
+  try {
+    const all = drafts();
+    if (draft) all[name] = draft; else delete all[name];
+    if (Object.keys(all).length) localStorage.setItem(DRAFTS, JSON.stringify(all)); else localStorage.removeItem(DRAFTS);
+    document.dispatchEvent(new CustomEvent("asher:drafts"));
+    return true;
+  } catch { return false; }
+}
+
 /** Called only after a live, published document has been rendered. */
 export function initAnnotations(
   documentId: string,
@@ -180,6 +197,71 @@ export function initAnnotations(
     ({ source, slices } = next);
   };
   section.hidden = false;
+  /* What is written is kept from the first word on, not only when it is saved. */
+  const savedNote = node("p", "", "annotation-saved");
+  savedNote.setAttribute("role", "status");
+  body.after(savedNote);
+  let draftTimer: ReturnType<typeof setTimeout> | undefined, resumed = "";
+  const whose = pageOwner();
+  // A draft that is gone on with keeps its name, whatever has become of its note.
+  const draftName = () => resumed || (activeQuote ? nameOf(documentId, activeQuote, editing?.id) : "");
+  const changedWords = () => body.value !== (editing?.body || "");
+  function storeDraft() {
+    clearTimeout(draftTimer);
+    if (!panel.open || !activeQuote) return;
+    if (turned()) { if (changedWords()) holdDraft(whose, draftName(), { document: documentId, id: editing?.id, version: editing?.version, quote: activeQuote, body: body.value, color: color.value, at: Date.now() }); return; }
+    if (!isMember()) return;
+    const kept = changedWords()
+      ? keepDraft(draftName(), { document: documentId, id: editing?.id, version: editing?.version, quote: activeQuote, body: body.value, color: color.value, at: Date.now() })
+      : keepDraft(draftName());
+    savedNote.textContent = !changedWords() ? "" : kept ? "草稿已存在这个浏览器里，点「保存」后存到账号。" : "浏览器没有允许保存草稿，离开前请点「保存」。";
+  }
+  body.addEventListener("input", () => { clearTimeout(draftTimer); draftTimer = setTimeout(storeDraft, 600); }, { signal });
+  for (const kind of ["pagehide", "asher:gather", "asher:turn"]) window.addEventListener(kind, storeDraft, { signal });
+  const waiting = node("div", "", "annotation-drafts");
+  waiting.hidden = true;
+  list.before(waiting);
+  function offerDrafts() {
+    const mine = Object.entries(drafts()).filter(([, draft]) => draft.document === documentId).sort((a, b) => b[1].at - a[1].at)[0];
+    waiting.hidden = !mine || panel.open;
+    if (!mine) return;
+    const [name, draft] = mine, row = node("div"), go = node("button", "接着写", "button button-primary"), drop = node("button", "不要了", "button");
+    go.type = drop.type = "button";
+    go.addEventListener("click", () => {
+      const latest = draft.id ? annotations.find((item) => item.id === draft.id) : undefined;
+      begin(draft.quote, latest);
+      resumed = name;
+      body.value = draft.body; color.value = draft.color || "mint";
+      // Changed elsewhere since the writing began: that version is shown beside these words.
+      if (latest && draft.version && latest.version !== draft.version && latest.body !== draft.body) showOther(latest);
+      if (draft.id && !latest) { editingMissing = true; missing(); }
+      storeDraft(); offerDrafts();
+    });
+    drop.addEventListener("click", () => { keepDraft(name); offerDrafts(); });
+    row.append(go, drop);
+    waiting.replaceChildren(node("p", `有一条批注上次没有写完：${draft.body.slice(0, 120)}`), row);
+  }
+  /** What another device has written in the meantime, beside what is written here. */
+  const other = node("div", "", "annotation-other");
+  other.hidden = true;
+  savedNote.after(other);
+  function showOther(latest: Annotation) {
+    const mine = body.value, row = node("div"), take = node("button", "改用另一台的", "button"), both = node("button", "两段合在一起", "button");
+    take.type = both.type = "button";
+    const settle = (words: string, said: string) => { body.value = words; other.hidden = true; storeDraft(); message(said); body.focus(); };
+    take.addEventListener("click", () => settle(latest.body, "已换成另一台设备的文字，点「保存修改」生效。"));
+    both.addEventListener("click", () => settle([mine, latest.body].filter(Boolean).join("\n"), "两段已合在一起，改好后点「保存修改」。"));
+    row.append(take, both);
+    other.replaceChildren(node("strong", "另一台设备上的版本"), node("p", latest.body || "（没有写字，只有高亮）"), row);
+    other.hidden = false;
+    message("这条批注在另一台设备上也改过。直接保存会用你现在写的，也可以先选下面的版本。", true);
+  }
+  /** The note was deleted elsewhere: the words can still become one of their own. */
+  function missing() {
+    message("这条批注已经在另一台设备上删除。可以把你写的另存为一条新批注，或者取消，保持删除。", true);
+    save.disabled = busy;
+    save.textContent = "另存为新批注";
+  }
   function message(text: string, error = false) {
     status.textContent = text;
     status.dataset.error = String(error);
@@ -196,12 +278,13 @@ export function initAnnotations(
       .forEach((control) => {
         control.disabled = value;
       });
-    save.disabled = value || editingMissing;
+    save.disabled = value;
     capture.disabled = value || !selected;
     reload.disabled = value;
   }
   function report(error: unknown) {
     const conflict = error instanceof ApiError && error.status === 409;
+    if (panel.open && editing && error instanceof ApiError && (conflict || error.status === 404)) { void load(); return; }
     message(
       conflict
         ? "批注版本冲突：另一处已经修改。当前输入已保留；请重新读取后检查并重试。"
@@ -282,6 +365,7 @@ export function initAnnotations(
     // Keep status and retry controls inside the active modal on conflicts.
     form.querySelector(".annotation-actions")!.before(feedback);
     message("");
+    savedNote.textContent = ""; other.hidden = true;
     reload.hidden = true;
     panel.showModal();
     sizePanel();
@@ -292,7 +376,7 @@ export function initAnnotations(
     panel.close();
     panel.before(feedback);
     highlight("annotation-current", []);
-    activeQuote = null;
+    activeQuote = null; resumed = "";
     editing = undefined;
     editingMissing = false;
     save.disabled = false;
@@ -304,8 +388,12 @@ export function initAnnotations(
   }
   function cancel() {
     if (busy) return;
+    // Cancelling keeps the words as a draft; they are only thrown away on purpose.
+    const kept = changedWords() && body.value.trim();
+    if (kept) storeDraft(); else keepDraft(draftName());
     closePanel();
-    message("已取消编辑。选中正文可继续记录。");
+    offerDrafts();
+    message(kept ? "已取消编辑，写的字留成了草稿，可以接着写或丢掉。" : "已取消编辑。选中正文可继续记录。");
   }
   function jump(annotation: Annotation) {
     refreshProjection();
@@ -456,11 +544,11 @@ export function initAnnotations(
     for (const name of ["mint", "violet", "amber"] as const)
       highlight(`annotation-${name}`, ranges[name]);
   }
-  async function load() {
+  async function load(quiet = false) {
     const request = ++loadGeneration;
     const generation = mutationGeneration;
     reload.disabled = true;
-    message("正在读取段落批注…");
+    if (!quiet) message("正在读取段落批注…");
     try {
       const data = await requestJSON<{ annotations: Annotation[]; cards?: AnnotationCard[] }>(
         `/api/annotations?documentId=${documentId}`,
@@ -476,21 +564,21 @@ export function initAnnotations(
       annotations = data.annotations;
       cards = data.cards ?? [];
       render();
+      offerDrafts();
       reload.hidden = true;
       if (editing) {
         const latest = annotations.find((item) => item.id === editing?.id);
         if (latest) {
+          const changed = latest.version !== editing.version && latest.body !== editing.body && latest.body !== body.value;
+          const untouched = !changedWords();
           editing = latest;
           editingMissing = false;
-          save.disabled = busy;
-          message("已读取最新版本，当前输入已保留；检查后可重试保存。");
+          if (changed && untouched) { body.value = latest.body; message("另一台设备刚改过这条批注，已换成最新的文字。"); }
+          else if (changed) showOther(latest);
+          else message("已读取最新版本，当前输入已保留；检查后可重试保存。");
         } else {
           editingMissing = true;
-          message(
-            "当前编辑的批注已被删除。输入仍保留，可复制后取消编辑。",
-            true,
-          );
-          save.disabled = true;
+          missing();
         }
       } else
         message(
@@ -500,6 +588,7 @@ export function initAnnotations(
         );
       const hashId = /^#annotation-([a-f0-9]{32})$/.exec(location.hash)?.[1];
       const linked = hashId && document.getElementById(`annotation-${hashId}`);
+      if (quiet) return;
       if (linked && !panel.open) linked.scrollIntoView({ block: "center" });
       else if (hashId && !linked) {
         message("链接指向的批注已经删除。正文没有变化，可以从目录或搜索找到原来的段落。", true);
@@ -512,6 +601,7 @@ export function initAnnotations(
         request === loadGeneration &&
         generation === mutationGeneration
       ) {
+        if (quiet) return;
         message("批注暂时无法读取。正文可继续阅读，编辑中的文字会保留。", true);
         reload.hidden = false;
       }
@@ -559,14 +649,14 @@ export function initAnnotations(
     "submit",
     async (event) => {
       event.preventDefault();
-      if (busy || editingMissing || !activeQuote) return;
+      if (busy || !activeQuote) return;
       if (Array.from(body.value).length > 8000) {
         message("批注最多 8000 字，当前文字尚未保存。", true);
         return;
       }
       setBusy(true);
       ++mutationGeneration;
-      const previous = editing;
+      const previous = editingMissing ? undefined : editing, draft = draftName();
       try {
         const data = previous
           ? { version: previous.version, body: body.value, color: color.value }
@@ -582,6 +672,7 @@ export function initAnnotations(
         );
         if (signal.aborted) return;
         ++mutationGeneration;
+        clearTimeout(draftTimer); keepDraft(draft); offerDrafts();
         annotations = previous
           ? annotations.map((item) =>
               item.id === previous.id ? annotation : item,
@@ -594,7 +685,7 @@ export function initAnnotations(
             `#annotation-${annotation.id} .annotation-edit`,
           ) || article;
         }
-        closePanel();
+        closePanel(); offerDrafts();
         message("批注已存到你的账号。");
         toast("批注已保存，可在文末查看。");
         if (!loaded) void load();
@@ -634,8 +725,12 @@ export function initAnnotations(
     },
     { signal },
   );
+  // Another device has written, deleted or restored something, or the connection is back.
+  window.addEventListener("asher:pulse", () => { if (!busy) void load(true); }, { signal });
   const cleanup = () => {
+    storeDraft();
     controller.abort();
+    savedNote.remove(); other.remove(); waiting.remove();
     if (panel.open) panel.close();
     quickNote.remove();
     clearHighlights();

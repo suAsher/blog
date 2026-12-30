@@ -21,6 +21,32 @@ interface StoredBundle {
 }
 
 interface MetaValue { key: string; value: string }
+
+/** The account may not be read as signed in any more: its copies stay, encrypted,
+ * but are not opened until the server has been asked again with success. Only a
+ * withdrawn article, or signing out, takes something away. */
+const HELD = "asher-vault-held", OWNER = "asher-vault-owner", MEMBER = "asher-member";
+export type VaultHold = "signed-out" | "refused" | "other";
+export const vaultHold = (): VaultHold | undefined => { try { const kept = localStorage.getItem(HELD); return kept === "signed-out" || kept === "refused" || kept === "other" ? kept : undefined; } catch { return undefined; } };
+function hold(reason?: VaultHold): void {
+  try { if (reason) localStorage.setItem(HELD, reason); else localStorage.removeItem(HELD); } catch { /* The memory key is gone in any case. */ }
+}
+/** Whose copies these are. A second account in the same browser has none of them. */
+function someoneElse(): boolean {
+  try { const owner = localStorage.getItem(OWNER), now = localStorage.getItem(MEMBER) || ""; return Boolean(owner && /^[a-f0-9]{32}$/.test(now) && now !== owner); } catch { return false; }
+}
+function shut(reason: VaultHold): "held" {
+  const news = vaultHold() !== reason;
+  hold(reason);
+  if (memoryKey || news) lockVault(true);
+  if (news && typeof document !== "undefined") document.dispatchEvent(new CustomEvent("offline-vault:changed", { detail: {} }));
+  return "held";
+}
+export const HOLD_TEXT: Record<VaultHold, string> = {
+  "signed-out": "登录已经失效或账号已停用，离线资料先锁上了。资料还在，重新登录后联网核对一次就能打开。",
+  other: "这些离线资料是另一个账号保存的，先锁着。那个账号重新登录后可以打开；要保存自己的，请先「清除此设备资料」。",
+  refused: "服务器没有允许核对这些资料，先锁上了。资料还在，请重新登录或联系空间管理员。",
+};
 let memoryKey: CryptoKey | undefined;
 let vaultEpoch = 0;
 
@@ -214,6 +240,8 @@ export async function unlockVault(passphrase: string, create = false): Promise<v
 
 async function unlockVaultExclusive(passphrase: string, create: boolean, epoch: number): Promise<void> {
   requireEpoch(epoch);
+  const held = vaultHold();
+  if (held) throw new Error(HOLD_TEXT[held]);
   const db = await openVault();
   try {
     let salt = await getMeta(db, "salt");
@@ -247,6 +275,11 @@ export function lockVault(notify = false): void {
   memoryKey = undefined;
   if (typeof document !== "undefined") document.dispatchEvent(new CustomEvent("offline-vault:locked"));
   if (notify) postVaultMessage("lock");
+}
+
+export async function storedIds(): Promise<string[]> {
+  const db = await openVault();
+  try { return (await allRecords(db)).map(({ id }) => id); } finally { db.close(); }
 }
 
 export async function vaultRecordCount(): Promise<number> {
@@ -291,6 +324,7 @@ export async function saveSnapshot(snapshot: OfflineSnapshot): Promise<void> {
     requireEpoch(epoch);
     store.put(record);
     await transactionDone(tx);
+    try { const now = localStorage.getItem(MEMBER) || ""; if (/^[a-f0-9]{32}$/.test(now)) localStorage.setItem(OWNER, now); } catch { /* It is checked like the rest. */ }
   } finally { db.close(); }
   });
 }
@@ -378,19 +412,25 @@ function broadcastPurge(): void {
 
 export async function purgePrivateVault(notify = true): Promise<void> {
   lockVault();
+  hold();
+  try { localStorage.removeItem(OWNER); } catch { /* Nothing was kept. */ }
   if (notify) broadcastPurge();
   await exclusiveVaultOperation(deleteVaultDatabase);
 }
 
-export async function validateStoredSnapshotsOnline(): Promise<void> {
-  if (typeof navigator !== "undefined" && !navigator.onLine) return;
+/** Asks the server about every stored copy. Says what it found out: that all is
+ * well, that something was withdrawn, that this account may not read them now, or
+ * that it could not be asked. */
+export type VaultCheck = "ok" | "evicted" | "held" | "unknown";
+export async function validateStoredSnapshotsOnline(): Promise<VaultCheck> {
+  if (typeof navigator !== "undefined" && !navigator.onLine) return "unknown";
   const epoch = vaultEpoch;
   const db = await openVault();
   let records: StoredBundle[];
   try {
     records = await allRecords(db);
   } finally { db.close(); }
-  if (!records.length) return;
+  if (!records.length) return "ok";
   let revisions: { id: string; available: boolean; version?: number }[];
   const controller = new AbortController();
   const validationTimeout = setTimeout(() => controller.abort(), 8_000);
@@ -401,27 +441,28 @@ export async function validateStoredSnapshotsOnline(): Promise<void> {
     });
   } catch {
     clearTimeout(validationTimeout);
-    return;
+    return "unknown";
   }
   if (response.type === "opaqueredirect" || response.status === 401 || response.status === 403 || (response.status >= 300 && response.status < 400)) {
     clearTimeout(validationTimeout);
-    // Authoritative loss of access must remain an error if durable deletion is
-    // blocked; otherwise the initial unlock view could reopen stale ciphertext.
-    await purgePrivateVault();
-    return;
+    // No word about the articles, only about who asks. The copies stay closed until
+    // that is settled; nothing the reader has saved is thrown away for it.
+    return shut(response.status === 403 ? "refused" : "signed-out");
   }
-  if (response.status !== 200) { clearTimeout(validationTimeout); return; }
+  if (response.status !== 200) { clearTimeout(validationTimeout); return "unknown"; }
   try {
       const payload = await readBoundedJSON(response) as { ok?: unknown; data?: { revisions?: unknown } };
-      if (payload.ok !== true || !Array.isArray(payload.data?.revisions) || payload.data.revisions.length !== records.length) return;
+      if (payload.ok !== true || !Array.isArray(payload.data?.revisions) || payload.data.revisions.length !== records.length) return "unknown";
       revisions = payload.data.revisions.map((value, index) => {
         if (!object(value) || value.id !== records[index].id || typeof value.available !== "boolean") throw new Error();
         if (value.available && (!Number.isSafeInteger(value.version) || Number(value.version) < 1)) throw new Error();
         if (!value.available && value.version !== undefined) throw new Error();
         return { id: value.id, available: value.available, ...(value.available ? { version: Number(value.version) } : {}) };
       });
-  } catch { return; }
+  } catch { return "unknown"; }
   finally { clearTimeout(validationTimeout); }
+    if (someoneElse()) return shut("other");
+    hold();
     const purge = records.filter((record, index) => !revisions[index].available || revisions[index].version !== record.version);
     if (purge.length) {
       const deleted = await exclusiveVaultOperation(async () => {
@@ -457,8 +498,10 @@ export async function validateStoredSnapshotsOnline(): Promise<void> {
         lockVault(false);
         if (typeof document !== "undefined") document.dispatchEvent(new CustomEvent("offline-vault:changed", { detail: { ids } }));
         postVaultMessage("evict", ids);
+        return "evicted";
       }
     }
+    return "ok";
 }
 
 if (typeof window !== "undefined") {
@@ -478,7 +521,9 @@ if (typeof window !== "undefined") {
 if (typeof document !== "undefined") {
   document.addEventListener("auth:clear", event => {
     lockVault();
-    const detail = (event as CustomEvent<{ waitUntil?: (work: Promise<unknown>) => void }>).detail;
-    detail?.waitUntil?.(purgePrivateVault());
+    const detail = (event as CustomEvent<{ reason?: string; waitUntil?: (work: Promise<unknown>) => void }>).detail;
+    // Only somebody who signs out wants the copies gone. A session that has run out closes them.
+    if (detail?.reason === "logout") { detail.waitUntil?.(purgePrivateVault()); return; }
+    detail?.waitUntil?.(storedIds().then((ids) => { if (ids.length) shut("signed-out"); }).catch(() => undefined));
   });
 }

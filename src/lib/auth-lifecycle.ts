@@ -14,6 +14,9 @@ let pending: PendingCleanup | undefined;
 let logoutIntent = false;
 
 export const explicitLogoutInProgress = () => logoutIntent;
+/** The server is about to end the session. An answer that says so must not send this
+ * page away before its private copy has been put away. */
+export const beginLogout = (): void => { logoutIntent = true; };
 /** A failed server request leaves normal expiry navigation available again. */
 export function releaseLogoutIntent(): void {
   logoutIntent = false;

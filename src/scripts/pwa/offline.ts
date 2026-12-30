@@ -4,10 +4,13 @@ import {
   purgePrivateVault,
   readSnapshot,
   removeSnapshot,
+  storedIds,
   unlockVault,
   validateStoredSnapshotsOnline,
   vaultExists,
+  vaultHold,
   vaultRecordCount,
+  HOLD_TEXT,
 } from "../../lib/offline-vault";
 import { offlineDocumentId, prepareSnapshotFragment } from "../../lib/offline-snapshot";
 import type { OfflineSnapshot } from "../../lib/offline-vault-model";
@@ -190,7 +193,7 @@ async function afterUnlock(): Promise<void> {
 }
 
 async function initialize(): Promise<void> {
-  if (navigator.onLine) await validateStoredSnapshotsOnline();
+  if (navigator.onLine) await check(false);
   const exists = await vaultExists();
   const count = exists ? await vaultRecordCount() : 0;
   document.getElementById("vault-count")!.textContent = exists ? `此设备保存了 ${count} 个加密资料包。解锁后才会显示标题。` : "此设备还没有离线资料。请先在已发布文章中选择“保存离线”。";
@@ -200,7 +203,38 @@ async function initialize(): Promise<void> {
   confirmation.required = !exists;
   consent.required = !exists;
   document.getElementById("unlock-submit")!.textContent = exists ? "解锁离线资料" : "建立此设备的离线资料库";
+  sayHold();
 }
+
+/** Why the copies are closed, for as long as they are. */
+function sayHold(): void {
+  const held = vaultHold();
+  let box = document.getElementById("vault-held");
+  if (!held) { box?.remove(); }
+  else {
+    if (!box) { box = document.createElement("p"); box.id = "vault-held"; box.className = "form-error"; box.setAttribute("role", "status"); document.getElementById("vault-count")!.after(box); }
+    const link = document.createElement("a");
+    link.href = "/login/?next=/offline/"; link.textContent = "重新登录";
+    box.replaceChildren(HOLD_TEXT[held], " ", link);
+  }
+  passphrase.disabled = Boolean(held);
+  document.querySelector<HTMLButtonElement>("#unlock-submit")!.disabled = Boolean(held);
+}
+
+let taken = "";
+/** While there is a connection the server is asked again and again: an account that
+ * was closed, or a session that ended elsewhere, closes the copies here as well. */
+async function check(tell = true): Promise<void> {
+  const before = snapshots.map(({ id, title }) => ({ id, title })), found = await validateStoredSnapshotsOnline();
+  sayHold();
+  if (!tell || found !== "evicted") return;
+  const rest = new Set(await storedIds()), gone = before.filter(({ id }) => !rest.has(id)).map(({ title }) => `《${title}》`);
+  taken = gone.length ? `${gone.join("")}已经更新或撤回，这台设备上的旧副本已删除。其他资料还在，重新解锁就能看。` : "有资料已经更新或撤回，旧副本已删除。其他资料还在，重新解锁就能看。";
+  setError(taken);
+}
+setInterval(() => { if (navigator.onLine && !document.hidden) void check().catch(() => undefined); }, 45_000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && navigator.onLine) void check().catch(() => undefined); });
+window.addEventListener("online", () => void check().catch(() => undefined));
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
@@ -218,7 +252,7 @@ form.addEventListener("submit", async event => {
     await afterUnlock();
   } catch (cause) {
     setError(cause instanceof Error ? cause.message : "无法解锁离线资料。");
-  } finally { submit.disabled = false; }
+  } finally { submit.disabled = Boolean(vaultHold()); }
 });
 
 document.getElementById("vault-lock")!.addEventListener("click", () => lockVault(true));
@@ -265,5 +299,7 @@ window.addEventListener("popstate", () => void showRequestedView());
 
 const initialSubmit = document.querySelector<HTMLButtonElement>("#unlock-submit")!;
 initialSubmit.disabled = true;
-const initialization = initialize().finally(() => { initialSubmit.disabled = false; });
+const initialization = initialize().finally(() => { initialSubmit.disabled = Boolean(vaultHold()); });
+// Signing out was begun without a connection: this page says so, too.
+try { if (localStorage.getItem("asher-leaving-v1")) setError("你选过退出登录，联网后打开任意一页就会完成。"); } catch { /* Nothing was asked. */ }
 void initialization.catch(cause => setError(cause instanceof Error ? cause.message : "无法读取此设备的离线资料库。"));

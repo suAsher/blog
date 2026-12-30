@@ -155,3 +155,11 @@ Asher 写 GPU 集群怎样跑起来，又慢在哪里。网站要让同行几秒
 - **加一章**：章名在 `auth/plate/parts/place.json` 里才会上图，否则列在图下「图上还没有位置」。图标在 `tile.go`，没有就用一张白纸。
 - **改接线图**：先看 B300 实测 01、02。图上的硬件和数字都来自那两篇。
 - **`auth/catalog/templates/` 和 `src/reader-kit/`** 和工作台共用。公开站的样子写在 `auth/catalog/templates/public/` 和 `auth/public/css/`。
+
+## 私人记录（2.4.2 起）
+
+- 每一页在打开时记下它属于谁（`src/reader-kit/owner.ts` 的 `pageOwner`）。`turned()` 为真时，这一页不读也不写任何记录；还没存的字用 `holdNote`、`holdDraft` 收在原账号名下。新增读写 `localStorage` 的代码都要先过这一关，请求返回以后也要再查一次。
+- 还有多少没存好，只从 `pending()` 数，所有提示用同一个数。
+- 退出登录只走 `src/reader-kit/leave.ts`：先存、再告诉服务器、最后清本机。断网的选择写在 `asher-leaving-v1` 里，任何一页打开时都会接着办。
+- 服务器拒绝核对离线资料时只锁不删（`src/lib/offline-vault.ts` 的 `shut`）。
+- 跳到文中某处要发出 `asher:landed`；进度只从 `watchReading` 确认的阅读里来。

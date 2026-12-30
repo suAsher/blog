@@ -1,11 +1,13 @@
 import { control, make } from '../../reader-kit/dom';
-import { allNotes, isMember, items, join, joinNotes, names, takeOver, type Item, type Note } from './shelf';
+import { allNotes, isMember, items, join, joinNotes, names, state, takeOver, type Item, type Note } from './shelf';
 
 /** Everything somebody has gathered by reading, in one file, and the way back.
  * Before anything is taken in, the reader sees what is new, what is there
  * already and what differs, and decides about the last. */
 interface Article { id: string; title: string; bookmarked: boolean; read: boolean; progress: number; lastVisit: string; review?: { step: number; dueAt: string }; place?: Record<string, unknown> }
-interface Mark { articleId: string; title: string; quote: Note['quote']; body: string; updatedAt: string }
+interface Mark { articleId: string; title: string; quote: Note['quote']; body: string; updatedAt: string;
+  /** What another device has made of it, as long as the reader has not decided. */
+  conflict?: { body: string; updatedAt: string; deleted?: true } }
 interface Practice { pathId: string; path: string; chapterId: string; chapter: string; done: boolean }
 interface Data { kind: string; version: number; exportedAt: string; articles: Article[]; notes: Mark[]; practice: Practice[] }
 export type Choice = 'both' | 'file' | 'keep';
@@ -28,7 +30,7 @@ export async function gather(): Promise<Data> {
       const place = Object.fromEntries(PLACE.filter((key) => one[key] !== undefined).map((key) => [key, one[key]]));
       return { id, title: name(id, one), bookmarked: Boolean(one.saved), read: Boolean(one.read), progress: one.progress, lastVisit: new Date(one.at || 0).toISOString(), ...(one.due ? { review: { step: one.step || 0, dueAt: new Date(one.due).toISOString() } } : {}), ...(Object.keys(place).length ? { place } : {}) };
     }),
-    notes: Object.entries(allNotes()).flatMap(([id, list]) => list.map((note) => ({ articleId: id, title: name(id, items()[id]), quote: note.quote, body: note.body, updatedAt: new Date(note.at || 0).toISOString() }))),
+    notes: Object.entries(allNotes()).flatMap(([id, list]) => list.map((note) => ({ articleId: id, title: name(id, items()[id]), quote: note.quote, body: note.body, updatedAt: new Date(note.at || 0).toISOString(), ...(note.clash ? { conflict: { body: note.clash.body, updatedAt: new Date(note.clash.at || 0).toISOString(), ...(note.clash.gone ? { deleted: true as const } : {}) } } : {}) }))),
     practice: (await routes()).filter((one) => one.done),
   };
 }
@@ -37,17 +39,18 @@ export async function exportAll() {
     const data = await gather(), url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })), link = make('a');
     link.href = url; link.download = `asher-learning-data-${new Date().toISOString().slice(0, 10)}.json`; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    say(`已导出：${data.articles.length} 篇阅读记录，${data.notes.length} 条批注，${data.practice.length} 项实践`);
+    const two = data.notes.filter((one) => one.conflict).length, { left } = isMember() ? state() : { left: 0 };
+    say([`已导出：${data.articles.length} 篇阅读记录，${data.notes.length} 条批注，${data.practice.length} 项实践`, two ? `其中 ${two} 条批注有两个版本还没选，两个都在文件里` : '', left ? `${left} 项还没存到账号，也在文件里` : ''].filter(Boolean).join('。'));
   } catch { say('没有导出：暂时读不到账号里的记录，请联网后再试'); }
 }
 
 const id = /^[0-9a-f]{32}$/, text = (value: unknown, most: number) => (typeof value === 'string' ? value.slice(0, most) : '');
 const time = (value: unknown) => { const at = Date.parse(String(value)); return Number.isFinite(at) && at > 0 ? Math.min(at, Date.now()) : Date.now(); };
 /** Reads a file of either kind. Whatever does not fit is left out and counted. */
-export function parse(raw: string): { articles: Map<string, Item>; notes: { key: string; note: Note }[]; practice: Practice[]; odd: number } {
+export function parse(raw: string): { articles: Map<string, Item>; notes: { key: string; note: Note }[]; practice: Practice[]; odd: number; two: number } {
   const data = JSON.parse(raw) as Partial<Data> & { entries?: Record<string, { bookmarked?: unknown; read?: unknown; progress?: unknown; updatedAt?: unknown }> };
   const articles = new Map<string, Item>(), notes: { key: string; note: Note }[] = [], practice: Practice[] = [];
-  let odd = 0;
+  let odd = 0, two = 0;
   const add = (key: string, title: string, one: { bookmarked?: unknown; read?: unknown; progress?: unknown }, at: number, place: Record<string, unknown> = {}) => {
     if (!id.test(key) || typeof one.progress !== 'number' || !(one.progress >= 0 && one.progress <= 100)) { odd++; return; }
     const item: Item = { title, at, progress: Math.round(one.progress), ...(one.bookmarked === true ? { saved: at } : {}), ...(one.read === true ? { read: at } : {}) };
@@ -60,12 +63,14 @@ export function parse(raw: string): { articles: Map<string, Item>; notes: { key:
     for (const one of Array.isArray(data.notes) ? data.notes : []) {
       if (!id.test(one?.articleId) || !text(one?.quote?.exact, 9999)) { odd++; continue; }
       notes.push({ key: one.articleId, note: { id: crypto.randomUUID(), quote: { exact: one.quote.exact, prefix: text(one.quote.prefix, 200), suffix: text(one.quote.suffix, 200) }, body: text(one.body, 8000), at: time(one.updatedAt) } });
+      // Two versions nobody has decided about: neither is dropped on the way in.
+      if (one.conflict && typeof one.conflict.body === 'string' && one.conflict.body !== one.body) { two++; notes.push({ key: one.articleId, note: { ...notes.at(-1)!.note, id: crypto.randomUUID(), body: text(one.conflict.body, 8000), at: time(one.conflict.updatedAt) } }); }
     }
     for (const one of Array.isArray(data.practice) ? data.practice : []) if (id.test(one?.pathId) && typeof one?.chapterId === 'string' && one.done === true) practice.push(one); else odd++;
   } else if (data.version === 1 && data.entries && typeof data.entries === 'object' && !Array.isArray(data.entries)) {
     for (const [key, one] of Object.entries(data.entries)) add(key, '', one || {}, typeof one?.updatedAt === 'number' ? one.updatedAt : Date.now());
   } else throw new Error('kind');
-  return { articles, notes, practice, odd };
+  return { articles, notes, practice, odd, two };
 }
 type Kind = 'fresh' | 'same' | 'clash';
 export const compareItem = (here: Item | undefined, one: Item): Kind => (!here || !here.saved && !here.read && !here.progress ? (one.saved || one.read || one.progress ? 'fresh' : 'same') : Boolean(here.saved) === Boolean(one.saved) && Boolean(here.read) === Boolean(one.read) && here.progress === one.progress ? 'same' : 'clash');
@@ -91,6 +96,7 @@ export async function preview(file: File) {
   table.append(head, ...lines.map(([name, numbers]) => { const row = make('tr'), label = make('th', '', name); label.scope = 'row'; row.append(label, ...numbers.map((n) => make('td', '', String(n)))); return row; }));
   box.append(title, table);
   if (found.odd) box.append(make('p', '', `另有 ${found.odd} 条格式不对，不会导入。`));
+  if (found.two) box.append(make('p', '', `有 ${found.two} 条批注在导出时带着两个版本，会各存成一条，之后可以自己删掉一条。`));
   if (nothing) box.append(make('p', '', '文件里的内容这里都有了，不需要导入。'));
   const group = make('fieldset');
   if (clash) {

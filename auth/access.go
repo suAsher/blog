@@ -88,7 +88,7 @@ func authorizeAPI(role string, r *http.Request) bool {
 		path == "/api/graph", path == "/api/link-targets":
 		forceQuery(r, "view", "published")
 		return true
-	case path == "/api/learning-paths", strings.HasPrefix(path, "/api/learning-paths/"), path == "/api/random", path == "/api/search/passages", strings.HasPrefix(path, "/api/catalog/") && path != "/api/catalog/check", strings.HasPrefix(path, "/api/assets/"):
+	case path == "/api/learning-paths", strings.HasPrefix(path, "/api/learning-paths/"), path == "/api/random", path == "/api/offline-revisions", path == "/api/search/passages", strings.HasPrefix(path, "/api/catalog/") && path != "/api/catalog/check", strings.HasPrefix(path, "/api/assets/"):
 		return true
 	}
 	return false

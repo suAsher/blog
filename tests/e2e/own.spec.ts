@@ -117,6 +117,10 @@ test("signed in, the same record is at the desk, and signing out leaves none her
   await expect(page.locator("[data-where]")).toContainText("存在你的账号里");
   await expect(page.getByRole("link", { name: "写作空间" })).toBeVisible();
   await page.goto("/");
-  await page.evaluate(() => document.dispatchEvent(new CustomEvent("auth:clear", { detail: { reason: "logout" } })));
-  await expect.poll(() => page.evaluate(() => ["asher-own-v1", "asher-own-notes-v1", "asher-reading-v1"].map((key) => localStorage.getItem(key)))).toEqual([null, null, null]);
+  // Really signed out, as somebody would, and everything had been stored: nothing of the account is left in this browser.
+  await page.locator("[data-logout]").evaluate((button: HTMLButtonElement) => button.click());
+  await expect(page).toHaveURL(/reason=logout$/, { timeout: 20000 });
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((key) => /^asher-(own|reading-v1|reading-sync-v1|reading-sync-journal|note-drafts|held|member|owner|leaving)/.test(key)))).toEqual([]);
+  await page.goto("/blog/me/");
+  await expect(page.locator(".me-body")).not.toContainText("这一句会被标出来");
 });

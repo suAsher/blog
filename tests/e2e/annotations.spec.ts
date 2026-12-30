@@ -260,13 +260,11 @@ test.describe("persisted paragraph annotations", () => {
       }),
     );
     await page.getByRole("button", { name: "保存修改", exact: true }).click();
-    await expect(page.locator("#annotation-status")).toContainText("冲突");
+    await expect(page.locator("#annotation-status")).toContainText("另一台设备上也改过");
+    await expect(page.locator(".annotation-other")).toContainText("另一台设备的修改");
     await expect(page.getByLabel("我的批注", { exact: true })).toHaveValue(
       "我的修改必须保留",
     );
-    await page
-      .getByRole("button", { name: "重新读取批注", exact: true })
-      .click();
     await expect(page.locator("#annotation-list")).toContainText(
       "另一台设备的修改",
     );
@@ -360,12 +358,14 @@ test("can save a new annotation after cancelling an edit deleted on another devi
     }),
   );
   await page.getByRole("button", { name: "保存修改", exact: true }).click();
-  await page.getByRole("button", { name: "重新读取批注", exact: true }).click();
-  await expect(page.locator("#annotation-status")).toContainText("已被删除");
+  await expect(page.locator("#annotation-status")).toContainText("已经在另一台设备上删除");
+  await expect(page.getByRole("button", { name: "另存为新批注", exact: true })).toBeEnabled();
   await expect(page.getByLabel("我的批注", { exact: true })).toHaveValue(
     "尚未保存的输入",
   );
   await page.locator("#annotation-cancel").click();
+  // What was written is not thrown away with the note it belonged to.
+  await expect(page.locator(".annotation-drafts")).toContainText("尚未保存的输入");
   await selectExcerpt(page, "还有一个新的想法");
   await page.getByRole("button", { name: "批注选中文字", exact: true }).click();
   await page.getByLabel("我的批注", { exact: true }).fill("新的批注可以保存");

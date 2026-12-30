@@ -345,9 +345,6 @@ test.describe('cross-device reading state and spaced review', () => {
         await expect(reader.locator('#live-title')).toHaveText(document.title);
         await expect(reader.locator('#article-body')).toBeVisible();
       }
-      await page.evaluate(() => window.document.addEventListener('auth:clear', () => {
-        (window as unknown as { authClearSeen: boolean }).authClearSeen = true;
-      }, { once: true }));
       await other.evaluate(async () => {
         (window as unknown as { dataLockHeld: boolean; releaseDataLock?: () => void }).dataLockHeld = false;
         void navigator.locks.request('asher-reading-sync-data', () => new Promise<void>(resolve => {
@@ -361,8 +358,8 @@ test.describe('cross-device reading state and spaced review', () => {
       const response = page.waitForResponse(value => value.url().endsWith('/auth/logout'));
       await openAccountMenu(page);
       logout = page.getByRole('button', { name: '退出登录', exact: true }).click();
-      await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { authClearSeen?: boolean }).authClearSeen))).toBe(true);
-      await expect.poll(() => logoutRequestSeen).toBe(true);
+      // The server is told first; the copy in this browser goes once it has answered.
+      await expect.poll(() => logoutRequestSeen, { timeout: 15000 }).toBe(true);
       await other.getByRole('button', { name: '标为已读', exact: true }).click();
       await expect.poll(() => other.evaluate(documentId => Object.keys(localStorage)
         .filter(key => key.startsWith('asher-reading-sync-journal-'))
@@ -375,6 +372,8 @@ test.describe('cross-device reading state and spaced review', () => {
       expect((await response).status()).toBe(200);
       await logout;
       await expect(page).toHaveURL(/\/login\/\?reason=logout$/);
+      // The other tab belongs to nobody now, and shows nothing of the account.
+      await expect(other).toHaveURL(/\/login\//, { timeout: 15000 });
       await expect.poll(() => page.evaluate(() => ({
         epoch: Boolean(localStorage.getItem('asher-reading-sync-logout-epoch')),
         sync: localStorage.getItem('asher-reading-sync-v1'),

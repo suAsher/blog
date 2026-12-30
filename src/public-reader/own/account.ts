@@ -1,12 +1,12 @@
 import { make } from '../../reader-kit/dom';
 import { openMenu } from '../feel/layers';
 import { keepPlace } from '../place';
+import { leave } from '../../reader-kit/leave';
 import { join, look, role, whoAmI } from './shelf';
 
 const ROLES: Record<string, string> = { admin: '管理员', editor: '编辑', reader: '读者' };
-/** Signing out belongs to the desk, which also clears what is kept for reading
- * offline and asks about what has not been stored yet. This leads through it. */
-const leave = (then: string) => { keepPlace(); try { sessionStorage.setItem('asher-leave', then); } catch { /* The desk has the button as well. */ } location.assign('/library/'); };
+/** The page stays where it is, also without a connection. */
+const go = (then: string) => { keepPlace(); void leave(then); };
 
 export function initAccount(enter: HTMLAnchorElement, below: HTMLAnchorElement[]) {
   const label = enter.lastElementChild!;
@@ -25,11 +25,11 @@ export function initAccount(enter: HTMLAnchorElement, below: HTMLAnchorElement[]
     if (event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
     void look(true);
-    const here = location.pathname + location.search, go = (to: string) => () => location.assign(to);
+    const here = location.pathname + location.search, open = (to: string) => () => location.assign(to);
     openMenu(enter, whoAmI() ? `${whoAmI()}，${ROLES[role] || ''}` : '我的账号', [
-      { name: '我的阅读', choose: go('/blog/me/') }, { name: role === 'reader' ? '我的书架' : '工作台', choose: go(role === 'reader' ? '/library/' : '/') }, { name: '账号设置', choose: go('/account/') },
-      { name: '切换账号', choose: () => leave(`/login/?next=${encodeURIComponent(here)}`) }, { name: '退出登录', choose: () => leave(here) },
+      { name: '我的阅读', choose: open('/blog/me/') }, { name: role === 'reader' ? '我的书架' : '工作台', choose: open(role === 'reader' ? '/library/' : '/') }, { name: '账号设置', choose: open('/account/') },
+      { name: '切换账号', choose: () => go(`/login/?next=${encodeURIComponent(here)}`) }, { name: '退出登录', choose: () => go(here) },
     ], whoAmI() ? `${whoAmI()} · ${ROLES[role] || ''}` : '');
   });
-  for (const link of below) { const out = make('button', '', '退出登录'); out.type = 'button'; out.addEventListener('click', () => leave(location.pathname + location.search)); link.replaceWith(out); }
+  for (const link of below) { const out = make('button', '', '退出登录'); out.type = 'button'; out.addEventListener('click', () => go(location.pathname + location.search)); link.replaceWith(out); }
 }

@@ -144,9 +144,9 @@ describe("offline routing and online validation policy", () => {
     expect(classifyValidationResponse(200, 3, 3)).toBe("keep");
     expect(classifyValidationResponse(200, 4, 3)).toBe("purge-record");
     expect(classifyValidationResponse(404)).toBe("purge-record");
-    expect(classifyValidationResponse(401)).toBe("purge-all");
-    expect(classifyValidationResponse(302)).toBe("purge-all");
-    expect(classifyValidationResponse(403)).toBe("purge-all");
+    expect(classifyValidationResponse(401)).toBe("hold");
+    expect(classifyValidationResponse(302)).toBe("hold");
+    expect(classifyValidationResponse(403)).toBe("hold");
     expect(classifyValidationResponse(0)).toBe("defer");
     expect(classifyValidationResponse(503)).toBe("defer");
   });

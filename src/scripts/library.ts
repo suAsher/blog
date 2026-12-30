@@ -2,6 +2,8 @@ import { atEnd } from '../lib/daily';
 import { readPlace, restorePlace, returning, savePlace } from './list-place';
 import { allNotes, before, join, joinNotes, passOver, takeIn } from '../public-reader/own/shelf';
 import { exportAll, preview } from '../public-reader/own/backup';
+import { chooser, merging } from '../public-reader/own/clash';
+import { DRAFTS } from '../reader-kit/owner';
 import { refreshReadingState } from './reading-sync';
 import { parseState } from '../lib/storage';
 import { getState, loadLibraryIndex, makeCard, replaceState, syncBookmarkButtons, toast, element } from './shared';
@@ -24,14 +26,24 @@ const empty = document.getElementById('library-empty');
 const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-library-tab]')];
 /** Every mark of this account, with the article it stands in. */
 function renderNotes(articles: Awaited<ReturnType<typeof loadLibraryIndex>>) {
-  const titles = new Map(articles.map(article => [article.id, article.title])), all = Object.entries(allNotes()).flatMap(([id, list]) => titles.has(id) ? list.map(note => ({ id, note })) : []).sort((a, b) => b.note.at - a.note.at);
+  const titles = new Map(articles.map(article => [article.id, article.title])), all = Object.entries(allNotes()).flatMap(([id, list]) => titles.has(id) ? list.map(note => ({ id, note })) : []).sort((a, b) => Number(Boolean(b.note.clash)) - Number(Boolean(a.note.clash)) || b.note.at - a.note.at);
   area?.replaceChildren(...all.map(({ id, note }) => {
     const card = element('article', 'library-note'), quote = element('blockquote', '', note.quote.exact.slice(0, 200)), link = element('a', '', titles.get(id)!);
     link.href = `/articles/${id}/${note.remote ? `#annotation-${note.id}` : ''}`;
-    card.append(quote, ...(note.body ? [element('p', '', note.body)] : []), link);
+    // Two versions are settled right here, whether or not the article is a public one.
+    if (note.clash) { card.classList.add('is-clash'); card.append(quote, chooser(id, note, note.clash, () => { card.remove(); void renderLibrary(); }), link); }
+    else card.append(quote, ...(note.body ? [element('p', '', note.body)] : []), link);
     return card;
   }));
-  if (empty) empty.hidden = all.length > 0;
+  let drafts: { document: string; body: string; quote: { exact: string } }[] = [];
+  try { drafts = Object.values(JSON.parse(localStorage.getItem(DRAFTS) || '{}')); } catch { /* There are none. */ }
+  area?.prepend(...drafts.filter(draft => titles.has(draft.document)).map(draft => {
+    const card = element('article', 'library-note is-draft'), link = element('a', '', `接着写 · ${titles.get(draft.document)!}`);
+    link.href = `/articles/${draft.document}/#annotations`;
+    card.append(element('strong', '', '还没写完的批注'), element('blockquote', '', draft.quote.exact.slice(0, 200)), element('p', '', draft.body), link);
+    return card;
+  }));
+  if (empty) empty.hidden = all.length + drafts.length > 0;
   const title = empty?.querySelector('h2'), hint = empty?.querySelector('p');
   if (title) title.textContent = '还没有批注'; if (hint) hint.textContent = '读文章时选中一句话，就能高亮它，或者在旁边记一句。';
   if (others) others.hidden = true;
@@ -52,6 +64,7 @@ function offerBefore() {
 async function renderLibrary() {
   try {
     const articles = await loadLibraryIndex();
+    if (tab === 'notes' && area && merging(area)) return; // the words being put together stay where they are
     if (tab === 'notes') { renderNotes(articles); return; }
     const state = getState();
     const on = (shelf: Tab) => articles.filter(a => {

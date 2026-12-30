@@ -3,8 +3,9 @@
  * it, the same here and at the desk: this is a copy of that, and what could not
  * be sent yet is marked and goes with the next page. */
 import { announce } from '../../reader-kit/dom';
-import { isMember, knowMember, OWN, confirmOwner, signedOut, VISITOR } from '../../reader-kit/owner';
+import { isMember, knowMember, OWN, claimStray, confirmOwner, signedOut, turned, VISITOR } from '../../reader-kit/owner';
 import type { Spot } from '../../reader-kit/spot';
+import { explicitLogoutInProgress } from '../../lib/auth-lifecycle';
 
 export { isMember };
 type Field = 'bookmarked' | 'read' | 'progress';
@@ -20,7 +21,7 @@ export interface Item extends Spot {
 }
 export interface Note { id: string; quote: { exact: string; prefix: string; suffix: string }; body: string; at: number; remote?: number; wait?: true;
   gone?: number; // deleted, and when
-  clash?: { body: string; at: number; version: number }; // what another device wrote in the meantime
+  clash?: { body: string; at: number; version: number; gone?: true }; // what another device wrote in the meantime, or that it deleted it
 }
 interface Remote { bookmarked: boolean; read: boolean; progress: number; updatedAt: number; fieldRevisions: Record<string, number>; review?: { enabled: boolean; step: number; dueAt: string | null } }
 interface Visit extends Spot { at: number; trail?: string; step?: string }
@@ -29,14 +30,18 @@ const MOST = 600, DAY = 86400000;
 /** Days until an article is worth another look; each time it was still known, the next one. */
 export const AGAIN = [3, 7, 21, 60];
 const id = /^[0-9a-f]{32}$/;
-const store = () => (isMember() ? OWN : VISITOR);
+const NOBODY = { items: '', notes: '' };
+/** The record of whoever this page was opened for. Once somebody else is signed
+ * in, there is none: nothing of the one is shown to, or written for, the other. */
+const store = () => (turned() ? NOBODY : isMember() ? OWN : VISITOR);
 
 const get = <T>(key: string): Record<string, T> => {
+  if (!key) return {};
   try { const value = JSON.parse(localStorage.getItem(key) || '{}'); return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; } catch { return {}; }
 };
 /** Once signing out has begun, an answer still on its way writes nothing down. */
 let shut = false;
-const put = (key: string, value: unknown) => { if (shut && (key === OWN.items || key === OWN.notes)) return false; try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
+const put = (key: string, value: unknown) => { if (!key || turned() || shut && (key === OWN.items || key === OWN.notes)) return false; try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
 const told = () => dispatchEvent(new CustomEvent('asher:shelf'));
 
 const within = (key: string) => { const all = get<Item>(key); for (const one of Object.keys(all)) if (!id.test(one) || typeof all[one]?.at !== 'number') delete all[one]; return all; };
@@ -65,7 +70,11 @@ export const names = (): Promise<Record<string, [string, string]>> => (named ||=
 
 /* The account. A session that has run out turns this back into a visitor's record. */
 const ask = async (path: string, method = 'GET', body?: unknown) => {
+  if (turned()) throw new Error('signed out');
   const response = await fetch(path, { method, credentials: 'same-origin', redirect: 'manual', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, keepalive: method !== 'GET' });
+  // Asked for one account, answered when another, or none, is signed in: nobody's to see.
+  if (turned()) throw new Error('signed out');
+  if (explicitLogoutInProgress()) throw new Error('signed out');
   if (response.status === 401 || response.type === 'opaqueredirect') { signedOut(); throw new Error('signed out'); }
   const answer = response.status === 204 ? {} : await response.json().catch(() => ({}));
   if (!response.ok) throw Object.assign(new Error(answer.error?.message || String(response.status)), { status: response.status });
@@ -91,6 +100,7 @@ export async function join(): Promise<boolean> {
     const mark = ask('/api/pulse').then((answer) => answer.mark as string);
     mark.catch(() => undefined);
     const session = await fetch('/auth/session', { credentials: 'same-origin', cache: 'no-store' }).then((response) => response.json()) as { authenticated?: boolean; user?: { id: string; username: string; role: string; elder: boolean } };
+    if (turned() || explicitLogoutInProgress()) throw new Error('signed out');
     if (!session.authenticated || !session.user) { signedOut(); throw new Error('signed out'); }
     role = session.user.role; called = session.user.username;
     if (session.user.id) {
@@ -146,10 +156,10 @@ export const state = () => ({ saving, left: waiting() });
 const say = (now: Saving) => { if (now === saving) return; saving = now; dispatchEvent(new CustomEvent('asher:saving')); };
 const waitingNote = (note: Note) => !note.clash && (!note.remote || Boolean(note.wait) || Boolean(note.gone));
 const clashes = () => Object.values(get<Note[]>(OWN.notes)).flat().some((note) => note.clash);
-function waiting(): number { return Object.entries(within(OWN.items)).filter((one) => one[1].wait || unplaced(one)).length + Object.values(get<Note[]>(OWN.notes)).flat().filter(waitingNote).length; }
+function waiting(): number { if (turned()) return 0; return Object.entries(within(OWN.items)).filter((one) => one[1].wait || unplaced(one)).length + Object.values(get<Note[]>(OWN.notes)).flat().filter(waitingNote).length; }
 /** Sends everything that waits, and tries again by itself when it could not. */
 export async function push(): Promise<number> {
-  if (!isMember()) return 0;
+  if (!isMember() || turned()) return 0;
   clearTimeout(timer);
   if (waiting()) say('sending');
   const joined = await join(), left = joined ? await flush() : waiting();
@@ -174,6 +184,7 @@ export async function look(now = false) {
     if (mark !== pulse) {
       asked = undefined;
       if (await join() && marks !== null) await joinNotes(marks);
+      dispatchEvent(new CustomEvent('asher:pulse'));
     }
   } catch { /* Without a connection the page stays as it is. */ } finally { looking = false; }
 }
@@ -248,7 +259,12 @@ async function send(): Promise<number> {
       for (const [key, one] of places) if (all[key]) all[key].put = Math.max(all[key].put || 0, one.pt!);
       put(OWN.items, all);
     }
-    for (const [key, list] of Object.entries(get<Note[]>(OWN.notes))) for (const note of list) if (waitingNote(note)) await sendNote(key, note);
+    // What was written on while the last words were under way goes with the next round.
+    for (let round = 0; round < 4; round++) {
+      const wait = Object.entries(get<Note[]>(OWN.notes)).flatMap(([key, list]) => list.filter(waitingNote).map((note) => [key, note] as const));
+      if (!wait.length) break;
+      for (const [key, note] of wait) await sendNote(key, note);
+    }
   } catch { /* It keeps its mark. */ }
   const left = waiting();
   told();
@@ -276,15 +292,23 @@ async function sendNote(key: string, note: Note) {
     const later = now && (now.body !== note.body || now.gone);
     keepNote(key, note.id, { id: kept.id, quote: note.quote, body: later ? now.body : note.body, at: later ? now.at : note.at, remote: kept.version, ...(later ? { wait: true, gone: now.gone } : {}) });
   } catch (error) {
-    const status = (error as { status?: number }).status;
+    const status = (error as { status?: number }).status, asked = note;
+    // What was written on while the server was being asked is what counts here.
+    const latest = () => { const one = (get<Note[]>(OWN.notes)[key] || []).find((other) => other.id === asked.id); if (one && !one.clash) note = one; };
+    latest();
     if (status === 404 && note.gone) { keepNote(key, note.id); return; }
     if (status === 404 && note.remote) {
-      keepNote(key, note.id, note.body ? { ...note, id: crypto.randomUUID(), remote: undefined, wait: true } : undefined);
-      announce(note.body ? '另一台设备删掉了这条批注，你写的已另存为一条' : '另一台设备已经删掉了这条批注');
+      // Deleted elsewhere, written on here. Which of the two holds is for the reader to say.
+      const gone = ((await ask('/api/annotations/trash')).notes as (Kept & { deletedAt: string })[]).find((one) => one.id === note.id);
+      latest();
+      const same = !note.body || gone && gone.body === note.body;
+      keepNote(key, note.id, same ? undefined : { ...note, wait: undefined, clash: { body: gone?.body || '', at: Date.parse(gone?.deletedAt || '') || Date.now(), version: gone?.version || 0, gone: true } });
+      announce(same ? '另一台设备已经删掉了这条批注' : '这条批注在另一台设备上删除了，你又改过，请选一种处理');
       return;
     }
     if (status !== 409 || !note.remote) throw error;
     const now = await other();
+    latest();
     if (!now || now.body === note.body && !note.gone) { keepNote(key, note.id, now ? fromAccount([now], [])[0] : undefined); return; }
     // Neither version is thrown away: the reader says which one it is to be.
     if (note.gone) { keepNote(key, note.id, fromAccount([now], [])[0]); announce('另一台设备刚改过这条批注，没有删除'); return; }
@@ -292,12 +316,25 @@ async function sendNote(key: string, note: Note) {
     announce('这条批注在另一台设备上也改过，请选一个版本');
   }
 }
-/** Ends a clash with the words the reader has decided on. */
-export async function settleNote(key: string, note: Note, body: string) {
-  if (!note.clash) return;
-  const same = body === note.clash.body;
-  keepNote(key, note.id, { id: note.id, quote: note.quote, body, at: same ? note.clash.at : Date.now(), remote: note.clash.version, ...(same ? {} : { wait: true }) });
+/** Ends a clash as the reader has decided: with these words, by leaving the note
+ * deleted, or by writing them down as a note of their own. */
+export async function settleNote(key: string, note: Note, body: string, how: 'keep' | 'drop' | 'new' = 'keep'): Promise<boolean> {
+  if (!note.clash) return true;
+  const fresh = { id: crypto.randomUUID(), quote: note.quote, body, at: Date.now(), wait: true as const };
+  if (how === 'drop') keepNote(key, note.id);
+  else if (how === 'new') keepNote(key, note.id, fresh);
+  else if (note.clash.gone) {
+    let back: Kept | undefined;
+    try { back = await ask(`/api/annotations/${note.id}/restore`, 'POST') as Kept; } catch (error) { if ((error as { status?: number }).status !== 404) return false; }
+    // Gone from the bin as well: the words themselves are still here.
+    keepNote(key, note.id, back ? { id: back.id, quote: note.quote, body, at: Date.now(), remote: back.version, wait: true } : fresh);
+  } else {
+    const same = body === note.clash.body;
+    keepNote(key, note.id, { id: note.id, quote: note.quote, body, at: same ? note.clash.at : Date.now(), remote: note.clash.version, ...(same ? {} : { wait: true }) });
+  }
   await push();
+  dispatchEvent(new CustomEvent('asher:pulse'));
+  return true;
 }
 interface Kept { id: string; documentId: string; quote: Note['quote']; body: string; version: number; updatedAt: string }
 const fromAccount = (list: Kept[], own: Note[]) => {
@@ -314,7 +351,12 @@ export async function joinNotes(key?: string) {
       const now = fromAccount(list.filter((note) => note.documentId === one), all[one] || []);
       if (now.length) all[one] = now; else delete all[one];
     }
+    for (const { key: at, note } of claimStray(new Map(list.map((one) => [one.id, one.documentId])))) {
+      const now = all[at]?.find((one) => one.id === note.id), old = note as unknown as Note;
+      if (now && !waitingNote(now) && !now.clash && old.body && old.body !== now.body) Object.assign(now, { body: old.body, at: old.at, remote: old.remote, wait: true });
+    }
     put(OWN.notes, all); told();
+    if (Object.values(all).flat().some(waitingNote)) void push();
   } catch { /* The ones of this browser remain. */ }
 }
 export async function saveNote(key: string, note: Note) {

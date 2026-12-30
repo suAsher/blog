@@ -22,7 +22,7 @@ const mark = document.getElementById('mark-read');
 const endRead = document.getElementById('end-read');
 const focus = document.getElementById('focus-toggle');
 const exit = document.getElementById('exit-focus');
-let toldAt = 0, jumped = false;
+let toldAt = 0, jumped = false, readOn = 0, lastTop = window.scrollY;
 let lastSaved = getState()[id]?.progress || 0;
 let progress = 0;
 let pendingScroll = false;
@@ -40,7 +40,7 @@ let resumeY: number | undefined;
 // not replace the place the reader stopped at, until they choose to read on.
 let lookup = /^#(?:passage|annotation)-/.test(location.hash) || Boolean(location.hash) &&
   (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'navigate';
-const lookingUp = () => lookup && lastSaved > 0;
+const lookingUp = () => lookup;
 const lookupBar = document.createElement('aside');
 lookupBar.className = 'reader-lookup';
 lookupBar.setAttribute('aria-label', '临时查阅');
@@ -63,7 +63,8 @@ let lookupDismissed = false;
 function syncLookup() {
   // A finished article keeps its mark either way, so it needs no prompt.
   lookupBar.hidden = !lookingUp() || lookupDismissed || Boolean(getState()[id]?.read);
-  lookupText.textContent = `临时查阅，原进度 ${Math.round(lastSaved)}% 已保留`;
+  lookupText.textContent = lastSaved ? `临时查阅，原进度 ${Math.round(lastSaved)}% 已保留` : '临时查阅，这次不记进度';
+  lookupBack.hidden = !lastSaved;
 }
 
 function syncRead() {
@@ -214,10 +215,15 @@ window.addEventListener('scroll', () => {
     // A link into the text moves the page, not the reader's place.
     pendingScroll = !lookingUp() && !jumped;
   }
+  // After a jump one has a look first; reading on from there for about a window counts again.
+  // With no earlier place to keep, a look that turns into reading needs no button.
+  if ((jumped || lookup && !lastSaved) && handled > performance.now() - 400) { readOn += Math.max(0, window.scrollY - lastTop); if (readOn > window.innerHeight * .9) { jumped = false; if (!lastSaved) { lookup = false; syncLookup(); } pendingScroll = !lookingUp(); } }
+  lastTop = window.scrollY;
   if (!scheduled) { scheduled = true; requestAnimationFrame(updateProgress); }
 }, { passive: true });
-document.addEventListener('click', event => { if ((event.target as Element).closest?.('a[href^="#"]')) jumped = true; }, { capture: true });
-for (const kind of ['wheel', 'touchmove', 'keydown'] as const) window.addEventListener(kind, event => { if (!(event instanceof KeyboardEvent) || event.key !== 'Enter' && event.key !== 'Tab') jumped = false; }, { passive: true });
+document.addEventListener('click', event => { if ((event.target as Element).closest?.('a[href^="#"]')) { jumped = true; readOn = 0; } }, { capture: true });
+let handled = -1000;
+for (const kind of ['wheel', 'touchmove', 'keydown'] as const) window.addEventListener(kind, event => { if (!(event instanceof KeyboardEvent) || event.key !== 'Enter' && event.key !== 'Tab') handled = performance.now(); }, { passive: true });
 if (isMember()) void join();
 window.addEventListener('resize', updateProgress);
 function flushProgress() {

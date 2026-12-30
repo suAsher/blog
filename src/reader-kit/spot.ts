@@ -54,9 +54,16 @@ export function goTo(find: () => number | undefined) {
 export const goToSpot = (body: HTMLElement, spot: Spot) => goTo(() => topOf(body, spot));
 
 const KEYS = /^(?: |PageDown|PageUp|ArrowDown|ArrowUp|Home|End)$/;
+/** Somebody was taken to a place in the text: by a note, a heading, a search hit. */
+export const landed = () => dispatchEvent(new CustomEvent('asher:landed'));
 /** Tells how far the reader has moved the page since it was last moved for them.
- * Opening a place, a link into the text and a change of the window are not reading. */
-export function watchReading(moved: (travelled: number) => void) {
+ * Opening a place, a link into the text and a change of the window are not
+ * reading. Whoever was taken somewhere has a look first: only when they have read
+ * on from there for about a window is it reading again. */
+export function watchReading(moved: (travelled: number) => void, there = false) {
+  let looking = there, on = 0;
+  const land = () => { looking = true; on = 0; };
+  addEventListener('asher:landed', land); addEventListener('hashchange', land);
   let hand = 0, chain = 0, held = false, last = scrollY, travelled = 0, ours = performance.now(), run = 0, runFrom = 0;
   const now = () => performance.now(), touch = () => { hand = now(); };
   addEventListener('wheel', touch, { passive: true });
@@ -64,10 +71,10 @@ export function watchReading(moved: (travelled: number) => void) {
   addEventListener('keydown', (event) => { if (KEYS.test(event.key) && !(event.target as Element).closest?.('input, textarea, select, [contenteditable]')) touch(); else if (event.key === 'Enter') ours = now(); });
   addEventListener('pointerdown', (event) => { held = event.clientX >= document.documentElement.clientWidth; }, { passive: true });
   addEventListener('pointerup', () => { held = false; }, { passive: true });
-  addEventListener('click', (event) => { if ((event.target as Element).closest?.('a, button')) { ours = now(); hand = chain = 0; } }, { capture: true });
+  addEventListener('click', (event) => { if ((event.target as Element).closest?.('a[href^="#"]')) land(); if ((event.target as Element).closest?.('a, button')) { ours = now(); hand = chain = 0; } }, { capture: true });
   addEventListener('resize', () => { ours = now(); });
   addEventListener('scroll', () => {
-    const at = now(), by = Math.abs(scrollY - last);
+    const at = now(), down = scrollY - last, by = Math.abs(down);
     last = scrollY;
     if (!by) return;
     if (at - runFrom - run > 250) { runFrom = at; run = 0; } else run = at - runFrom;
@@ -75,6 +82,7 @@ export function watchReading(moved: (travelled: number) => void) {
     const mine = held || at - hand < 400 || at - chain < 150 || run > 350 && at - ours > 1500 && runFrom - ours > 1500;
     if (!mine) { travelled = 0; return; }
     chain = at;
+    if (looking) { on += Math.max(0, down); if (on < innerHeight * 0.9) return; looking = false; travelled = 0; }
     travelled += by;
     moved(travelled);
   }, { passive: true });

@@ -26,18 +26,24 @@ test('the installed quick-note shortcut opens capture without publishing content
   await expect(capture).not.toBeVisible();
 });
 
-test('logout locks the device even when its server response is lost', async ({ page }) => {
+test('a sign-out the server does not answer is not pretended', async ({ page }) => {
   test.skip(!process.env.BLOG_TEST_SSH_TARGET && process.env.BLOG_TEST_LOCAL_AUTH !== '1', 'Requires the private session service.');
-  await page.goto('/');
-  await page.evaluate(() => {
-    document.addEventListener('auth:clear', () => {
-      document.documentElement.dataset.qaDeviceLocked = 'true';
-    }, { once: true });
-  });
+  await page.goto('/library/');
   await page.route('**/auth/logout', route => route.abort('connectionfailed'));
   await openAccountMenu(page);
   await page.getByRole('button', { name: '退出登录', exact: true }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-qa-device-locked', 'true');
-  await expect(page.locator('#toast')).toContainText('服务器尚未确认退出');
-  await expect(page.locator('[data-logout]')).toBeEnabled();
+  const ask = page.getByRole('dialog', { name: '服务器没有回应，还没有退出' });
+  await expect(ask).toBeVisible({ timeout: 15000 });
+  await ask.getByRole('button', { name: '不退出' }).click();
+  await expect(page.locator('#library-results, #library-empty').first()).toBeAttached();
+  await openAccountMenu(page);
+  await page.getByRole('button', { name: '退出登录', exact: true }).click();
+  await ask.getByRole('button', { name: '先锁定这台设备' }).click();
+  await expect(page.getByRole('heading', { name: '已锁定' })).toBeVisible();
+  await expect(page.locator('#library-results')).toHaveCount(0);
+  // The next page finishes it, before it shows anything.
+  await page.unroute('**/auth/logout');
+  await page.goto('/library/');
+  await expect(page).toHaveURL(/\/login\//, { timeout: 15000 });
+  expect((await (await page.request.get('/auth/session')).json()).authenticated).toBe(false);
 });

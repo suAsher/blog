@@ -81,8 +81,34 @@ export async function initMe(page: HTMLElement) {
     const li = row(id, one || { title: titles[id]?.[0] || '', at: 0, progress: 0 }, note.gone ? `${ago(note.gone)}删除` : ago(note.at), ...tools), link = li.querySelector('a')!;
     // To the sentence itself, not to where the article was left.
     link.href = `/blog/${id}/#note-${note.id}`;
-    li.prepend(make('blockquote', '', note.quote.exact.slice(0, 160)), ...(note.clash ? [make('p', 'clash-say', '在两台设备上都改过，点开选一个版本')] : []), ...(note.body ? [make('p', '', note.body)] : []));
+    li.prepend(make('blockquote', '', note.quote.exact.slice(0, 160)), ...(note.clash ? [make('p', 'clash-say', note.clash.gone ? '另一台设备上删除了，你又改过，点开选一种处理' : '在两台设备上都改过，点开选一个版本')] : []), ...(note.body ? [make('p', '', note.body)] : []));
     return li;
+  };
+  /* A long list that was opened stays open: while the page changes, after a reload,
+     and when one comes back from an article, at the very row one had left by. */
+  interface Left { all?: boolean; row?: string; top?: number; order?: string[] }
+  const left = (history.state?.asherMe || {}) as Left;
+  let wholeList = Boolean(left.all), back = left.row && (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward' ? left : undefined;
+  const remember = (part: Left) => history.replaceState({ ...history.state, asherMe: { ...(history.state?.asherMe || {}), ...part } }, '');
+  // The article just read would jump to the top of the list. Whoever comes back finds the order they left.
+  const orderOf = (from?: Left) => (from?.order ? new Map(from.order.map((id, at) => [id, at])) : undefined);
+  let order = orderOf(back);
+  const rank = (id: string) => order?.get(id.slice(0, 10)) ?? -1;
+  let listed: string[] = [];
+  if (back) history.scrollRestoration = 'manual';
+  for (const kind of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(kind, () => { back = undefined; }, { passive: true });
+  body.addEventListener('click', (event) => {
+    const link = (event.target as Element).closest<HTMLAnchorElement>('a[href]'), li = link?.closest<HTMLElement>('[data-row]');
+    if (!link || !li) return;
+    const now = { row: li.dataset.row, top: li.getBoundingClientRect().top, order: listed.map((id) => id.slice(0, 10)) };
+    remember(now);
+    // The browser may only put this page aside and show it again as it is.
+    addEventListener('pageshow', (event) => { if (event.persisted) { order = orderOf(now); back = now; show(); } }, { once: true });
+  }, { capture: true });
+  const returnTo = () => {
+    if (!back) return;
+    const li = body.querySelector<HTMLElement>(`[data-row="${CSS.escape(back.row!)}"]`);
+    if (li) { scrollBy({ top: li.getBoundingClientRect().top - back.top!, behavior: 'instant' }); li.querySelector('a')?.focus({ preventScroll: true }); }
   };
   let bin: { key: string; note: Note }[] = [];
   const fetchBin = async () => { try { bin = await binned(); show(); } catch { /* The marks themselves are there. */ } };
@@ -115,7 +141,7 @@ export async function initMe(page: HTMLElement) {
       parts.push(section('该再看一眼', '读过几天的，还说得出要点吗', list));
     }
     const kept = rows.filter(([, one]) => one.saved).sort((a, b) => b[1].saved! - a[1].saved!);
-    if (kept.length) { const list = make('ul', 'own-list'); list.append(...kept.map(([id, one]) => row(id, one, one.read ? '读过' : one.progress ? `${one.progress}%` : '还没读'))); parts.push(section('收藏', `${kept.length} 篇`, list)); }
+    if (kept.length) { const list = make('ul', 'own-list'); list.append(...kept.map(([id, one]) => { const li = row(id, one, one.read ? '读过' : one.progress ? `${one.progress}%` : '还没读'); li.dataset.row = `kept-${id}`; return li; })); parts.push(section('收藏', `${kept.length} 篇`, list)); }
     // A mark counts by itself, whether or not the article has a reading record.
     const noted = Object.entries(allNotes()).filter(([, list]) => Array.isArray(list) && list.length), marks = noted.filter(([id]) => known[id] || titles[id]);
     const elsewhere = whole ? noted.filter(([id]) => !titles[id]).reduce((sum, [, list]) => sum + list.length, 0) : 0;
@@ -132,12 +158,14 @@ export async function initMe(page: HTMLElement) {
       box.open = keepOpen; box.addEventListener('toggle', () => { keepOpen = box.open; });
       parts.push(box);
     }
-    const past = rows.sort((a, b) => b[1].at - a[1].at);
+    const past = rows.sort((a, b) => (order ? rank(a[0]) - rank(b[0]) : 0) || b[1].at - a[1].at);
+    listed = past.map(([id]) => id);
     if (past.length) {
-      const list = make('ul', 'own-list'), rest = past.slice(12);
-      list.append(...past.slice(0, 12).map(([id, one]) => row(id, one, `${ago(one.at)}${one.read ? '，读过' : one.progress ? `，${one.progress}%` : ''}`)));
+      const list = make('ul', 'own-list'), shown = wholeList ? past : past.slice(0, 12), rest = past.length - shown.length;
+      list.append(...shown.map(([id, one]) => { const li = row(id, one, `${ago(one.at)}${one.read ? '，读过' : one.progress ? `，${one.progress}%` : ''}`); li.dataset.row = `past-${id}`; return li; }));
       const box = section('看过的', `${past.length} 篇`, list);
-      if (rest.length) { const more: HTMLButtonElement = control(`再看 ${rest.length} 篇`, 'own-more', () => { list.append(...rest.map(([id, one]) => row(id, one, ago(one.at)))); more.remove(); }); box.append(more); }
+      if (rest > 0) box.append(control(`再看 ${rest} 篇`, 'own-more', () => { const next = past[12][0]; wholeList = true; remember({ all: true }); show(); body.querySelector<HTMLElement>(`[data-row="past-${next}"] a`)?.focus({ preventScroll: true }); }));
+      else if (past.length > 12) box.append(control('收起', 'own-more', () => { wholeList = false; remember({ all: false }); show(); }));
       parts.push(box);
     }
     if (!past.length && !kept.length && !marks.length && !elsewhere) { const box = make('div', 'none'), link = make('a', 'start', '找一篇来读'); link.href = document.querySelector("[data-cats]") ? "/blog/catalog/" : "/blog/"; box.append(make('p', '', '还没有记录。打开一篇文章，读到哪里、收藏了什么，都会出现在这里。'), link); parts.push(box); }
@@ -147,9 +175,11 @@ export async function initMe(page: HTMLElement) {
       parts.push(foot);
     }
     body.replaceChildren(...parts);
+    returnTo();
   };
   show(); fill();
   addEventListener('asher:shelf', () => { show(); fill(); }); addEventListener('asher:saving', show);
+  addEventListener('asher:pulse', () => void fetchBin()); // another device has deleted, restored or emptied
   if (isMember() && await join()) { inside = true; where.textContent = '已登录。读到哪里、收藏、已读和批注都存在你的账号里，和工作台的「我的书架」是同一份，换设备登录也在。'; void joinNotes().then(fetchBin); } else void fetchBin();
   try { titles = await names(); whole = true; } catch { /* The titles kept with the record do. */ }
   show(); fill();

@@ -100,6 +100,8 @@
     submit.querySelector('.submit-label').textContent = '正在登录…';
     form.setAttribute('aria-busy', 'true');
     try {
+      // From here on the pages of whoever was here before belong to nobody, and send nothing.
+      try { localStorage.removeItem('asher-member'); } catch { /* Nothing was kept. */ }
       const response = await fetch('/auth/login', {
         method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
@@ -109,6 +111,7 @@
       const result = await response.json();
       if (response.ok && result.ok === true) {
         password.value = '';
+        try { localStorage.removeItem('asher-leaving-v1'); } catch { /* Nothing was kept. */ }
         await remember();
         location.replace(withAnchor(safeDestination(result.redirect || next)));
         return;
@@ -124,8 +127,20 @@
       form.removeAttribute('aria-busy');
     }
   });
+  // This device was locked while there was no connection: that session ends first,
+  // or this page would lead straight back into it.
+  async function finishLeaving() {
+    try {
+      const left = JSON.parse(localStorage.getItem('asher-leaving-v1') || 'null');
+      if (left?.mode !== 'lock') return;
+      const answer = await fetch('/auth/logout', { method: 'POST', credentials: 'same-origin', signal: AbortSignal.timeout(10000) });
+      if (!answer.ok) throw new Error();
+      localStorage.removeItem('asher-leaving-v1');
+      document.getElementById('session-message').hidden = false;
+    } catch { showError('上次的退出还没有完成，请联网后刷新这一页。'); throw new Error('still leaving'); }
+  }
   // A returning session skips the form. Static preview has no auth endpoint.
-  void fetch('/auth/session', { credentials: 'same-origin', signal: AbortSignal.timeout(5000) })
+  void finishLeaving().then(() => fetch('/auth/session', { credentials: 'same-origin', signal: AbortSignal.timeout(5000) }))
     .then(response => response.ok && response.headers.get('content-type')?.includes('application/json') ? response.json() : null)
     .then(async session => { if (session?.authenticated === true) { await remember(); location.replace(withAnchor(next)); } })
     .catch(() => { /* Connection errors leave the login form fully available. */ });

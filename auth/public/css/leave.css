@@ -1,0 +1,132 @@
+/* 退出登录和批注版本：公开站与登录后共用 */
+.leave-bar {
+  position: fixed;
+  z-index: 60;
+  right: 0;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  width: max-content;
+  max-width: min(720px, calc(100vw - 32px));
+  margin-inline: auto;
+  padding: 12px 14px 12px 22px;
+  border-radius: 26px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 0.5px var(--rule-2),
+    0 18px 60px rgb(0 0 0 / 0.26);
+  font-size: max(12px, 0.9375rem);
+}
+.leave-bar p {
+  flex: 1 1 240px;
+  margin: 0;
+  line-height: 1.5;
+}
+.leave-bar button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--fill);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.leave-lock {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 22vh 24px;
+  text-align: center;
+}
+html.is-locked body > :not(.leave-bar, script, style) {
+  display: none !important;
+}
+.clash-more {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 !important;
+  background: none !important;
+}
+.note-clash .clash-more button {
+  background: var(--fill);
+}
+@media (max-width: 899px) {
+  .leave-bar {
+    bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+}
+.leave-dialog {
+  width: min(480px, calc(100vw - 32px));
+  padding: 26px;
+  border: 0;
+  border-radius: 30px;
+  background: var(--card);
+  color: var(--ink);
+}
+.leave-dialog h2 {
+  margin: 0;
+  font-size: max(12px, 1.375rem);
+  line-height: 1.35;
+}
+.leave-dialog p {
+  margin: 10px 0 20px;
+  color: var(--ink-2);
+  line-height: 1.6;
+}
+.leave-dialog .dialog-actions {
+  display: grid;
+  gap: 8px;
+}
+.leave-dialog .dialog-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--fill);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.leave-dialog .dialog-actions button:first-child {
+  background: var(--accent-fill);
+  color: #fff;
+}
+.reading-sync-panel .sync-kinds {
+  margin: 0 0 8px;
+}
+.annotation-other,
+.annotation-drafts {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--fill);
+}
+.annotation-other p,
+.annotation-drafts p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.annotation-other > div,
+.annotation-drafts > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.annotation-saved {
+  margin: 6px 0 0;
+  color: var(--ink-3);
+  font-size: max(12px, 0.8125rem);
+}

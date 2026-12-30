@@ -1,3 +1,5 @@
+import { push } from '../public-reader/own/shelf';
+import { pending } from '../reader-kit/owner';
 import { ApiError, jsonRequest, requestJSON } from '../lib/documents';
 import {
   applyReadingReviewAction,
@@ -262,11 +264,21 @@ function renderStatus() {
     unavailable: '服务器未启用阅读同步',
     error: `同步暂停${status.pending ? ` · ${status.pending} 项待处理` : ''}`,
   };
-  if (root) root.dataset.syncPhase = status.phase;
-  if (indicator) indicator.dataset.syncPhase = status.phase;
-  if (label) label.textContent = labels[status.phase];
-  if (detail) detail.textContent = status.message || formatLastSync(status.lastSyncedAt);
-  if (conflicts) renderConflicts(conflicts);
+  // One count for the whole account: progress, marks and notes, and what is not written to its end.
+  const all = pending(), twice = Math.max(0, all.clashes - status.conflicts), shown = twice && status.phase !== 'error' ? 'conflict' : status.phase;
+  if (root) root.dataset.syncPhase = shown;
+  if (indicator) indicator.dataset.syncPhase = shown;
+  if (label) label.textContent = all.clashes ? `${all.clashes} 项有两个版本，等你选` : all.waiting && (status.phase === 'synced' || status.phase === 'local') ? `${all.waiting} 项等待存到账号` : status.phase === 'synced' && all.drafts ? `已存到账号，另有 ${all.drafts} 条草稿` : labels[status.phase];
+  if (detail) detail.textContent = status.message || [all.waiting ? `等待存到账号 ${all.waiting} 项` : '', all.clashes ? `有两个版本 ${all.clashes} 项` : '', all.drafts ? `没写完的批注 ${all.drafts} 条` : '', formatLastSync(status.lastSyncedAt)].filter(Boolean).join('；');
+  if (conflicts) {
+    renderConflicts(conflicts);
+    if (twice || all.drafts) {
+      const link = document.createElement('a');
+      link.href = '/library/?tab=notes'; link.className = 'quiet-link mint';
+      link.textContent = twice ? `去处理 ${twice} 条批注` : '去看没写完的批注';
+      conflicts.append(link);
+    }
+  }
   document.dispatchEvent(new CustomEvent<ReadingSyncStatus>('reading:sync-status', { detail: status }));
 }
 
@@ -516,6 +528,8 @@ export function initReadingSync() {
     return;
   }
   setReadingStateMutationHandler(onLocalMutation);
+  for (const kind of ['asher:saving', 'asher:shelf']) window.addEventListener(kind, renderStatus);
+  document.addEventListener('asher:drafts', renderStatus);
   void drainJournals().then(() => flushOutbox());
   document.addEventListener('click', event => {
     const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-sync-resolution],#reading-sync-retry') : null;
@@ -524,6 +538,7 @@ export function initReadingSync() {
       retryCounts.clear();
       statusMessage = '';
       void (store.outbox.length ? flushOutbox() : refreshReadingState());
+      void push(); // the notes and places as well
     } else resolveConflictFromButton(target);
   });
   document.addEventListener('visibilitychange', () => {

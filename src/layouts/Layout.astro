@@ -25,6 +25,8 @@ const deskActive = ['home', 'inbox', 'learn', 'manage', 'workspaces', 'field', '
     <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
     <title>{title ? `${title} · asher 知识空间` : 'asher · 知识空间 — 让思考发光'}</title>
     <script is:inline>
+      // This device was locked without a connection: nothing is shown until the session has ended.
+      try { if (JSON.parse(localStorage.getItem('asher-leaving-v1') || '{}').mode === 'lock') document.documentElement.classList.add('is-locked'); } catch { /* Nothing was asked. */ }
       try {
         const raw = localStorage.getItem('asher-reading-preferences-v1');
         if (raw && raw.length <= 2048) {

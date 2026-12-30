@@ -7,6 +7,7 @@ import { initMenu } from '../reader-kit/menu';
 import { initFeel } from './feel';
 import { openMenu } from './feel/layers';
 import { isMember, onAccountChange } from '../reader-kit/owner';
+import { beginAgain, initLeave } from '../reader-kit/leave';
 import { keepPlace, returnToPlace } from './place';
 
 const root = document.documentElement;
@@ -151,7 +152,7 @@ function step(way: 1 | -1) {
   const goal = way > 0 ? places.find((node) => top(node) > 160) : places.findLast((node) => top(node) < 50);
   if (!goal) return;
   if (!goal.hasAttribute('tabindex')) goal.tabIndex = -1;
-  goal.scrollIntoView(); goal.focus({ preventScroll: true });
+  dispatchEvent(new CustomEvent('asher:landed')); goal.scrollIntoView(); goal.focus({ preventScroll: true });
 }
 addEventListener('keydown', (event) => {
   const at = document.activeElement;
@@ -182,13 +183,20 @@ try {
 } catch { /* It says 登录, which leads to the same place. */ }
 /* Another account, or none, is signed in now: what this page shows of the one
    before is taken away at once, and the page begins again for the new one. */
-onAccountChange(() => {
+const strip = () => {
+  if (document.body.dataset.stripped !== undefined) return;
+  document.body.dataset.stripped = '';
+  dispatchEvent(new CustomEvent('asher:turn')); // words being written are put by for whoever wrote them
   for (const box of all<HTMLDialogElement>('dialog[open]')) box.close();
-  for (const box of all('.notes-box, .import-box, .me-body > *, #continue > *, .r-resume, .r-saved, .snack')) box.remove();
+  for (const box of all('.notes-box, .import-box, .me-body > *, #continue > *, .r-resume, .r-saved, .r-tools, .snack, .pick-bar, .part-state, .ch-unread')) box.remove();
   if ('highlights' in CSS) CSS.highlights.clear();
-  keepPlace();
-  location.reload();
-});
+  const enter = one<HTMLAnchorElement>('[data-enter]');
+  if (enter) { enter.removeAttribute('title'); enter.removeAttribute('aria-label'); enter.lastElementChild!.textContent = '登录'; }
+};
+onAccountChange(() => { keepPlace(); void beginAgain(strip); });
+// Its own flush reaches the account; what is kept for reading offline goes as well.
+void import('../lib/offline-vault').catch(() => undefined);
+initLeave({ send: () => import('./own/shelf').then(({ flush }) => flush()), strip, after: location.pathname + location.search });
 
 /* What only one kind of page needs is fetched by that page. */
 if (one('.plates')) void import('./front').then(({ initFront }) => initFront()).catch(() => { /* The drawing is links without it. */ });

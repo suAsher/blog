@@ -40,9 +40,9 @@ export function isCanonicalAssetResponse(
   } catch { return false; }
 }
 
-export type ValidationDecision = "keep" | "purge-record" | "purge-all" | "defer";
+export type ValidationDecision = "keep" | "purge-record" | "hold" | "defer";
 export function classifyValidationResponse(status: number, remoteVersion?: number, storedVersion?: number): ValidationDecision {
-  if (status === 401 || status === 403 || (status >= 300 && status < 400)) return "purge-all";
+  if (status === 401 || status === 403 || (status >= 300 && status < 400)) return "hold"; // who asks is refused, not the articles
   if (status === 404 || status === 410) return "purge-record";
   if (status === 200) return remoteVersion === storedVersion ? "keep" : "purge-record";
   return "defer";

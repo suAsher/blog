@@ -2,7 +2,7 @@ import { ApiError, requestJSON } from '../lib/documents';
 import { initMenu, markHere } from '../reader-kit/menu';
 import { initCascade } from '../reader-kit/menu-cascade';
 import { forgetArticle } from '../reader-kit/recent';
-import { onAccountChange, putAway, signedOut } from '../reader-kit/owner';
+import { signedOut } from '../reader-kit/owner';
 
 /** The classification comes from the directory. It is kept for this tab only, so
  * the next page shows it at once; signing out removes it. */
@@ -12,9 +12,12 @@ const header = document.querySelector<HTMLElement>('.site-header');
 
 if (header) { initMenu(header); initCascade(header.querySelector<HTMLElement>('.site-nav')!, '/api/catalog/tree/menu/'); }
 markHere();
-document.addEventListener('auth:clear', (event) => { forgetArticle(); try { sessionStorage.removeItem(KEPT); } catch { /* Nothing was kept. */ } // The other tabs are told once the server has ended the session (app.ts): told
-  // earlier, they would fetch everything again.
-  if ((event as CustomEvent<{ reason?: string }>).detail?.reason === 'logout') setTimeout(() => putAway(false)); else signedOut(true); });
+document.addEventListener('auth:clear', (event) => {
+  forgetArticle();
+  try { sessionStorage.removeItem(KEPT); } catch { /* Nothing was kept. */ }
+  // A session that has run out. Signing out itself is told to the other tabs by leave.ts, once the server knows.
+  if ((event as CustomEvent<{ reason?: string }>).detail?.reason !== 'logout') signedOut(true);
+});
 
 if (place) {
   void requestJSON<{ menu: string; revision: string }>('/api/catalog/menu').then((fresh) => {
@@ -35,6 +38,3 @@ if (place) {
     place.replaceChildren(...[['/articles/', '文章'], ['/catalog/', '技术目录']].map(([href, label]) => { const link = document.createElement('a'); link.href = href; link.textContent = label; return link; }));
   });
 }
-// Another tab has signed out, or somebody else in: this page is not theirs. An
-// editor with words that are not stored asks before it lets them go.
-onAccountChange(() => location.reload());

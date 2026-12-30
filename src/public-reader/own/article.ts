@@ -1,7 +1,9 @@
 import { announce, control, make } from '../../reader-kit/dom';
 import { createQuoteResolver, createQuoteSelector } from '../../lib/annotations';
-import { enough, goTo, goToSpot, progressOf, spotOf, watchReading, type Spot } from '../../reader-kit/spot';
-import { ago, bringBack, change, dropNote, here, isMember, item, join, joinNotes, notes, push, saveNote, settleNote, state, tell, type Item, type Note } from './shelf';
+import { enough, goTo, goToSpot, landed, progressOf, spotOf, watchReading, type Spot } from '../../reader-kit/spot';
+import { holdNote, pageOwner, turned } from '../../reader-kit/owner';
+import { chooser, merging, when } from './clash';
+import { bringBack, change, dropNote, here, isMember, item, join, joinNotes, notes, push, saveNote, state, tell, type Item, type Note } from './shelf';
 import { snack } from './snack';
 
 /** What a reader does with an article: keep it, tick it, mark a sentence, set
@@ -52,8 +54,6 @@ function typeSheet(): HTMLDialogElement {
   return box;
 }
 
-const when = (at: number) => `${ago(at)} ${new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit' }).format(at)}`;
-
 /** The text of the article as one string, and the way back from a place in it. */
 function project(body: HTMLElement) {
   const walk = document.createTreeWalker(body, NodeFilter.SHOW_TEXT, (node) => (node.parentElement!.closest('button, [data-reader-tools], [aria-hidden="true"], .reader-live, script, style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
@@ -92,7 +92,12 @@ export function initArticle(bar: HTMLElement) {
   const member = isMember(), asked = new URLSearchParams(location.search), route = { trail: asked.get('trail') || undefined, by: asked.get('step') || undefined };
   let before = item(key);
   // The account may know a later place, from another device: it is asked first.
-  if (!member) change(key, title, { at: Date.now(), ...(route.trail ? route : {}) });
+  // A page that begins again by itself, after somebody has signed out or in elsewhere,
+  // was opened by whoever was here before. It counts once the present reader does something.
+  const entry = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
+  let counted = false;
+  const visit = () => { if (counted) return; counted = true; change(key, title, { at: Date.now(), ...(member ? {} : route.trail ? route : {}) }); };
+  if (!member && entry !== 'reload') visit();
   show();
   addEventListener('asher:shelf', show);
   save.addEventListener('click', () => { const on = !item(key)?.saved; change(key, title, { saved: on ? Date.now() : undefined }); void tell(key, { bookmarked: on }); announce(on ? '已收藏，在「我的」里' : '已取消收藏'); });
@@ -107,7 +112,7 @@ export function initArticle(bar: HTMLElement) {
   const sayState = () => {
     const { saving, left } = state(), offline = navigator.onLine === false;
     told.hidden = !isMember() || saving === 'none'; told.dataset.state = saving;
-    words.textContent = { none: '', sending: '正在存到账号…', saved: '已存到账号', waiting: `断网了，${left} 项先存在这个浏览器里，联网后自动补存`, failed: `有 ${left} 项还没存到账号，会自动再试`, clash: '有批注在两台设备上都改过，请打开批注选一个版本' }[saving];
+    words.textContent = { none: '', sending: '正在存到账号…', saved: '已存到账号', waiting: `断网了，${left} 项先存在这个浏览器里，联网后自动补存`, failed: `有 ${left} 项还没存到账号，会自动再试`, clash: '有批注和另一台设备对不上，请打开批注选一个版本' }[saving];
     retry.hidden = saving !== 'failed' || offline;
   };
   addEventListener('asher:saving', sayState); addEventListener('asher:shelf', sayState);
@@ -134,7 +139,7 @@ export function initArticle(bar: HTMLElement) {
     if (moved) return;
     const newer = item(key);
     if (newer && (newer.pt || 0) !== (before?.pt || 0) || !before) { before = newer; most = sent = newer?.progress || 0; goOn(); }
-    change(key, title, { at: Date.now() });
+    if (entry !== 'reload') visit();
   });
   const measure = () => {
     timer = 0;
@@ -144,7 +149,7 @@ export function initArticle(bar: HTMLElement) {
     change(key, title, { at: Date.now(), pt: Date.now(), progress: most, ...spotOf(body), ...route });
     if (most - sent >= 10 || most > 97 && sent <= 97) { sent = most; void tell(key, { progress: most }); } else if (Date.now() - last > 10000) { last = Date.now(); void here(); }
   };
-  watchReading((travelled) => { far = travelled; timer ||= window.setTimeout(measure, 700); });
+  watchReading((travelled) => { far = travelled; if (travelled >= enough()) visit(); timer ||= window.setTimeout(measure, 700); }, Boolean(location.hash));
   addEventListener('pagehide', () => { if (timer) { clearTimeout(timer); measure(); } if (moved) { if (most > sent) void tell(key, { progress: most }); else void here(); } });
 
   /* Marked sentences. They are drawn over the text, which itself is not touched. */
@@ -161,12 +166,51 @@ export function initArticle(bar: HTMLElement) {
   const showNote = (id: string, tries = 6) => {
     const one = found.find(({ note }) => note.id === id);
     if (!one && tries) { setTimeout(() => showNote(id, tries - 1), 500); return; }
+    if (one?.note.clash) { openNotes(id); return; }
     if (!one?.range) { announce(one ? '原文改过，找不到这句了，批注还在' : '这条批注已经不在了'); if (one) openNotes(id); return; }
     const { range } = one;
+    landed();
     goTo(() => { const box = range.getBoundingClientRect(); return scrollY + box.top - (innerHeight - Math.min(box.height, innerHeight / 2)) / 2; });
     if (paint) { CSS.highlights.set('note-now', new Highlight(range)); setTimeout(() => CSS.highlights.delete('note-now'), 2600); }
   };
   void joinNotes(key).then(() => { draw(); if (wantedNote) showNote(wantedNote); });
+
+  /* Writing. What is written is stored by itself, a moment after the hands rest and
+     before the page goes; nothing has to be pressed. It is stored for whoever this
+     page was opened for: if that is no longer who is signed in, it waits for them. */
+  interface Writer { now: () => Note | undefined; last: () => Note; commit: () => void; say: () => void }
+  const writers = new Map<HTMLTextAreaElement, Writer>(), whose = pageOwner(), commitAll = () => writers.forEach((one) => one.commit());
+  const writer = (note: Note, field: HTMLTextAreaElement, saved: HTMLElement): Writer => {
+    let id = note.id, last = note, seen = { remote: note.remote, body: note.body }, wrote = note.body, timer = 0;
+    const now = () => { const all = notes(key), one = all.find((other) => other.id === id) || all.find((other) => other.quote.exact === note.quote.exact && other.quote.prefix === note.quote.prefix); if (one) { id = one.id; last = one; } return one; };
+    const fresh = () => field.value !== field.defaultValue;
+    const say = () => {
+      const one = now(), { saving } = state(), waits = Boolean(one && isMember() && (one.wait || !one.remote));
+      // Changed on another device while nothing was being written here: the new words simply stand here.
+      if (one && !fresh() && one.body !== wrote && one.body !== field.value.trim()) { field.value = field.defaultValue = one.body; wrote = one.body; }
+      if (one && !fresh()) seen = { remote: one.remote, body: one.body };
+      saved.textContent = fresh() ? '还没保存' : !isMember() ? '已存在这个浏览器里' : !waits ? '已存到账号' : navigator.onLine === false ? '断网了，先存在这个浏览器里，联网后补存' : saving === 'failed' ? '还没存到账号，会自动再试' : '正在保存…';
+      saved.dataset.state = fresh() || waits ? 'open' : 'done';
+    };
+    const commit = () => {
+      clearTimeout(timer);
+      if (!fresh()) return;
+      const body = field.value.trim(), one = now();
+      field.defaultValue = field.value;
+      // Changed elsewhere since the writing began: the older number makes the account say so, and the reader is asked.
+      const foreign = one && one.body !== seen.body && one.body !== wrote, next: Note = { ...(one || last), clash: undefined, remote: foreign ? seen.remote : (one || last).remote, body, at: Date.now() };
+      wrote = body;
+      if (turned()) { holdNote(whose, key, { ...next, ...(whose ? { wait: true } : {}) }); return; }
+      void saveNote(key, next).then(say); say();
+    };
+    field.addEventListener('input', (event) => { say(); clearTimeout(timer); if (!(event as InputEvent).isComposing) timer = window.setTimeout(commit, 1000); });
+    field.addEventListener('compositionend', () => { clearTimeout(timer); timer = window.setTimeout(commit, 1000); });
+    field.addEventListener('change', commit);
+    say();
+    return { now, last: () => now() || last, commit, say };
+  };
+  for (const kind of ['pagehide', 'asher:gather', 'asher:turn']) addEventListener(kind, commitAll);
+  addEventListener('asher:saving', () => writers.forEach((one) => one.say()));
 
   let list: HTMLDialogElement | undefined, fill = (_first?: string) => { /* The list is not open. */ };
   const openNotes = (first?: string) => {
@@ -174,13 +218,21 @@ export function initArticle(bar: HTMLElement) {
     const box = list = make('dialog', 'notes-box'), heading = make('h2', '', '批注'), top = make('div', 'box-top'), rows = make('div', 'note-rows');
     heading.id = 'notes-title'; box.setAttribute('aria-labelledby', heading.id);
     top.append(heading, control('完成', '', () => box.close())); box.append(top, rows);
+    // A row is not exchanged between a press and its click, nor a merged text while it is written.
+    let pressing = false, late = false;
+    rows.addEventListener('pointerdown', () => { pressing = true; });
+    for (const kind of ['pointerup', 'pointercancel']) addEventListener(kind, () => { if (pressing) setTimeout(() => { pressing = false; if (late) { late = false; fill(); } }); });
     fill = (first) => {
-      // Words being written are not taken from under the hands.
-      if (!first && rows.contains(document.activeElement) && document.activeElement instanceof HTMLTextAreaElement && document.activeElement.value !== document.activeElement.defaultValue) return;
+      // The words under the hands stay where they are; only what is said of them changes.
+      if (!first && (pressing || merging(rows))) { late = true; return; }
+      const busy = rows.contains(document.activeElement) && document.activeElement instanceof HTMLTextAreaElement ? writers.get(document.activeElement) : undefined;
+      if (!first && busy && !busy.now()?.clash) { writers.forEach((one) => one.say()); return; }
+      const again = first || busy && busy.now()?.id;
+      commitAll(); writers.clear();
       const all = [...found].sort((a, b) => (a.range && b.range ? a.range.compareBoundaryPoints(Range.START_TO_START, b.range) : a.range ? -1 : 1));
       rows.replaceChildren(...(all.length ? [] : [make('p', 'box-note', '选中正文里的一句话，就能高亮它，或者在旁边记一句。')]));
       for (const { note, range } of all) rows.append(noteRow(note, range));
-      if (first) queueMicrotask(() => rows.querySelector<HTMLElement>(`[data-note="${CSS.escape(first)}"] textarea`)?.focus());
+      if (again) queueMicrotask(() => rows.querySelector<HTMLElement>(`[data-note="${CSS.escape(again)}"] :is(textarea, .note-clash button)`)?.focus());
     };
     const noteRow = (note: Note, range?: Range) => {
       const row = make('div', 'note-row'), short = note.quote.exact.length > 90 ? `${note.quote.exact.slice(0, 90)}…` : note.quote.exact, quote = control(short, 'note-quote', () => { box.close(); showNote(note.id); }), foot = make('div', 'note-foot');
@@ -188,27 +240,25 @@ export function initArticle(bar: HTMLElement) {
       quote.disabled = !range;
       if (!range) row.append(make('small', '', '原文改过，找不到这句了'));
       row.append(quote);
-      if (note.clash) { row.append(chooser(note, note.clash)); return row; }
+      if (note.clash) { row.append(chooser(key, note, note.clash, () => { draw(); row.remove(); fill(); })); return row; }
       const field = make('textarea');
       field.value = field.defaultValue = note.body; field.rows = 2; field.maxLength = 2000; field.placeholder = '记一句'; field.setAttribute('aria-label', `给「${note.quote.exact.slice(0, 20)}」记一句`);
-      // The version that was read when the writing began: if it has changed since, the reader is asked.
-      field.addEventListener('change', () => { field.defaultValue = field.value; void saveNote(key, { ...note, id: (notes(key).find((other) => other.id === note.id) || notes(key).find((other) => other.quote.exact === note.quote.exact) || note).id, remote: note.remote || notes(key).find((other) => other.quote.exact === note.quote.exact)?.remote, body: field.value.trim(), at: Date.now() }).then(() => fill()); });
-      foot.append(make('small', '', `${when(note.at)}${note.wait || isMember() && !note.remote ? '，等待存到账号' : ''}`), control('删除', 'note-drop', () => {
-        void dropNote(key, note).then(() => fill()); draw(); fill();
-        snack('已删除这条批注', '撤销', () => void bringBack(key, note).then((back) => { draw(); fill(); announce(back ? '批注回来了' : '没能撤销，可以在「我的」的回收站里恢复'); }));
+      const saved = make('small');
+      saved.setAttribute('role', 'status');
+      writers.set(field, writer(note, field, saved));
+      foot.append(make('small', '', when(note.at)), saved, control('删除', 'note-drop', () => {
+        // The note as it is now: it may have been stored, and numbered, since this row was drawn.
+        const one = writers.get(field)!; one.commit();
+        const last = one.last(); writers.delete(field);
+        void dropNote(key, last).then(() => fill()); draw(); row.remove(); fill();
+        snack('已删除这条批注', '撤销', () => void bringBack(key, last).then((back) => { draw(); fill(); announce(back ? '批注回来了' : '没能撤销，可以在「我的」的回收站里恢复'); }));
       }));
       row.append(field, foot);
       return row;
     };
-    const chooser = (note: Note, other: NonNullable<Note['clash']>) => {
-      const part = make('div', 'note-clash'), side = (name: string, body: string, at: number, act: string) => { const one = make('div'); one.append(make('b', '', name), make('small', '', when(at)), make('p', '', body || '（没有写字，只有高亮）'), control(act, '', () => void settleNote(key, note, body).then(() => { draw(); fill(); announce('已按你选的版本保存'); }))); return one; };
-      const both = make('textarea'); both.value = [note.body, other.body].filter(Boolean).join('\n'); both.rows = 3; both.maxLength = 2000; both.setAttribute('aria-label', '合并后的批注');
-      const newer = note.at >= other.at;
-      part.append(make('p', 'clash-say', '这条批注在两台设备上都改过，还没有合成一条。'), side(`这台设备的${newer ? '，较新' : ''}`, note.body, note.at, '保留这一版'), side(`另一台设备的${newer ? '' : '，较新'}`, other.body, other.at, '保留另一版'), both, control('保存合并后的文字', '', () => void settleNote(key, note, both.value.trim()).then(() => { draw(); fill(); announce('已合并保存'); })));
-      return part;
-    };
     fill(first);
     box.addEventListener('click', (event) => { if (event.target === box) box.close(); });
+    box.addEventListener('close', commitAll);
     document.body.append(box);
     box.showModal();
   };
@@ -222,7 +272,8 @@ export function initArticle(bar: HTMLElement) {
     const note = picked;
     pop.hidden = true; getSelection()?.removeAllRanges();
     await saveNote(key, note); draw(); announce('已标出这一句');
-    if (write) openNotes(note.id);
+    // Once it is in the account it has the number it was given there.
+    if (write) openNotes((notes(key).find((one) => one.id === note.id) || notes(key).find((one) => one.quote.exact === note.quote.exact && one.quote.prefix === note.quote.prefix) || note).id);
   };
   for (const button of [control('高亮', '', () => void mark(false)), control('记一句', '', () => void mark(true)), control('复制', '', () => { if (picked) void navigator.clipboard?.writeText(picked.quote.exact).then(() => announce('已复制')); pop.hidden = true; })]) {
     button.addEventListener('pointerdown', (event) => event.preventDefault()); // the selection stays

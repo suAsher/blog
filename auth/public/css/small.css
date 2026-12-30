@@ -6,6 +6,24 @@
     grid-template-columns: 280px minmax(0, 800px) minmax(0, 1fr);
   }
 }
+/* 右侧那栏放不下时先移到正文上面，不挤成一字一行 */
+@media (min-width: 1241px) and (max-width: 1340px) {
+  .p-body.has-side {
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+  .side {
+    grid-column: 2;
+    grid-row: 1;
+    max-width: var(--text);
+    margin-bottom: 30px;
+  }
+  .side ~ .prose {
+    grid-row: 2;
+  }
+  .toc {
+    grid-row: 1 / span 2;
+  }
+}
 @media (max-width: 1240px) {
   .p-body,
   .p-body:not(.has-side) {

@@ -6,10 +6,10 @@ import { draftSearchHref, resultExcerpt } from "../lib/search-preview";
 import { displayMatches } from "./search-highlight";
 import { requestJSON, type DocumentList } from "../lib/documents";
 import { reviewDocuments } from "../lib/daily";
-import { clearPrivateSession, releaseLogoutIntent } from '../lib/auth-lifecycle';
 import { initReadingSync, settleReadingSync } from './reading-sync';
 import { canEdit, currentUser, ROLE_LABELS } from '../lib/session';
-import { confirmOwner, knowMember, putAside, putAway, signedOut, unsent } from '../reader-kit/owner';
+import { confirmOwner, knowMember, onAccountChange, turned } from '../reader-kit/owner';
+import { beginAgain, initLeave, isLocked, leave } from '../reader-kit/leave';
 import { flush } from '../public-reader/own/shelf';
 import './pwa/client';
 import './action-menu';
@@ -85,60 +85,22 @@ const chooseTheme = (mode: "light" | "dark" | "system") =>
   document.dispatchEvent(new CustomEvent("asher:choose-theme", { detail: mode }));
 
 const logoutButton = document.querySelector<HTMLButtonElement>("[data-logout]");
-let leaveTo = "";
-document.querySelector("[data-switch]")?.addEventListener("click", () => { leaveTo = "/login/"; logoutButton?.click(); });
-/** Asks what to do with what the account has not received. */
-function askUnsent(count: number): Promise<"again" | "keep" | "stay"> {
-  const box = document.createElement("dialog");
-  box.className = "unsent-dialog";
-  box.setAttribute("aria-labelledby", "unsent-title");
-  box.innerHTML = `<h2 id="unsent-title">还有记录没有存到账号</h2><p></p><div class="dialog-actions"><button type="button" class="button button-primary" value="again">再试一次</button><button type="button" class="button" value="keep">先退出，下次登录时补存</button><button type="button" class="button" value="stay">不退出</button></div>`;
-  box.querySelector("p")!.textContent = `收藏、已读、进度或批注里有 ${count} 项还没存上：可能是网络断了，也可能和另一台设备上的改动对不上，要先在页脚选一个。先退出的话，它们留在这个浏览器里，别的账号看不到，等你下次在这里登录再存。`;
-  document.body.append(box);
-  box.showModal();
-  return new Promise((resolve) => {
-    box.addEventListener("click", (event) => { const button = (event.target as Element).closest("button"); if (button) box.close(button.value); });
-    box.addEventListener("close", () => { box.remove(); resolve((box.returnValue || "stay") as "again" | "keep" | "stay"); });
-  });
-}
-async function sendEverything(): Promise<number> {
-  await Promise.allSettled([settleReadingSync(), flush()]);
-  return unsent();
-}
-logoutButton?.addEventListener("click", async () => {
-  if (logoutButton.disabled) return;
-  logoutButton.disabled = true;
-  let left = await sendEverything();
-  while (left) {
-    const choice = await askUnsent(left);
-    if (choice === "stay") { logoutButton.disabled = false; return; }
-    if (choice === "keep") break;
-    left = await sendEverything();
-  }
-  putAside();
-  // Device protection follows the user's intent even if the network loses the
-  // logout response. Server-session termination is confirmed separately.
-  const cleanup = clearPrivateSession('logout');
-  try {
-    const response = await fetch("/auth/logout", {
-      method: "POST",
-      credentials: "same-origin",
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!response.ok) throw new Error("Logout unavailable");
-    const cleared = await cleanup;
-    putAway(false);
-    signedOut(true);
-    location.replace(cleared && leaveTo || `/login/?reason=logout${cleared ? '' : '&cleanup=incomplete'}`);
-  } catch {
-    const cleared = await cleanup;
-    releaseLogoutIntent();
-    toast(cleared
-      ? '本机离线资料已锁定并清除；服务器尚未确认退出，请联网后重试。'
-      : '本机离线资料已锁定，但清理和服务器退出尚未确认，请联网后重试。');
-    logoutButton.disabled = false;
-  }
-});
+document.querySelector("[data-switch]")?.addEventListener("click", () => void leave("/login/"));
+logoutButton?.addEventListener("click", () => void leave());
+/** Without a connection the page stays open, but nothing of the account on it. */
+const strip = () => {
+  if (document.body.dataset.stripped !== undefined) return;
+  document.body.dataset.stripped = "";
+  document.querySelectorAll<HTMLDialogElement>("dialog[open]").forEach((box) => box.close());
+  const main = document.getElementById("main"), box = element("section", "leave-lock"), link = element("a", "button", "免登录阅读");
+  link.href = "/blog/";
+  box.append(element("h1", "", "已锁定"), element("p", "", "这一页的内容属于刚才登录的账号，已经收起。"), link);
+  main?.replaceChildren(box);
+  document.querySelectorAll("[data-account-name], .header-tools, .site-nav, .site-footer").forEach((node) => node.remove());
+  document.title = "已锁定 · asher";
+};
+initLeave({ send: () => Promise.allSettled([settleReadingSync(), flush()]), strip, after: "/login/?reason=logout" });
+onAccountChange(() => { dispatchEvent(new CustomEvent("asher:turn")); void beginAgain(strip); });
 
 const dialog = document.querySelector<HTMLDialogElement>("#search-dialog");
 const query = document.querySelector<HTMLInputElement>("#quick-search");
@@ -716,15 +678,13 @@ syncBookmarkButtons();
 // Mark the page with the account's role so writing tools can be hidden from
 // readers. What one reads and keeps belongs to the account, whatever its role.
 void currentUser().then((user) => {
+  if (isLocked() || turned()) return; // it is being signed out, or the answer is about somebody who has left
   if (user) { document.documentElement.dataset.role = user.role; const changed = Boolean(user.id && confirmOwner(user)); knowMember(); if (changed) { location.reload(); return; }
     const name = document.querySelector<HTMLElement>('[data-account-name]'); if (name) { name.textContent = `${user.username} · ${ROLE_LABELS[user.role]}`; name.hidden = false; } }
   editorAccess = canEdit(user);
   if (scopes) scopes.hidden = !editorAccess || usingExamples();
   if (dialog?.open && editorAccess) void quickSearch();
   initReadingSync();
-  // Asked for on a public page: this is where everything of the account is put away.
-  let to = ''; try { to = sessionStorage.getItem('asher-leave') || ''; sessionStorage.removeItem('asher-leave'); } catch { /* Nothing was asked. */ }
-  if (user && /^\/(?:blog|login)\/(?!\/)/.test(to)) { leaveTo = to; logoutButton?.click(); }
 });
 
 const density = document.querySelector<HTMLButtonElement>("#compact-view");
