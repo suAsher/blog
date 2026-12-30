@@ -1,6 +1,5 @@
 import { ApiError, requestJSON } from '../lib/documents';
 import { control, make } from '../reader-kit/dom';
-import { initLevels } from '../reader-kit/levels';
 import { initSearch, initTree } from '../reader-kit/nav';
 import { markRecent, rememberChoice } from '../reader-kit/recent';
 import { restoreScroll, showCategory } from './category';
@@ -15,11 +14,10 @@ async function show() {
     const answer = await load(new URLSearchParams(location.search));
     document.title = `${answer.title} · asher 知识空间`;
     showCategory(page, answer.body);
-    initLevels();
     side.innerHTML = answer.side;
     const chapter = Boolean(page.querySelector('.split'));
     shell.classList.toggle('is-whole', chapter);
-    shell.classList.toggle('is-levels', !answer.side && !chapter);
+    shell.classList.toggle('is-whole-view', !answer.side && !chapter);
     const tree = side.querySelector<HTMLElement>('.cat-tree');
     if (tree) initTree(tree);
     initSearch(page, (search) => `/catalog/${search}`, async (search, signal) => (await load(new URLSearchParams(search), signal)).results);

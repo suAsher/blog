@@ -98,7 +98,7 @@ func (c *Catalog) narrow(site Site, r *Results, ask Request) {
 	groups := []struct {
 		key, title string
 		count      int
-	}{{"place", "课程与分类", len(r.Chapters) + len(r.Entrances)}, {"text", "讲解", len(r.Articles) + len(r.Lessons)}, {"jump", "知识点", len(r.Jumps)}, {"section", "小节", len(r.Sections)}, {"trail", "专题路线", len(r.Trails)}}
+	}{{"place", "课程与主题", len(r.Chapters) + len(r.Entrances)}, {"text", "讲解", len(r.Articles) + len(r.Lessons)}, {"jump", "知识点", len(r.Jumps)}, {"section", "小节", len(r.Sections)}, {"trail", "专题路线", len(r.Trails)}}
 	all, known := 0, false
 	for _, g := range groups {
 		all += g.count
@@ -119,7 +119,7 @@ func (c *Catalog) narrow(site Site, r *Results, ask Request) {
 		r.Kinds = nil
 	}
 	if len(counts) > 1 && (n.kind == "" || n.kind == "text") {
-		r.In = append(r.In, Facet{"", "全部分类", len(r.Articles), n.in == "", with(func(m *narrowing) { m.in = "" })})
+		r.In = append(r.In, Facet{"", "全部主题", len(r.Articles), n.in == "", with(func(m *narrowing) { m.in = "" })})
 		for _, ch := range c.Numbered() {
 			if counts[ch.Key] > 0 {
 				r.In = append(r.In, Facet{ch.Key, ch.Title, counts[ch.Key], n.in == ch.Key, with(func(m *narrowing) { m.in = ch.Key })})

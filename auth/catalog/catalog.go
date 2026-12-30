@@ -81,6 +81,9 @@ func (c *Catalog) Divisions() []*Division {
 // ByNumber lists the groups by their first chapter, for pages that show the
 // numbers. The order of the index stays the one of the front.
 func (c *Catalog) ByNumber() []*Group {
+	if c.arranged {
+		return slices.Clone(c.Groups)
+	}
 	first := func(g *Group) string {
 		if len(g.Chapters) == 0 {
 			return "~"
@@ -117,6 +120,7 @@ type Place struct {
 }
 
 type Catalog struct {
+	arranged  bool // under the subjects of this site, see subjects.go
 	Revision  string
 	Index     string
 	Groups    []*Group
@@ -337,6 +341,7 @@ func (c *Catalog) readIndex(index *Doc) {
 		}
 	}
 	c.Chapters = listed
+	c.arrange()
 }
 
 func (c *Catalog) readGuide(chapter *Chapter, known map[string]*Doc) {

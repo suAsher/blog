@@ -26,9 +26,9 @@
 </section>{{end}}</div>
 </div>{{end}}{{end}}
 
-{{define "menu"}}{{$v := .}}<details class="menu-item menu-all"><summary>分类</summary>
+{{define "menu"}}{{$v := .}}<details class="menu-item menu-all"><summary>主题</summary>
 <div class="menu-panel">
-<div class="menu-levels">{{template "levels" $v}}</div>
+<div class="menu-cascade"><ul class="cs-names">{{range .Subjects}}<li class="cs-g">{{.Title}}</li>{{range .Chapters}}<li><a href="{{chapterURL $v.Site .Key}}" data-name="{{.Key}}">{{tile .Title}}<span>{{.Name}}</span></a></li>{{end}}{{end}}</ul><div class="cs-part"></div></div>
 <p class="menu-foot"><a href="{{mode $v.Site "components"}}">知识点速查</a><a href="{{mode $v.Site "trails"}}">专题路线</a><a href="{{$v.Site.List}}">回到首页</a></p>
 </div></details>
 <a href="{{.Site.Latest}}">最新</a>

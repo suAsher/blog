@@ -15,7 +15,10 @@ let logoutIntent = false;
 
 export const explicitLogoutInProgress = () => logoutIntent;
 /** A failed server request leaves normal expiry navigation available again. */
-export function releaseLogoutIntent(): void { logoutIntent = false; }
+export function releaseLogoutIntent(): void {
+  logoutIntent = false;
+  if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('auth:resume'));
+}
 
 /** Lock private UI immediately and finish bounded cleanup before leaving it. */
 export function clearPrivateSession(reason: PrivateSessionReason): Promise<boolean> {

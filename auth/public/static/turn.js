@@ -22,7 +22,7 @@
     const activation = globalThis.navigation?.activation;
     if (!event.viewTransition || !activation?.from?.url) return;
     // The lens has to be there already for the browser to slide it.
-    const tabs = document.querySelector('.tabs'), here = tabs?.querySelector('[aria-current]');
+    const tabs = [...document.querySelectorAll('.tabs')].find((row) => row.offsetWidth), here = tabs?.querySelector('[aria-current]');
     if (here && !tabs.querySelector('.lens')) {
       const lens = document.createElement('span');
       lens.className = 'lens';

@@ -208,3 +208,14 @@ func Layer(title string) template.HTML {
 
 // Slice is one layer of the server, beside the problems that show there.
 func Slice(name string) template.HTML { return template.HTML(read("slice-" + name + ".svg")) }
+
+// fields are the subjects of the navigation, each with one drawing.
+var fields = map[string]string{"AI 基础设施": "gpu", "云原生": "ship", "系统运维": "port", "数据": "data", "编程": "code", "实测": "measure", "AI Infra 研习室": "study"}
+
+// Field is the drawing of a subject, or nothing for a name it does not know.
+func Field(title string) template.HTML {
+	if name := fields[title]; name != "" {
+		return Slice(name)
+	}
+	return ""
+}

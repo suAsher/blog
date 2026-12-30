@@ -200,21 +200,21 @@ test.describe('cross-device reading state and spaced review', () => {
   test('keeps a concurrent stale-tab intent after another tab has claimed the previous UUID', async ({ page, context, content }) => {
     let document = await content.create(sampleContent('已认领操作并发屏障'));
     document = await content.action(document, 'publish');
-    const other = await context.newPage();
-    await Promise.all([page.goto(`/articles/${document.id}/`), other.goto(`/articles/${document.id}/`)]);
     let release!: () => void;
     let started!: () => void;
     const gate = new Promise<void>(resolve => { release = resolve; });
     const requestStarted = new Promise<void>(resolve => { started = resolve; });
-    let delayed = false;
-    await page.route('**/api/reading-state', async route => {
-      if (!delayed && route.request().method() === 'POST') {
-        delayed = true;
+    // Either tab may send what stands in the shared outbox, and an opening page sends it once more
+    // under the same number: every write waits, and the barrier stands before a page is open.
+    await context.route('**/api/reading-state', async route => {
+      if (route.request().method() === 'POST') {
         started();
         await gate;
       }
       await route.continue();
     });
+    const other = await context.newPage();
+    await Promise.all([page.goto(`/articles/${document.id}/`), other.goto(`/articles/${document.id}/`)]);
     try {
       await page.getByRole('button', { name: `收藏：${document.title}`, exact: true }).click();
       await requestStarted;
@@ -238,7 +238,7 @@ test.describe('cross-device reading state and spaced review', () => {
       }).toEqual({ bookmarked: true, read: true });
     } finally {
       release();
-      await page.unroute('**/api/reading-state');
+      await context.unrouteAll({ behavior: 'ignoreErrors' });
       await other.close();
     }
   });

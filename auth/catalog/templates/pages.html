@@ -6,7 +6,7 @@
 </form>{{end}}
 
 {{define "modes"}}<nav class="cat-modes" aria-label="查找方式">
-  <a href="{{.Site.Catalog}}"{{if eq .Mode "chapters"}} aria-current="page"{{end}}>按分类找</a>
+  <a href="{{.Site.Catalog}}"{{if eq .Mode "chapters"}} aria-current="page"{{end}}>全部主题</a>
   <a href="{{mode .Site "components"}}"{{if eq .Mode "components"}} aria-current="page"{{end}}>知识点速查</a>
   <a href="{{mode .Site "trails"}}"{{if eq .Mode "trails"}} aria-current="page"{{end}}>专题路线</a>
 </nav>{{end}}
@@ -24,7 +24,7 @@
 {{else}}{{template "groups" .}}{{end}}
 </div>{{end}}
 
-{{define "groups"}}{{$v := .}}{{template "levels" .}}
+{{define "groups"}}{{$v := .}}{{with .Asked}}{{template "subject" (about $ .)}}{{else}}{{template "board" .}}{{end}}
 <section class="cat-group cat-other"><h2>其他入口</h2>
   <ul>
     <li><a href="{{.Site.List}}">全部文章</a>，按主题看，或者看最新发布的</li>
@@ -55,7 +55,7 @@
 <p class="cat-lead" role="status" id="cat-found">{{if .Note}}{{.Note}}{{else if .Total}}「{{.Query}}」找到 {{.Total}} 项{{else}}没有找到「{{.Query}}」{{end}}</p>
 {{if not (or .Total .Note)}}<ul class="cat-empty"><li><a href="{{$v.Site.Catalog}}">清空，回到全部章节</a></li><li><a href="{{mode $v.Site "components"}}">看全部知识点</a></li>{{if $v.Site.Paths}}<li><a href="{{$v.Site.List}}">到首页按分类看</a></li>{{else}}<li><a href="{{$v.Site.List}}?q={{.Query}}">到全部文章的正文里找</a></li>{{end}}</ul>{{end}}
 {{template "narrow" .}}
-{{if or .Chapters .Entrances}}<section class="cat-group"><h2>课程与分类</h2><ul class="cat-list">{{range .Entrances}}<li><a href="{{enter $v.Site .}}">{{.Title}}</a><span class="cat-note">{{.Note}}</span></li>{{end}}{{range .Chapters}}<li><a href="{{chapterURL $v.Site .Key}}">{{.Title}}</a><span class="cat-note">{{if .Course}}{{with .Lessons}}{{.}} 课按编号，{{end}}{{end}}{{.Texts}} 篇</span></li>{{end}}</ul></section>{{end}}
+{{if or .Chapters .Entrances}}<section class="cat-group"><h2>课程与主题</h2><ul class="cat-list">{{range .Entrances}}<li><a href="{{enter $v.Site .}}">{{.Title}}</a><span class="cat-note">{{.Note}}</span></li>{{end}}{{range .Chapters}}<li><a href="{{chapterURL $v.Site .Key}}">{{.Title}}</a><span class="cat-note">{{if .Course}}{{with .Lessons}}{{.}} 课按编号，{{end}}{{end}}{{.Texts}} 篇</span></li>{{end}}</ul></section>{{end}}
 {{if .Lessons}}<section class="cat-group"><h2>课程</h2><ul class="cat-list">{{range .Lessons}}{{template "hit" (dictHit $v .)}}{{end}}</ul></section>{{end}}
 {{if .Articles}}<section class="cat-group"><h2>讲解</h2>{{template "by" .}}<ul class="cat-list is-texts">{{range .Articles}}{{template "hit" (dictHit $v .)}}{{end}}</ul>{{template "more" .}}</section>{{end}}
 {{if .Jumps}}<section class="cat-group"><h2>知识点</h2><ul class="cat-list">{{range .Jumps}}<li><a href="{{fragment $v.Site .ID .Fragment}}">{{.Title}}</a><span class="cat-note">在《{{.Article}}》里 · {{join .Sections "、"}}</span></li>{{end}}</ul></section>{{end}}

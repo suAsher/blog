@@ -1,6 +1,6 @@
 import { ApiError, requestJSON } from '../lib/documents';
-import { initLevels } from '../reader-kit/levels';
 import { initMenu, markHere } from '../reader-kit/menu';
+import { initCascade } from './menu-cascade';
 import { forgetArticle } from '../reader-kit/recent';
 import { onAccountChange, putAway, signedOut } from '../reader-kit/owner';
 
@@ -10,10 +10,9 @@ const KEPT = 'asher-menu-v1';
 const place = document.getElementById('nav-content');
 const header = document.querySelector<HTMLElement>('.site-header');
 
-if (header) initMenu(header);
-initLevels();
+if (header) { initMenu(header); initCascade(header.querySelector<HTMLElement>('.site-nav')!); }
 markHere();
-document.addEventListener('auth:clear', (event) => { forgetArticle(); try { sessionStorage.removeItem(KEPT); sessionStorage.removeItem('asher-levels'); } catch { /* Nothing was kept. */ } // The other tabs are told once the server has ended the session (app.ts): told
+document.addEventListener('auth:clear', (event) => { forgetArticle(); try { sessionStorage.removeItem(KEPT); } catch { /* Nothing was kept. */ } // The other tabs are told once the server has ended the session (app.ts): told
   // earlier, they would fetch everything again.
   if ((event as CustomEvent<{ reason?: string }>).detail?.reason === 'logout') setTimeout(() => putAway(false)); else signedOut(true); });
 
@@ -25,8 +24,7 @@ if (place) {
       place.innerHTML = fresh.menu;
       place.dataset.revision = fresh.revision;
       markHere();
-      initLevels();
-    }
+          }
     try { sessionStorage.setItem(KEPT, JSON.stringify(fresh)); } catch { /* The menu loads again on the next page. */ }
   }).catch((error) => {
     if (!(error instanceof ApiError) || error.status !== 404) return;

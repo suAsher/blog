@@ -72,7 +72,7 @@ type frontPage struct {
 	Alone         template.HTML // the machine by itself, when there is no directory
 	HasReading    bool
 	StartingTrace string
-	Levels        template.HTML // the whole classification
+	Levels        template.HTML // the whole classification at one glance
 	Explore       *explorePage
 }
 
@@ -123,8 +123,8 @@ func (h *Handler) front(index library) *frontPage {
 		return view
 	}
 	view.chapters(index)
-	if sheet, err := index.directory.Sheet(site); err == nil {
-		view.Levels, view.Explore = template.HTML(sheet), index.explore()
+	if board, err := index.directory.Board(site); err == nil {
+		view.Levels, view.Explore = board, index.explore()
 	}
 	public, read := publicSet(index), map[string]string{}
 	says := func(id string, figures ...string) bool {

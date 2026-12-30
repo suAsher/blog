@@ -49,7 +49,7 @@ type view struct {
 	Mode      string // chapters, components, trails, search or chapter
 	From      string // the view a search began in: components or trails
 	Chapter   *Chapter
-	Field     string // the field the three levels open at
+	Field     string // the subject that is asked for
 	Group     *Group
 	Results   *Results
 	Place     *Place
@@ -108,6 +108,21 @@ var pages = func() *template.Template {
 		"enter":   func(s Site, e Entrance) string { return e.Address(s) },
 		"stepOf":  stepOf,
 		"stepKey": func(t *Trail, id string) string { return id[:8] },
+		"glance":  glanceAt,
+		"about":   func(v view, s *Subject) map[string]any { return map[string]any{"View": v, "Subject": s} },
+		"reads": func(s *Section) (out []*Article) {
+			for _, a := range s.Articles {
+				if !a.Tool {
+					out = append(out, a)
+				}
+			}
+			return out
+		},
+		"tone": plate.Tone,
+		// A course writes its lessons behind the name of a section; the menu sets them apart.
+		"named": func(s *Section) string { name, _ := lessonRange(s.Title); return name },
+		"span":  func(s *Section) string { _, lessons := lessonRange(s.Title); return lessons },
+
 		"dictHit": func(v view, h Hit) map[string]any { return map[string]any{"Site": v.Site, "Hit": h} },
 		"dictTo":  func(v view, n *Neighbour) map[string]any { return map[string]any{"Site": v.Site, "N": n} },
 	}
@@ -192,6 +207,7 @@ type Page struct {
 	Side               template.HTML
 	Results            template.HTML // the results alone, for a page that is already open
 	Found              int           // search hits; -1 on other pages
+	Subject            string        // the entry of the navigation it belongs to
 }
 
 // Request is what an address of the directory asks for.
@@ -226,7 +242,7 @@ func (c *Catalog) Page(site Site, ask Request) (Page, bool, error) {
 		v.Topic = c.Topic(v.Chapter.Key)
 		v.Item = c.Item(v.Topic)
 		v.Mode, name = "chapter", "split"
-		page.Title = v.Chapter.Title
+		page.Title, page.Subject = v.Chapter.Title, c.SubjectOf(v.Chapter)
 		page.Description, page.Canonical = v.Chapter.Note, site.chapter(v.Chapter.Key)
 	case query != "":
 		v.Mode, v.Results, name = "search", c.Search(query), "home"
@@ -238,6 +254,11 @@ func (c *Catalog) Page(site Site, ask Request) (Page, bool, error) {
 		v.Mode = "tags"
 	default:
 		v.Mode = "chapters"
+		if s := v.Asked(); s != nil {
+			page.Title, page.Canonical = s.Title, site.Catalog+"?group="+url.QueryEscape(s.Title)
+			page.Description = fmt.Sprintf("%s，%d 章，%d 篇。", s.Title, len(s.Chapters), s.Texts)
+			page.Subject = s.Title
+		}
 	}
 	var err error
 	if page.Body, err = render(site, name, v); err != nil {
@@ -251,7 +272,7 @@ func (c *Catalog) Page(site Site, ask Request) (Page, bool, error) {
 		}
 	}
 	// The page of one chapter is the whole width: its own plan stands beside it.
-	// So are the three levels, which are the tree themselves.
+	// So are the subjects, which show the whole of it.
 	// No public page of the directory has the tree beside it.
 	if (v.Mode == "search" || v.Mode == "components" || v.Mode == "trails") && !site.Public {
 		page.Side, err = render(site, "tree", v)

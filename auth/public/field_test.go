@@ -65,14 +65,14 @@ func TestFieldPageWithAndWithoutFigures(t *testing.T) {
 	h, store, root, ids := bench(t, "B300", "GB300")
 	plain := get(t, h, "/blog/field/").Body.String()
 	mustHold(t, plain, "在两种机器前", "八台服务器", `<a href="/blog/field/" aria-current="true">全部 2</a>`, `<a href="/blog/field/?project=B300">B300 1</a>`,
-		`aria-label="内容类型"><a href="#p1">实测记录 <span>2</span></a>`, `class="figure sentence"`, "没有覆盖", "这张卡没有写", "记录时间：未注明", "来源：作者亲历",
+		`aria-label="跳到：内容类型"><a href="#p1">实测记录 <span>2</span></a>`, `class="figure sentence"`, "没有覆盖", "这张卡没有写", "记录时间：未注明", "来源：作者亲历",
 		`href="/blog/`+ids[0]+`/#heading-1">核对原始记录</a>`, `<p class="kick">B300 实测 01</p>`)
 	lacks(t, plain, "算得", "横条", "给编辑看的", "<style", "style=", "onclick")
 
 	editor(t, store, "PUT", ids[0]+"/chart", benchFigure)
 	h.Invalidate()
 	drawn := get(t, h, "/blog/field/").Body.String()
-	mustHold(t, drawn, `aria-label="量的是哪一段"><a href="#p2">网口 <span>1</span></a><a href="#p6">其他 <span>1</span></a>`, `<b>445.14</b>`, "标着「算得」的", `class="figure sentence"`)
+	mustHold(t, drawn, `aria-label="跳到：量的是哪一段"><a href="#p2">网口 <span>1</span></a><a href="#p6">其他 <span>1</span></a>`, `<b>445.14</b>`, "标着「算得」的", `class="figure sentence"`)
 
 	// The card says something else now, so its figure is no longer true.
 	facts := content.FieldFacts{Kinds: []string{"实测记录"}, Project: "B300", Evidence: []string{"真机实测"}, Origin: "作者亲历", Conditions: "64 KiB", Result: "重测后更高", Limits: "没有", Status: "已复测"}

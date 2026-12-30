@@ -28,6 +28,8 @@ export function rememberChoice(root: HTMLElement) {
     const link = (event.target as Element).closest<HTMLAnchorElement>('a[href]');
     if (!link) return;
     const listed = root.contains(link) && link.matches(rows);
+    // Noted already here: whoever turns back at once has not waited for the article's own script.
+    if (listed) rememberArticle(ARTICLE.exec(link.pathname)?.[1]);
     if (listed) keep({ href: link.getAttribute('href')!, at: link.getBoundingClientRect().top / innerHeight });
     // Left by another way: the browser's own place in the page is the right one.
     else if (left().href) keep({ href: undefined, at: undefined });

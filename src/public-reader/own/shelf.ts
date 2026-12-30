@@ -34,7 +34,9 @@ const store = () => (isMember() ? OWN : VISITOR);
 const get = <T>(key: string): Record<string, T> => {
   try { const value = JSON.parse(localStorage.getItem(key) || '{}'); return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; } catch { return {}; }
 };
-const put = (key: string, value: unknown) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
+/** Once signing out has begun, an answer still on its way writes nothing down. */
+let shut = false;
+const put = (key: string, value: unknown) => { if (shut && (key === OWN.items || key === OWN.notes)) return false; try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
 const told = () => dispatchEvent(new CustomEvent('asher:shelf'));
 
 const within = (key: string) => { const all = get<Item>(key); for (const one of Object.keys(all)) if (!id.test(one) || typeof all[one]?.at !== 'number') delete all[one]; return all; };
@@ -181,6 +183,8 @@ if (typeof addEventListener === 'function' && typeof document !== 'undefined') {
   addEventListener('focus', () => void look());
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (isMember() && waiting()) void push(); void look(); } });
   setInterval(() => void look(), 30000);
+  document.addEventListener('auth:clear', () => { shut = true; clearTimeout(timer); });
+  document.addEventListener('auth:resume', () => { shut = false; });
   let later: ReturnType<typeof setTimeout> | undefined;
   addEventListener('storage', (event) => {
     if (event.key === store().items || event.key === store().notes) told();

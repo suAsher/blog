@@ -73,11 +73,15 @@ export function toast(message: string) {
   el.classList.add('visible');
   toastTimer = setTimeout(() => el.classList.remove('visible'), 3500);
 }
-let storageWarned = false;
+let storageWarned = false, leaving = false;
+document.addEventListener('auth:clear', event => { leaving = (event as CustomEvent<{ reason?: string }>).detail?.reason === 'logout'; });
+document.addEventListener('auth:resume', () => { leaving = false; });
 export function replaceState(
   state: ReadingState,
   options: { notifySync?: boolean; key?: string; patch?: Partial<ReadingEntry>; reviewAction?: ReadingReviewAction } = {},
 ) {
+  // Signing out has begun: an answer still on its way is not written down again.
+  if (leaving) return false;
   const previous = current;
   current = state;
   const saved = saveState(current);

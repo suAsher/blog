@@ -103,9 +103,3 @@ func (c *Catalog) beside(here *Chapter) (before, after *Chapter) {
 // Before and After are what the template of one chapter asks for.
 func (v view) Before() *Chapter { before, _ := v.beside(v.Chapter); return before }
 func (v view) After() *Chapter  { _, after := v.beside(v.Chapter); return after }
-
-// Levels renders the three levels alone, for a sheet that opens over any page.
-func (c *Catalog) Sheet(site Site) ([]byte, error) {
-	body, err := render(site, "levels", c.view(site))
-	return []byte(body), err
-}

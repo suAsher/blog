@@ -36,7 +36,14 @@ func (h *Handler) directory(w http.ResponseWriter, r *http.Request, rest string)
 		return
 	}
 	if key, ok := strings.CutPrefix(rest, "tree/"); ok {
-		body, found, err := index.directory.Branch(site, strings.TrimSuffix(key, "/"))
+		show := index.directory.Branch
+		if name, menu := strings.CutPrefix(key, "menu/"); menu {
+			show, key = index.directory.Cascade, name
+		}
+		body, found, err := show(site, strings.TrimSuffix(key, "/"))
+		if err != nil {
+			log.Printf("directory failed: %v", err)
+		}
 		if err != nil || !found {
 			http.Error(w, "not found", http.StatusNotFound)
 			return
@@ -76,18 +83,7 @@ func (h *Handler) directory(w http.ResponseWriter, r *http.Request, rest string)
 	if answer.Found >= 0 {
 		w.Header().Set("X-Robots-Tag", "noindex, follow")
 	}
-	if q.Get("part") == "levels" {
-		sheet, err := index.directory.Sheet(site)
-		if err != nil {
-			http.Error(w, "unavailable", http.StatusInternalServerError)
-			return
-		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Cache-Control", "public, max-age=300")
-		w.Header().Set("X-Robots-Tag", "noindex")
-		_, _ = w.Write(sheet)
-		return
-	}
+
 	if q.Get("part") == "body" {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "public, max-age=60")
@@ -99,7 +95,7 @@ func (h *Handler) directory(w http.ResponseWriter, r *http.Request, rest string)
 		back = catalogPath
 	}
 	h.render(w, http.StatusOK, "directory", page{Site: h.site, Title: answer.Title + " · " + h.site.Title, Description: answer.Description,
-		Canonical: answer.Canonical, Type: "website", About: index.about, Directory: &answer, Section: "catalog", Back: back})
+		Canonical: answer.Canonical, Type: "website", About: index.about, Directory: &answer, Section: "catalog", Chapter: strings.TrimSuffix(rest, "/"), Back: back})
 }
 
 var (

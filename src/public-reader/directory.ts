@@ -65,7 +65,7 @@ export function initDirectory() {
   });
   // The heading says which of the two the page shows now.
   const body = main.querySelector('#cat-body'), title = main.querySelector('.cat-head:has(.cat-search) h1');
-  if (body && title) new MutationObserver(() => { title.textContent = body.querySelector('#cat-found') ? '搜索' : '文章'; }).observe(body, { childList: true });
+  if (body && title) new MutationObserver(() => { title.textContent = body.querySelector('#cat-found') ? '搜索' : '全部主题'; }).observe(body, { childList: true });
   rememberChoice(main);
   addEventListener('pageshow', (event) => { if (event.persisted) markRecent(main, true); });
   // A long page is narrowed again first; only then its rows stand where they were.

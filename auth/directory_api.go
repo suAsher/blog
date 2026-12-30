@@ -67,7 +67,11 @@ func (d *directoryAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/api/catalog/")
 	switch {
 	case strings.HasPrefix(path, "tree/"):
-		body, found, err := c.Branch(memberSite, strings.Trim(strings.TrimPrefix(path, "tree/"), "/"))
+		key, show := strings.Trim(strings.TrimPrefix(path, "tree/"), "/"), c.Branch
+		if name, menu := strings.CutPrefix(key, "menu/"); menu {
+			key, show = name, c.Cascade
+		}
+		body, found, err := show(memberSite, key)
 		if err != nil || !found {
 			respondCode(w, http.StatusNotFound, "", "没有这一章。")
 			return

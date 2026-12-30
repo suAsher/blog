@@ -38,3 +38,11 @@ func Tile(title string) template.HTML {
 	}
 	return template.HTML(`<span class="tile is-` + sign[0] + `" aria-hidden="true"><svg viewBox="0 0 24 24" class="ic">` + sign[1] + `</svg></span>`)
 }
+
+// Tone is the colour of a chapter's sign.
+func Tone(title string) string {
+	if sign, known := glyphs[title]; known {
+		return sign[0]
+	}
+	return "gray"
+}

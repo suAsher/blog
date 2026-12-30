@@ -113,7 +113,10 @@ func New(store *content.Store, site Site) *Handler {
 			return ""
 		},
 		"fieldURL": func(id, anchor string) template.URL { return template.URL(fieldAddress(id, anchor)) },
-		"top":      func(tags []string) []string { return tags[:min(len(tags), shownTags)] },
+		"tries": func() []string {
+			return []string{"Service", "RDMA 带宽", "Pod Pending", "首字", "NCCL", "Go 并发"}
+		},
+		"top": func(tags []string) []string { return tags[:min(len(tags), shownTags)] },
 	}
 	pages := template.Must(template.New("").Funcs(funcs).ParseFS(files, "templates/*.html"))
 	return &Handler{store: store, site: site, pages: pages, css: css, old: old, theme: theme, now: time.Now}
@@ -270,6 +273,8 @@ type page struct {
 	Size         catalog.Counts // of the whole directory, for the foot
 	Back         string         // one step up: the chapter of an article, the directory of a chapter
 	Section      string         // catalog, latest or field: the current entry of the navigation
+	Chapter      string         // and the chapter it belongs to
+	Subjects     []catalog.Subject
 }
 
 func (h *Handler) render(w http.ResponseWriter, status int, name string, data page) {
@@ -277,7 +282,14 @@ func (h *Handler) render(w http.ResponseWriter, status int, name string, data pa
 	data.HasDirectory = h.valid && !h.cached.directory.Empty()
 	data.HasField = h.valid && len(h.cached.field) > 0
 	if data.HasDirectory {
-		data.Size = h.cached.directory.Counts()
+		data.Size, data.Subjects = h.cached.directory.Counts(), h.cached.directory.Subjects()
+		if data.Section == "field" {
+			for _, ch := range h.cached.directory.Chapters {
+				if ch.Name() == "实测" {
+					data.Chapter = ch.Key
+				}
+			}
+		}
 	}
 	h.mu.Unlock()
 	var buffer bytes.Buffer
@@ -374,13 +386,14 @@ func (h *Handler) article(w http.ResponseWriter, r *http.Request, id string) {
 	if at := slices.IndexFunc(index.field, func(c fieldCard) bool { return c.ID == id }); at >= 0 {
 		card = &index.field[at]
 	}
-	back := catalogPath
+	back, chapter := catalogPath, ""
 	if at := index.directory.Place(id); at != nil {
+		chapter = at.Chapter.Key
 		back += at.Chapter.Key + "/#" + at.Section.Key
 	} else if index.directory.Empty() {
 		back = "/blog/"
 	}
-	h.render(w, http.StatusOK, "article", page{Site: h.site, Back: back, Around: around, Section: "catalog", Title: article.Title + " · " + h.site.Title,
+	h.render(w, http.StatusOK, "article", page{Site: h.site, Back: back, Around: around, Section: "catalog", Chapter: chapter, Title: article.Title + " · " + h.site.Title,
 		Description: article.Description, Canonical: "/blog/" + id + "/", Image: article.Cover, Type: "article",
 		Published: article.Date, Modified: article.UpdatedAt, Article: &article,
 		Lead: summary, Contents: contents, Card: card, Strip: strip, About: index.about})

@@ -138,14 +138,67 @@
 .menu-group li > :is(a, button) {
   border-radius: 12px;
 }
-.menu-levels {
-  max-height: min(64vh, 620px);
-  overflow: auto;
-  border-radius: var(--r-card);
+/* 三栏连着展开：技术名、小节、文章 */
+.menu-cascade {
+  position: relative;
+  display: grid;
+  grid-template-columns: 218px minmax(0, 1fr);
+  height: min(580px, 100vh - 190px);
+  overflow: hidden;
+  border-radius: 26px;
+  background: var(--card);
 }
-.menu-levels .lv-art,
-.levels .lv-art {
-  display: none;
+.cs-names {
+  position: relative;
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-right: 0.5px solid var(--rule);
+}
+.cs-names .cs-g {
+  padding: 12px 10px 4px;
+  color: var(--ink-3);
+  font-size: max(12px, 0.8125rem);
+}
+.cs-names li:not(.cs-lens) {
+  position: relative;
+  z-index: 1;
+}
+.cs-names .cs-lens {
+  right: 8px;
+  left: 8px;
+}
+.cs-names a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 5px 10px;
+  border-radius: 13px;
+  font-weight: 500;
+}
+.cs-names a.is-on {
+  color: #fff;
+}
+.cs-names .tile {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.cs-names .is-on .tile {
+  background: none;
+}
+.menu-cascade .cs {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+}
+.menu-cascade .cs-part {
+  min-width: 0;
+  min-height: 0;
+}
+.menu-cascade .cs-cols {
+  max-height: none;
 }
 .menu-foot {
   padding: 12px 14px 4px;
@@ -170,8 +223,21 @@
   .header-tools {
     gap: 8px;
   }
-  .has-menu .menu-levels {
-    max-height: none;
+  .has-menu .menu-cascade {
+    display: block;
+    height: auto;
+    background: none;
+  }
+  .has-menu .cs-part {
+    display: none;
+  }
+  .has-menu .cs-names {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border: 0;
+  }
+  .has-menu .cs-g {
+    grid-column: 1 / -1;
   }
   .has-menu .nav-more .menu-panel {
     right: 0;
@@ -570,11 +636,11 @@
 }
 
 /* The directory. */
-.cat-layout.is-levels {
+.cat-layout.is-whole-view {
   display: block;
   padding-top: 26px;
 }
-.is-levels .cat-side {
+.is-whole-view .cat-side {
   display: none;
 }
 .cat-go,

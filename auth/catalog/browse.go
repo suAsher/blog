@@ -172,6 +172,7 @@ type Topic struct {
 
 // Topic finds what an address asks for by its name or number.
 func (c *Catalog) Topic(key string) *Topic {
+	key = c.Called(key)
 	for _, d := range c.Divisions() {
 		if d.Title == key {
 			t := &Topic{Title: d.Title, Division: d}
@@ -226,8 +227,13 @@ type Browse struct {
 func (c *Catalog) Browse(site Site, key string) (Browse, bool, error) {
 	v := c.view(site)
 	if key == "" {
+		// All of it at one glance comes first, as on the public front page.
+		board, err := render(site, "board", v)
+		if err != nil {
+			return Browse{}, true, err
+		}
 		body, err := render(site, "stage", v)
-		return Browse{Body: body, Front: true}, true, err
+		return Browse{Body: `<div class="shell board-top">` + board + `</div>` + body, Front: true}, true, err
 	}
 	v.Topic = c.Topic(key)
 	if v.Topic == nil {

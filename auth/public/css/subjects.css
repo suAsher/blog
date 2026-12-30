@@ -1,0 +1,400 @@
+/* 主题：首页的主题墙、顶栏展开的面板、一个主题的页面。两个站共用，工作台从 src/styles/global.css 引入 */
+.tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: #fff;
+  background: #6c6c70;
+}
+.tile .ic {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.7;
+}
+.tile .ic {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.is-red {
+  background: #ff383c;
+}
+.is-teal {
+  background: #008198;
+}
+.is-blue {
+  background: #1e6ef4;
+}
+.is-orange {
+  background: #c55300;
+}
+.is-green {
+  background: #008932;
+}
+:is(.board-all, .sj, .sib) a {
+  color: inherit;
+  text-decoration: none;
+}
+:is(.board-all, .sj) ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 主题墙：全部主题一次摆开，一眼看完 */
+.board-all {
+  display: grid;
+  gap: 12px;
+  color: var(--ink);
+}
+.bd-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.bd {
+  min-width: 0;
+  padding: 16px 10px 12px;
+  border-radius: 26px;
+  background: var(--card);
+}
+.bd h2 {
+  margin: 0 0 6px;
+  padding-inline: 8px;
+  font-size: max(12px, 1.25rem);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.bd h2 a:hover {
+  color: var(--accent);
+}
+.bd-art {
+  display: grid;
+  place-items: center;
+  height: 64px;
+  margin-bottom: 12px;
+}
+.bd-art .slice {
+  width: auto;
+  max-width: 100%;
+  height: 64px;
+  margin: 0;
+  background: none;
+}
+.bd-art .slice .sheet {
+  display: none;
+}
+.bd li a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  font-size: max(12px, 0.9375rem);
+  line-height: 1.3;
+  transition: background-color 0.2s;
+}
+.bd li a:hover {
+  background: var(--fill);
+}
+.bd li a > span:not(.tile) {
+  min-width: 0;
+  text-wrap: balance;
+}
+.bd li small,
+.bd h2 small {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: max(12px, 0.8125rem);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.bd.is-long {
+  padding: 18px 16px;
+}
+.bd.is-long h2 {
+  display: flex;
+  align-items: baseline;
+}
+.bd.is-long ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 12px;
+}
+.bd.is-long li a {
+  min-height: 44px;
+}
+@media (max-width: 1239px) {
+  .bd-row {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .bd.is-long ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .bd-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .bd {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 8px 8px;
+  }
+  .bd-art {
+    display: none;
+  }
+  .bd h2 {
+    margin-bottom: 2px;
+  }
+  .bd.is-long ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 一个主题的页面 */
+.sj-head {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 26px 0 22px;
+}
+.sj-head .bd-art {
+  flex: none;
+  width: 236px;
+  height: 104px;
+  margin: 0;
+  border-radius: 24px;
+  background: var(--card);
+}
+.sj-head h1 {
+  margin: 0;
+  font-size: max(12px, 2.5rem);
+  line-height: 1.2;
+}
+.gl {
+  margin-bottom: 16px;
+  padding: 22px 26px 24px;
+  border-radius: 30px;
+  background: var(--card);
+}
+.gl header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-bottom: 14px;
+}
+.gl h2 {
+  margin: 0;
+  font-size: max(12px, 1.5rem);
+  line-height: 1.3;
+}
+.gl h2 a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.gl header p {
+  margin: 0;
+  color: var(--ink-3);
+}
+.gl-all {
+  margin-left: auto;
+}
+.sj :is(.gl-all, .gl-more, .gl-rest) {
+  color: var(--accent);
+  font-weight: 600;
+}
+.gl-secs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 34px;
+}
+.gl-secs > li {
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 0.5px solid var(--rule);
+}
+.gl-secs h3 {
+  margin: 0 0 4px;
+  font-size: max(12px, 1.0625rem);
+  line-height: 1.4;
+}
+.gl-secs li li a {
+  display: -webkit-box;
+  margin: 7px 0;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: max(12px, 0.9375rem);
+  line-height: 1.45;
+  text-wrap: pretty;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.gl a:hover {
+  color: var(--accent);
+}
+.gl-secs .no {
+  margin-right: 8px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.gl-more {
+  font-size: max(12px, 0.875rem);
+}
+.gl-rest {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 18px;
+  padding: 0 20px;
+  border-radius: 99px;
+  background: var(--fill);
+}
+@media (max-width: 1100px) {
+  .gl-secs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .sj-head {
+    padding: 16px 0;
+  }
+  .sj-head .bd-art {
+    display: none;
+  }
+  .sj-head h1 {
+    font-size: max(12px, 2rem);
+  }
+  .gl {
+    padding: 18px 18px 14px;
+    border-radius: 26px;
+  }
+  .gl-all {
+    margin-left: 0;
+  }
+  .gl-secs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .gl-secs > li {
+    padding: 10px 0;
+  }
+}
+
+/* 分章页上，同一主题里的其他章 */
+.sib {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.sib a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 99px;
+  background: var(--fill);
+  font-weight: 500;
+}
+.sib a:hover {
+  background: var(--fill-2);
+}
+.sib a[aria-current] {
+  background: var(--accent-fill);
+  color: #fff;
+}
+@media (pointer: coarse) {
+  .sib a {
+    min-height: 44px;
+  }
+}
+
+/* 主题的小图：线和色 */
+.bd-art .lay {
+  fill: var(--cpu, #d1d1d6);
+}
+.bd-art .lay.on,
+.bd-art .ink {
+  fill: var(--ink-3);
+}
+.bd-art .blue {
+  fill: #1e6ef4;
+}
+.bd-art rect {
+  rx: 3px;
+}
+.bd-art .gpu {
+  fill: #ff383c;
+}
+.bd-art .nv {
+  fill: none;
+  stroke: #ff383c;
+  stroke-width: 5;
+}
+.bd-art .port,
+.bd-art .on-net {
+  fill: #008198;
+}
+.bd-art .net {
+  fill: none;
+  stroke: #008198;
+  stroke-width: 1.6;
+}
+.bd-art .pcie {
+  fill: none;
+  stroke: var(--rule-2, #aeaeb2);
+  stroke-width: 1.4;
+}
+.bd-art .cal {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.8;
+}
+.bd-art .thin {
+  stroke-width: 1;
+}
+.bd-art .crate {
+  fill: color-mix(in srgb, #1e6ef4 20%, var(--card));
+  stroke: #1e6ef4;
+  stroke-width: 1.8;
+  rx: 6px;
+}
+.bd-art .crate.on {
+  fill: #1e6ef4;
+}
+.bd-art .seam {
+  fill: none;
+  stroke: #1e6ef4;
+  stroke-width: 1.4;
+}
+.bd-art .on + .seam {
+  stroke: #fff;
+}
+.bd-art .way,
+.bd-art .pulse {
+  fill: none;
+  stroke: #008932;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bd-art .way {
+  stroke: var(--ink-3);
+}
+.bd-art .drum {
+  fill: #c55300;
+}
+.bd-art .lid {
+  fill: color-mix(in srgb, #c55300 55%, var(--card));
+}

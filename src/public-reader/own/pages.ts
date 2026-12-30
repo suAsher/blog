@@ -116,7 +116,9 @@ export async function initMe(page: HTMLElement) {
     }
     const kept = rows.filter(([, one]) => one.saved).sort((a, b) => b[1].saved! - a[1].saved!);
     if (kept.length) { const list = make('ul', 'own-list'); list.append(...kept.map(([id, one]) => row(id, one, one.read ? '读过' : one.progress ? `${one.progress}%` : '还没读'))); parts.push(section('收藏', `${kept.length} 篇`, list)); }
-    const marks = Object.entries(allNotes()).filter(([id, list]) => known[id] && Array.isArray(list) && list.length);
+    // A mark counts by itself, whether or not the article has a reading record.
+    const noted = Object.entries(allNotes()).filter(([, list]) => Array.isArray(list) && list.length), marks = noted.filter(([id]) => known[id] || titles[id]);
+    const elsewhere = whole ? noted.filter(([id]) => !titles[id]).reduce((sum, [, list]) => sum + list.length, 0) : 0;
     if (marks.length) {
       const list = make('ul', 'own-list is-notes');
       list.append(...marks.flatMap(([id, some]) => some.map((note) => { return noteRow(id, known[id], note); })));
@@ -138,10 +140,10 @@ export async function initMe(page: HTMLElement) {
       if (rest.length) { const more: HTMLButtonElement = control(`再看 ${rest.length} 篇`, 'own-more', () => { list.append(...rest.map(([id, one]) => row(id, one, ago(one.at)))); more.remove(); }); box.append(more); }
       parts.push(box);
     }
-    if (!past.length && !kept.length) { const box = make('div', 'none'), link = make('a', 'start', '找一篇来读'); link.href = document.querySelector("[data-cats]") ? "/blog/catalog/" : "/blog/"; box.append(make('p', '', '还没有记录。打开一篇文章，读到哪里、收藏了什么，都会出现在这里。'), link); parts.push(box); }
+    if (!past.length && !kept.length && !marks.length && !elsewhere) { const box = make('div', 'none'), link = make('a', 'start', '找一篇来读'); link.href = document.querySelector("[data-cats]") ? "/blog/catalog/" : "/blog/"; box.append(make('p', '', '还没有记录。打开一篇文章，读到哪里、收藏了什么，都会出现在这里。'), link); parts.push(box); }
     else {
       const foot = make('p', 'own-foot');
-      foot.append(control('导出全部学习数据', '', () => void exportAll()), control('导入', '', () => void importFile()), ...(other ? [make('span', '', `另有 ${other} 篇只在登录后的文章页能看。`)] : []), isMember() ? make('span', '', '退出登录时，这台设备上的副本会清掉，账号里的留着。') : control('清空这台设备上的记录', '', () => { if (confirm('清空收藏、批注和阅读记录？清空后找不回来。')) { forget(); announce('已清空'); } }));
+      foot.append(control('导出全部学习数据', '', () => void exportAll()), control('导入', '', () => void importFile()), ...(other ? [make('span', '', `另有 ${other} 篇只在登录后的文章页能看。`)] : []), ...(elsewhere ? [make('span', '', `另有 ${elsewhere} 条批注写在登录后才能看的文章里，在「我的书架」能看到。`)] : []), isMember() ? make('span', '', '退出登录时，这台设备上的副本会清掉，账号里的留着。') : control('清空这台设备上的记录', '', () => { if (confirm('清空收藏、批注和阅读记录？清空后找不回来。')) { forget(); announce('已清空'); } }));
       parts.push(foot);
     }
     body.replaceChildren(...parts);

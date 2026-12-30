@@ -175,5 +175,7 @@ body:has(#article-stage.is-coming) .site-footer {
 }
 #article-stage.is-stage-known {
   min-height: max(580px, calc(100svh - 100px));
-  background: #04060f;
+}
+.board-top {
+  padding-block: 8px 28px;
 }

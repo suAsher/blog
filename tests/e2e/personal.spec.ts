@@ -386,3 +386,17 @@ test("the public pages say who is signed in, and lead out again", async ({ brows
     expect((await (await page.request.get("/auth/session")).json()).authenticated).toBe(false);
   } finally { await context.close(); }
 });
+
+test("a mark is listed even when nothing else is known of its article", async ({ browser, page: like, baseURL }) => {
+  test.slow();
+  const { context, page } = await newBrowser(browser, like, baseURL);
+  const lone = (await content.action(await content.create({ ...sampleContent("只有批注", "只在工作台里标过这一句，没有别的记录。"), title: "QA 只有批注", visibility: "public" }), "publish")).id;
+  try {
+    await page.goto(`/login/?next=${encodeURIComponent("/library/")}`);
+    await signIn(page, "reader");
+    expect((await page.request.post("/api/annotations", { headers: { Origin: content.origin }, data: { documentId: lone, quote: { exact: "只在工作台里标过这一句", prefix: "", suffix: "" }, body: "孤零零的一条" } })).status()).toBe(201);
+    await expect.poll(async () => Boolean((await (await page.request.get("/blog/me/titles.json")).json())[lone]), { timeout: 75000, intervals: [3000] }).toBe(true);
+    await page.goto("/blog/me/");
+    await expect(page.locator(".is-notes")).toContainText("孤零零的一条");
+  } finally { await context.close(); }
+});

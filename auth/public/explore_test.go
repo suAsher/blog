@@ -31,9 +31,9 @@ func TestLearningAndOwnReadingShowOnlyWhatIsPublic(t *testing.T) {
 	if err := json.Unmarshal(get(t, s.handler, "/blog/me/titles.json").Body.Bytes(), &titles); err != nil || titles[s.second][0] == "" {
 		t.Fatal(err, titles)
 	}
-	sheet := get(t, s.handler, "/blog/catalog/?part=levels")
-	if sheet.Code != 200 || !strings.HasPrefix(strings.TrimSpace(sheet.Body.String()), `<div class="levels"`) {
-		t.Error("the sheet is the three levels alone")
+	menu := get(t, s.handler, "/blog/catalog/tree/menu/01/")
+	if menu.Code != 200 || !strings.HasPrefix(strings.TrimSpace(menu.Body.String()), `<div class="cs"`) || strings.Contains(menu.Body.String(), "<html") {
+		t.Error("what unfolds under the bar comes alone", menu.Code, menu.Body.String())
 	}
 	if w := get(t, s.handler, "/blog/learn/other"); w.Code != 404 {
 		t.Error("nothing else lives below the page", w.Code)

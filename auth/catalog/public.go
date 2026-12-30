@@ -11,11 +11,13 @@ import (
 
 // What only the public templates ask for.
 var publicFuncs = template.FuncMap{
-	"band":  plate.Band,
-	"sign":  plate.Sign,
-	"sum":   func(a, b int) int { return a + b },
-	"ruler": func(v view, here string) []mark { return v.Catalog.ruler(here) },
-	"marks": func(s Site, marks []mark) map[string]any { return map[string]any{"Site": s, "Marks": marks} },
+	"band": plate.Band,
+	// The machine stands above the chapters that are about it; elsewhere the articles come at once.
+	"mainly": func(title string) bool { return slices.Contains(plate.Main[:], title) },
+	"sign":   plate.Sign,
+	"sum":    func(a, b int) int { return a + b },
+	"ruler":  func(v view, here string) []mark { return v.Catalog.ruler(here) },
+	"marks":  func(s Site, marks []mark) map[string]any { return map[string]any{"Site": s, "Marks": marks} },
 	"main": func(v view) []*Chapter {
 		var out []*Chapter
 		for _, title := range plate.Main {

@@ -1206,3 +1206,81 @@ html:has(.is-article) {
   opacity: 0.4;
   cursor: default;
 }
+
+/* 顶栏：宽窗口直接是主题，手机底部是几个去处 */
+.dock {
+  display: none;
+}
+.mine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 16px 0 12px;
+  font-size: max(12px, 0.9375rem);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.mine .ic {
+  width: 20px;
+  height: 20px;
+}
+.mine[aria-current] {
+  color: var(--accent);
+}
+@media (max-width: 1279px) {
+  .mine {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .mine span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 899px) {
+  .top .topics,
+  .mine {
+    display: none;
+  }
+  .top .dock {
+    display: flex;
+  }
+}
+
+/* 首页第一屏：一句话，一个搜索框，全部主题 */
+.home .hero:has(.board-all) .say {
+  padding-block: 30px 26px;
+}
+.home-find {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(680px, 100%);
+  height: 58px;
+  margin-top: 20px;
+  padding: 0 22px;
+  border-radius: 99px;
+  background: var(--card);
+  color: var(--ink-3);
+  font-size: max(12px, 1.125rem);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+}
+.home-find:hover {
+  color: var(--ink);
+}
+.home .say .home-try {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 12px;
+  padding-left: 22px;
+  font-size: max(12px, 0.9375rem);
+}
+.home-try a {
+  color: var(--accent);
+}

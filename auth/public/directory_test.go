@@ -211,13 +211,16 @@ func TestChapterPageKeepsReadingOrder(t *testing.T) {
 	if first < 0 || first > second || second > third {
 		t.Error("the order of the guide")
 	}
-	for _, want := range []string{`class="plate band"`, `id="01.01"`, "从对象开始。", "直达段落", "#%E5%B0%8F%E8%8A%82", "1 个小节，3 篇"} {
+	for _, want := range []string{`data-topic="01" aria-current="page"`, `id="01.01"`, "从对象开始。", "直达段落", "#%E5%B0%8F%E8%8A%82", "1 个小节，3 篇"} {
 		if !strings.Contains(chapter, want) {
 			t.Errorf("chapter misses %q", want)
 		}
 	}
 	if strings.Contains(chapter, "cat-tree") || strings.Contains(chapter, "data-stage") || strings.Contains(chapter, "split-tools") {
 		t.Error("no tree, no rings, and no field for three articles")
+	}
+	if strings.Contains(chapter, "band-w") {
+		t.Error("the machine stands only above the chapters that are about it")
 	}
 	if empty := get(t, s.handler, "/blog/catalog/?q=没有这个词").Body.String(); !strings.Contains(empty, "没有找到") || !strings.Contains(empty, `href="/blog/#problems"`) {
 		t.Error("an empty answer leads on")
