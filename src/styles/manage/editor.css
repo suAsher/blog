@@ -225,9 +225,6 @@
   width: 100%;
   min-width: 0;
 }
-.metadata-fields select {
-  appearance: auto;
-}
 .cover-field {
   grid-column: 1/-1;
 }

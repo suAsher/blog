@@ -138,68 +138,6 @@
 .menu-group li > :is(a, button) {
   border-radius: 12px;
 }
-/* 三栏连着展开：技术名、小节、文章 */
-.menu-cascade {
-  position: relative;
-  display: grid;
-  grid-template-columns: 218px minmax(0, 1fr);
-  height: min(580px, 100vh - 190px);
-  overflow: hidden;
-  border-radius: 26px;
-  background: var(--card);
-}
-.cs-names {
-  position: relative;
-  padding: 8px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-right: 0.5px solid var(--rule);
-}
-.cs-names .cs-g {
-  padding: 12px 10px 4px;
-  color: var(--ink-3);
-  font-size: max(12px, 0.8125rem);
-}
-.cs-names li:not(.cs-lens) {
-  position: relative;
-  z-index: 1;
-}
-.cs-names .cs-lens {
-  right: 8px;
-  left: 8px;
-}
-.cs-names a {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 42px;
-  padding: 5px 10px;
-  border-radius: 13px;
-  font-weight: 500;
-}
-.cs-names a.is-on {
-  color: #fff;
-}
-.cs-names .tile {
-  flex: none;
-  width: 28px;
-  height: 28px;
-}
-.cs-names .is-on .tile {
-  background: none;
-}
-.menu-cascade .cs {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  height: 100%;
-}
-.menu-cascade .cs-part {
-  min-width: 0;
-  min-height: 0;
-}
-.menu-cascade .cs-cols {
-  max-height: none;
-}
 .menu-foot {
   padding: 12px 14px 4px;
   border: 0;
@@ -578,8 +516,7 @@
 }
 
 /* The stage stays: as one dark card on the page instead of the whole window. */
-.stage,
-.split-art {
+.stage {
   border-radius: 34px;
 }
 .stage {
@@ -591,50 +528,15 @@
   display: none;
 }
 @media (max-width: 860px) {
-  .stage,
-  .split-art {
+  .stage {
     border-radius: 26px;
   }
 }
-/* One category: its plan is a card beside the list. */
-.split {
-  grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
-  gap: 0 12px;
-  width: min(1440px, 100% - 2 * max(16px, min(64px, 4.4vw)));
-  margin-inline: auto;
-  background: none;
-}
-.split-art {
-  top: 16px;
-  height: calc(100svh - 108px);
-}
-.split-tools {
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  -webkit-backdrop-filter: blur(9px);
-  backdrop-filter: blur(9px);
-}
-.split-tools > :is(input, select),
 :is(.cat-search, .field-add) input {
   border: 0;
   border-radius: 99px;
   background: var(--card);
 }
-.split-text .part > :is(ol, ul) {
-  padding: 4px 20px;
-  border-radius: 26px;
-  background: var(--card);
-}
-@media (max-width: 860px) {
-  .split {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .split-art {
-    top: auto;
-    height: min(46svh, 380px);
-    min-height: 0;
-  }
-}
-
 /* The directory. */
 .cat-layout.is-whole-view {
   display: block;

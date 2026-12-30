@@ -254,6 +254,7 @@ func (c *Catalog) Browse(site Site, key string) (Browse, bool, error) {
 		out.Front = true
 		return out, true, err
 	}
+	v.Chapter, v.Group = v.Topic.Chapter, v.Topic.Group
 	out.Body, err = render(site, "split", v)
 	return out, true, err
 }

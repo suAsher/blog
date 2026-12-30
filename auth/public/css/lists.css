@@ -234,54 +234,6 @@
 .is-stuck .bar::before {
   opacity: 1;
 }
-.in-page {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.in-page :is(input, select, button) {
-  height: 44px;
-  border: 0;
-  border-radius: 99px;
-  font-size: max(12px, 0.9375rem);
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(14px) saturate(1.8);
-  backdrop-filter: blur(14px) saturate(1.8);
-  box-shadow:
-    inset 0 1px 0.5px -0.25px var(--glass-hi),
-    0 0 0 0.5px var(--glass-edge),
-    0 4px 16px rgb(0 0 0 / 0.08);
-}
-.in-page input {
-  width: 320px;
-  padding: 0 18px;
-}
-.in-page button {
-  padding: 0 18px;
-  color: var(--accent);
-  font-weight: 600;
-}
-.in-page select {
-  appearance: none;
-  max-width: 380px;
-  margin-left: auto;
-  padding: 0 38px 0 20px;
-  order: 3;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  background: url("static/pick.svg") right 16px center / 12px 18px no-repeat
-    var(--glass);
-}
-.in-n {
-  font-size: max(12px, 0.875rem);
-  color: var(--ink-3);
-}
-html:not([data-theme]) .in-page select {
-  display: none;
-}
-.parts {
-  padding-bottom: 48px;
-}
 .part,
 .trail {
   display: grid;
@@ -318,32 +270,6 @@ html:not([data-theme]) .in-page select {
   flex: none;
   font-size: max(12px, 0.875rem);
   color: var(--ink-3);
-}
-.jumps {
-  margin-top: 12px;
-  padding-inline: 20px;
-  font-size: max(12px, 0.9375rem);
-  line-height: 2;
-}
-.jumps > span {
-  color: var(--ink-3);
-  margin-right: 12px;
-  font-size: max(12px, 0.8125rem);
-  font-weight: 600;
-}
-.jumps a {
-  color: var(--accent);
-  margin-right: 16px;
-}
-.points {
-  columns: 3;
-  column-gap: 0;
-  background: var(--card);
-  border-radius: var(--r-card);
-  overflow: hidden;
-}
-.points li {
-  break-inside: avoid;
 }
 .pages {
   display: grid;
@@ -750,17 +676,6 @@ html:not([data-theme]) .in-page select {
 }
 .hits .last-read {
   display: inline-block;
-}
-.split-found {
-  font-size: max(12px, 0.875rem);
-  color: var(--ink-3);
-}
-.split-found a {
-  margin-left: 6px;
-  color: var(--accent);
-}
-.split-text:focus {
-  outline: 0;
 }
 .cat-lead {
   max-width: 1440px;

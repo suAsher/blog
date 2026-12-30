@@ -1,5 +1,6 @@
 import { element, getState } from './shared';
 import { returning } from './list-place';
+import { initChapter } from '../reader-kit/chapter';
 import { initStages } from '../reader-kit/stage';
 
 /** The pages of the classification inside the signed-in shell. */
@@ -7,8 +8,10 @@ export function showCategory(host: HTMLElement, body: string) {
   // Rendered by our own service from published titles, escaped by its templates.
   host.innerHTML = body;
   initStages(host);
+  const mark = initChapter(host, (id) => getState()[id]);
+  if (mark) document.addEventListener('reading:change', mark);
   const state = getState();
-  host.querySelectorAll<HTMLAnchorElement>('.part ol a, .cat-trail ol a').forEach((link) => {
+  host.querySelectorAll<HTMLAnchorElement>('.cat-trail ol a').forEach((link) => {
     const entry = state[/\/([a-f0-9]{32})\//.exec(link.pathname)?.[1] || ''];
     if (entry?.read) link.append(element('span', 'part-state', '已读'));
     else if (entry?.progress) link.append(element('span', 'part-state', `读到 ${Math.round(entry.progress)}%`));

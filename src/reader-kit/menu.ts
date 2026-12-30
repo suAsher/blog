@@ -39,6 +39,24 @@ export function initMenu(header: HTMLElement) {
     if (!(item instanceof HTMLDetailsElement) || !item.open || small()) return;
     closeAll(item);
   }, true);
+  // A mouse need only rest on an entry. What opened that way closes when the mouse
+  // has gone; pressed, it stays until something else is pressed.
+  let timer = 0, resting: HTMLDetailsElement | undefined;
+  nav.addEventListener('pointerover', (event) => {
+    if (event.pointerType !== 'mouse' || small()) return;
+    clearTimeout(timer);
+    const item = (event.target as Element).closest<HTMLDetailsElement>('.menu-item');
+    if (item && !item.open) timer = window.setTimeout(() => { item.open = true; resting = item; }, items().some((one) => one.open) ? 90 : 140);
+    else if (!item && resting?.open) timer = window.setTimeout(() => { if (resting) resting.open = false; }, 200);
+  });
+  nav.addEventListener('pointerleave', () => { clearTimeout(timer); if (resting?.open) timer = window.setTimeout(() => { if (resting) resting.open = false; }, 280); });
+  nav.addEventListener('click', (event) => {
+    clearTimeout(timer);
+    const item = (event.target as Element).closest('summary')?.parentElement;
+    if (item && item === resting && resting.open) event.preventDefault();
+    resting = undefined;
+  });
+  nav.addEventListener('dragstart', (event) => event.preventDefault());
   document.addEventListener('click', (event) => {
     if (!small() && event.target instanceof Element && !event.target.closest('.menu-item')) closeAll();
   });

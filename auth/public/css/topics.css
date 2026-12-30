@@ -1,225 +1,129 @@
-/* 顶栏是一排技术名，每个都能展开：左边小节，右边文章。
-   一盏灯跟着鼠标走：在名字之间横着滑，在小节之间竖着滑；面板的颜色是这门技术自己的颜色 */
+/* 顶栏：和登录后的一样，「主题」展开三栏，其余是直达的入口 */
 .topics {
-  position: relative;
   grid-area: 1 / 2;
-  justify-self: center;
   display: flex;
   align-items: center;
-  gap: 9px;
   height: 48px;
-  padding: 0 6px;
+  padding: 4px;
   border-radius: 99px;
   background: var(--glass);
   box-shadow:
     inset 0 1px 1px var(--glass-hi),
     0 0 0 0.5px var(--glass-edge),
     var(--glass-shade);
-  -webkit-backdrop-filter: blur(24px) saturate(1.7);
-  backdrop-filter: blur(24px) saturate(1.7);
-  font-size: max(12px, 0.9375rem);
 }
-.tp-g {
-  position: static;
-  display: flex;
-}
-.tp-g + .tp-g::before {
-  content: "";
-  align-self: center;
-  width: 1px;
-  height: 14px;
-  margin-right: 9px;
-  background: var(--rule-2);
-  opacity: 0.55;
-}
-.topics a {
-  position: relative;
-  z-index: 1;
+.topics > a,
+.menu-item > summary {
   display: flex;
   align-items: center;
-  height: 36px;
-  padding: 0 10px;
+  gap: 7px;
+  height: 40px;
+  padding: 0 16px;
   border-radius: 99px;
   color: var(--ink);
+  font-size: max(12px, 0.9375rem);
   font-weight: 500;
   white-space: nowrap;
-  transition: color 0.2s;
+  cursor: pointer;
+  list-style: none;
 }
-.topics a[aria-current] {
-  font-weight: 700;
-}
-.topics a.is-open {
-  color: #fff;
-}
-.tp-lens {
-  position: absolute;
-  z-index: 0;
-  top: 6px;
-  left: 0;
-  height: 36px;
-  border-radius: 99px;
-  background: var(--hue);
-  opacity: 0;
-  transition:
-    transform 0.32s cubic-bezier(0.3, 1.2, 0.4, 1),
-    width 0.32s cubic-bezier(0.3, 1.2, 0.4, 1),
-    background-color 0.25s,
-    opacity 0.2s;
-}
-.tp-lens.is-there {
-  opacity: 1;
-}
-.tp-lens.is-home {
-  background: var(--fill-2);
-}
-
-/* 展开的面板 */
-.cascade {
-  position: fixed;
-  z-index: 9;
-  top: calc(var(--bar) - 4px);
-  left: 0;
-  width: min(880px, 100vw - 40px);
-  overflow: hidden;
-  border-radius: 28px;
-  background: var(--card);
-  box-shadow:
-    0 0 0 0.5px var(--glass-edge),
-    0 30px 80px rgb(0 0 0 / 0.28),
-    0 6px 20px rgb(0 0 0 / 0.1);
-  color: var(--ink);
-}
-.cascade.is-small {
-  width: min(460px, 100vw - 40px);
-}
-.cascade[hidden] {
+.menu-item > summary::-webkit-details-marker {
   display: none;
 }
-.cascade.is-moving {
-  transition: transform 0.32s cubic-bezier(0.3, 1.1, 0.4, 1);
+.menu-item > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0;
+  opacity: 0.7;
+  rotate: 45deg;
+}
+.menu-item[open] > summary::after {
+  margin-top: 3px;
+  rotate: 225deg;
+}
+.topics > a:hover,
+.menu-item > summary:hover,
+.menu-item[open] > summary {
+  background: var(--fill);
+}
+.topics > a[aria-current],
+.menu-item[data-current] > summary {
+  background: var(--fill-2);
+  color: var(--accent);
+  font-weight: 600;
+}
+.menu-panel {
+  position: absolute;
+  top: calc(100% - 4px);
+  right: max(20px, (100% - 1180px) / 2);
+  left: max(20px, (100% - 1180px) / 2);
+  max-height: calc(100vh - 84px);
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 34px;
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  -webkit-backdrop-filter: blur(40px) saturate(1.6);
+  backdrop-filter: blur(40px) saturate(1.6);
+  box-shadow:
+    0 0 0 0.5px var(--rule-2),
+    0 30px 80px rgb(0 0 0 / 0.28);
+}
+/* 文章页是白底，面板要能和它分开 */
+:root:not([data-theme="dark"]) .is-article .menu-panel {
+  background: color-mix(in srgb, var(--inset) 94%, transparent);
+}
+.nav-more .menu-panel {
+  right: max(20px, (100% - 860px) / 2);
+  left: max(20px, (100% - 860px) / 2);
+}
+.nav-more .cs-more {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.menu-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 26px;
+  margin: 0;
+  padding: 12px 14px 4px;
+}
+.menu-foot a {
+  padding-block: 4px;
+  color: var(--accent);
+  font-size: max(12px, 0.875rem);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .cascade.is-shown:not(.is-moving) > * {
-    animation: cs-in 0.28s cubic-bezier(0.2, 0.9, 0.25, 1);
+  .menu-item[open] > .menu-panel {
+    animation: panel-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .cascade.is-shown:not(.is-moving) {
-    animation: cs-open 0.3s cubic-bezier(0.2, 0.9, 0.25, 1);
-  }
-  @keyframes cs-open {
+  @keyframes panel-in {
     from {
-      clip-path: inset(0 0 70% 0 round 28px);
       opacity: 0;
-    }
-    to {
-      clip-path: inset(0 0 0 0 round 28px);
-    }
-  }
-  @keyframes cs-in {
-    from {
-      translate: 0 -8px;
+      translate: 0 -6px;
     }
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .tp-lens,
-  .cascade.is-moving {
-    transition: none;
+@media (min-width: 900px) and (max-width: 1039px) {
+  .topics > a,
+  .menu-item > summary {
+    padding: 0 12px;
   }
 }
-
-/* 顶栏放得下：左边一枚标志，右边只留图标 */
-@media (min-width: 900px) {
-  .top:has(.topics) {
-    grid-template-columns: max-content minmax(0, 1fr) max-content;
-    gap: 14px;
-  }
-  .top:has(.topics) .inline-title {
-    display: none;
-  }
-  .top:has(.topics) .tools {
-    gap: 8px;
-  }
-  .top:has(.topics) :is(.find, .mine, .enter:not(.is-in)) {
-    min-width: 44px;
-    width: 44px;
-    padding: 0;
-    justify-content: center;
-  }
-  .top:has(.topics) :is(.find kbd, .find span, .mine span, .enter:not(.is-in) span, .app-name) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-}
-@media (min-width: 1400px) and (max-width: 1679px) {
-  .topics {
-    gap: 5px;
-    font-size: max(12px, 0.875rem);
-  }
-  .tp-g + .tp-g::before {
-    margin-right: 5px;
-  }
-  .topics a {
-    padding: 0 7.5px;
-  }
-}
-/* 再窄就把名字放到第二行，往下读时让开 */
-@media (min-width: 900px) and (max-width: 1399px) {
-  .topics {
-    position: fixed;
-    top: calc(var(--bar) - 8px);
-    left: 50%;
-    gap: 4px;
-    translate: -50%;
-    font-size: max(12px, 0.875rem);
-    transition:
-      opacity 0.2s,
-      transform 0.25s;
-  }
-  .tp-g + .tp-g::before {
-    margin-right: 4px;
-  }
-  .topics a {
-    padding: 0 7px;
-  }
-  :is(.is-away, .is-stuck) .topics:not(:focus-within, :hover) {
-    transform: translateY(-60px);
-    opacity: 0;
-    pointer-events: none;
-  }
-  body:has(.topics) main {
-    padding-top: calc(var(--bar) + 48px);
-  }
-  .cascade {
-    top: calc(var(--bar) + 48px);
-  }
-  .toc {
-    top: calc(var(--bar) + 56px);
-  }
-}
-@media (min-width: 900px) and (max-width: 999px) {
-  .topics {
-    gap: 2px;
-    font-size: max(12px, 0.8125rem);
-  }
-  .tp-g + .tp-g::before {
-    margin-right: 2px;
-  }
-  .topics a {
-    padding: 0 5.5px;
+@media (min-width: 1440px) {
+  .top .find {
+    width: 170px;
   }
 }
 @media (max-width: 899px) {
-  .topics,
-  .cascade {
-    display: none !important;
+  .topics {
+    display: none;
   }
 }
 @media print {
-  .topics,
-  .cascade {
+  .topics {
     display: none;
   }
 }

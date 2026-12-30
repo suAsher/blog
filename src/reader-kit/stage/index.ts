@@ -1,6 +1,5 @@
 import { cssColour, shapeOf, type Shape } from './shape';
 import { createStage, type Framing, type Stage } from './stage';
-import { initTools } from './tools';
 
 const shapes = new Map<string, Shape>();
 function read(node: HTMLElement): Shape {
@@ -56,61 +55,8 @@ function handle(host: HTMLElement, stage: Stage, press: (ring: number) => void) 
   });
 }
 
-/** The plan of one category beside its articles. The ring of the section being
- * read stands up, so the picture also says how far one has come. */
-function initPlan(art: HTMLElement) {
-  const canvas = art.querySelector('canvas'), text = art.parentElement?.querySelector<HTMLElement>('.split-text');
-  if (!canvas || !text || art.dataset.ready !== undefined) return;
-  art.dataset.ready = '';
-  const shape = read(canvas), parts = [...text.querySelectorAll<HTMLElement>('.part')];
-  document.documentElement.style.setProperty('--stage-tone', cssColour(shape.tone, 0.35));
-  const stage = createStage(canvas, shape, true, () => (small() ? { x: 0.42, y: 0.1, distance: 5.6 } : { x: 0, y: 0.12, distance: Math.max(4.7, 4.7 * 1.02 * art.clientHeight / Math.max(1, art.clientWidth)) }));
-  parts.forEach((part, index) => part.style.setProperty('--ring', cssColour(shape.colour[index] || shape.tone, 0.25)));
-  const go = (index: number, smooth = false) => {
-    const part = parts[index];
-    if (!part) return;
-    // A copied address leads to the section that is shown.
-    history.replaceState(history.state, '', `#${part.id}`);
-    part.scrollIntoView({ behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
-  };
-  const tell = initTools(text, parts, go);
-  let pointed = -1, reading = -1;
-  const show = () => stage.lift(pointed >= 0 ? pointed : reading);
-  const place = () => {
-    const line = innerHeight * (small() ? 0.5 : 0.36);
-    reading = parts.findIndex((part) => part.getBoundingClientRect().bottom > line);
-    if (reading < 0) reading = parts.length - 1;
-    parts.forEach((part, index) => part.classList.toggle('is-read', index === reading));
-    tell(reading);
-    show();
-  };
-  addEventListener('scroll', place, { passive: true });
-  addEventListener('resize', place);
-  place();
-  parts.forEach((part, index) => {
-    part.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') { pointed = index; show(); } });
-    part.addEventListener('pointerleave', () => { pointed = -1; show(); });
-  });
-  const label = document.createElement('div');
-  label.className = 'split-label'; label.setAttribute('aria-hidden', 'true'); label.hidden = true;
-  art.append(label);
-  art.addEventListener('pointermove', (event) => {
-    if (event.pointerType !== 'mouse') return;
-    pointed = stage.at(event.clientX, event.clientY); show();
-    label.hidden = pointed < 0;
-    if (pointed < 0) return;
-    const box = art.getBoundingClientRect();
-    label.textContent = parts[pointed]?.querySelector('h2')?.textContent || '';
-    label.style.left = `${Math.min(event.clientX - box.left + 16, box.width - label.offsetWidth - 12)}px`;
-    label.style.top = `${event.clientY - box.top - 44}px`;
-  });
-  art.addEventListener('pointerleave', () => { pointed = -1; label.hidden = true; show(); });
-  handle(art, stage, (ring) => go(ring, true));
-}
-
 export function initStages(root: ParentNode = document) {
   root.querySelectorAll<HTMLElement>('[data-stage]').forEach((host) => {
-    if (host.dataset.stage === 'flat') initPlan(host);
-    else initList(host);
+    initList(host);
   });
 }

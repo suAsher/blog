@@ -11,13 +11,10 @@ import (
 
 // What only the public templates ask for.
 var publicFuncs = template.FuncMap{
-	"band": plate.Band,
-	// The machine stands above the chapters that are about it; elsewhere the articles come at once.
-	"mainly": func(title string) bool { return slices.Contains(plate.Main[:], title) },
-	"sign":   plate.Sign,
-	"sum":    func(a, b int) int { return a + b },
-	"ruler":  func(v view, here string) []mark { return v.Catalog.ruler(here) },
-	"marks":  func(s Site, marks []mark) map[string]any { return map[string]any{"Site": s, "Marks": marks} },
+	"sign":  plate.Sign,
+	"sum":   func(a, b int) int { return a + b },
+	"ruler": func(v view, here string) []mark { return v.Catalog.ruler(here) },
+	"marks": func(s Site, marks []mark) map[string]any { return map[string]any{"Site": s, "Marks": marks} },
 	"main": func(v view) []*Chapter {
 		var out []*Chapter
 		for _, title := range plate.Main {
@@ -31,11 +28,6 @@ var publicFuncs = template.FuncMap{
 	},
 	"rest": func(v view) []*Chapter {
 		return slices.DeleteFunc(v.Catalog.Numbered(), func(ch *Chapter) bool { return slices.Contains(plate.Main, ch.Title) })
-	},
-	"numbered": func(i Item) bool {
-		return slices.ContainsFunc(i.Parts, func(p Part) bool {
-			return slices.ContainsFunc(p.Articles, func(a *Article) bool { return a.Lesson > 0 })
-		})
 	},
 	"jumps": func(ch *Chapter) (out []Jump) {
 		for _, s := range ch.Sections {

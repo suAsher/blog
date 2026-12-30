@@ -1,9 +1,9 @@
-import { all, fill, lit, parts, textOf, walk } from '../reader-kit/cascade';
+import { all, fill, lit, parts, textOf, walk } from './cascade';
 
-/** The menu 主题 unfolds sideways: the names, the sections of one, its articles.
+/** The menu 主题 of both sites unfolds sideways: the names, the sections of one, its articles.
  * The names are links; on a small window, and without this, they open the page. */
-export function initCascade(nav: HTMLElement) {
-  const wide = matchMedia('(min-width: 861px)'), load = parts((key) => textOf(`/api/catalog/tree/menu/${key}/`));
+export function initCascade(nav: HTMLElement, tree: string) {
+  const wide = matchMedia('(min-width: 861px)'), load = parts((key) => textOf(`${tree}${key}/`));
   let turn = 0;
   const show = async (link: HTMLElement) => {
     const place = link.closest('.menu-cascade')!.querySelector<HTMLElement>('.cs-part')!, mine = ++turn;
@@ -22,8 +22,12 @@ export function initCascade(nav: HTMLElement) {
     const item = event.target as HTMLDetailsElement, names = item.querySelector<HTMLElement>('.cs-names');
     if (!item.open || !names || !wide.matches) return;
     const links = all('a[data-name]', names);
-    const here = names.querySelector<HTMLElement>('.is-on') || links.find((link) => link.getAttribute('href') === location.pathname + location.search) || links[0];
-    if (here) void show(here);
+    // It opens where the reader is: at the chapter of the page, or of the article.
+    const known = names.closest<HTMLElement>('.menu-cascade')!.dataset.here, crumbs = [...document.querySelectorAll('.crumbs a')].map((link) => link.getAttribute('href'));
+    const here = names.querySelector<HTMLElement>('.is-on') || links.find((link) => link.dataset.name === known || link.getAttribute('href') === location.pathname + location.search || crumbs.includes(link.getAttribute('href'))) || links[0];
+    if (!here) return;
+    if (!here.classList.contains('is-on')) names.scrollTop = (here.parentElement as HTMLElement).offsetTop - names.clientHeight / 3;
+    void show(here);
   }, true);
   nav.addEventListener('pointerover', (event) => {
     const link = (event.target as Element).closest<HTMLElement>('a[data-name]');

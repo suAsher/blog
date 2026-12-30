@@ -19,12 +19,7 @@ export function initTitle() {
     if (title && inline?.textContent) root.classList.toggle('has-inline', title.getBoundingClientRect().bottom < 40);
     if (bar?.isConnected) { const style = getComputedStyle(bar); root.classList.toggle('is-stuck', style.position === 'sticky' && bar.getBoundingClientRect().top <= parseFloat(style.top) + 1); }
     // Reading on, the tabs make room for the text; turning back brings them again.
-    if (Math.abs(y - last) > 8) {
-      root.classList.toggle('is-mini', narrow.matches && y > last && y > 240 && Boolean(one('.now')));
-      root.classList.toggle('is-away', y > last && y > 90); // where the names have a line of their own
-      last = y;
-    }
-    if (y <= 6) root.classList.remove('is-away');
+    if (narrow.matches && Math.abs(y - last) > 8) { root.classList.toggle('is-mini', y > last && y > 240 && Boolean(one('.now'))); last = y; }
   };
   addEventListener('scroll', () => { queued ||= requestAnimationFrame(follow); }, { passive: true });
   follow();

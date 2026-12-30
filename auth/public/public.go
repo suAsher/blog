@@ -274,7 +274,7 @@ type page struct {
 	Back         string         // one step up: the chapter of an article, the directory of a chapter
 	Section      string         // catalog, latest or field: the current entry of the navigation
 	Chapter      string         // and the chapter it belongs to
-	Subjects     []catalog.Subject
+	Names        template.HTML  // every chapter, for the menu
 }
 
 func (h *Handler) render(w http.ResponseWriter, status int, name string, data page) {
@@ -282,14 +282,12 @@ func (h *Handler) render(w http.ResponseWriter, status int, name string, data pa
 	data.HasDirectory = h.valid && !h.cached.directory.Empty()
 	data.HasField = h.valid && len(h.cached.field) > 0
 	if data.HasDirectory {
-		data.Size, data.Subjects = h.cached.directory.Counts(), h.cached.directory.Subjects()
-		if data.Section == "field" {
-			for _, ch := range h.cached.directory.Chapters {
-				if ch.Name() == "实测" {
-					data.Chapter = ch.Key
-				}
-			}
+		data.Size = h.cached.directory.Counts()
+		names, err := h.cached.directory.Names(site)
+		if err != nil {
+			log.Printf("menu failed: %v", err) // the entries beside it still lead everywhere
 		}
+		data.Names = names
 	}
 	h.mu.Unlock()
 	var buffer bytes.Buffer

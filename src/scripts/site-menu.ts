@@ -1,6 +1,6 @@
 import { ApiError, requestJSON } from '../lib/documents';
 import { initMenu, markHere } from '../reader-kit/menu';
-import { initCascade } from './menu-cascade';
+import { initCascade } from '../reader-kit/menu-cascade';
 import { forgetArticle } from '../reader-kit/recent';
 import { onAccountChange, putAway, signedOut } from '../reader-kit/owner';
 
@@ -10,7 +10,7 @@ const KEPT = 'asher-menu-v1';
 const place = document.getElementById('nav-content');
 const header = document.querySelector<HTMLElement>('.site-header');
 
-if (header) { initMenu(header); initCascade(header.querySelector<HTMLElement>('.site-nav')!); }
+if (header) { initMenu(header); initCascade(header.querySelector<HTMLElement>('.site-nav')!, '/api/catalog/tree/menu/'); }
 markHere();
 document.addEventListener('auth:clear', (event) => { forgetArticle(); try { sessionStorage.removeItem(KEPT); } catch { /* Nothing was kept. */ } // The other tabs are told once the server has ended the session (app.ts): told
   // earlier, they would fetch everything again.

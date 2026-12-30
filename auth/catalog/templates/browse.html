@@ -13,22 +13,9 @@
 <span class="stage-lip" aria-hidden="true"></span>
 </section>{{end}}
 
-{{define "split"}}{{$v := .}}{{with .Item}}<div class="split">
-<div class="split-art" data-stage="flat"><canvas class="stage-art" aria-hidden="true" data-rings="{{.Rings}}" data-hue="{{.Tone}}" data-title="{{.Title}}"></canvas>
-  <header>{{if and $v.Topic.Chapter $v.Topic.Group.Unit}}<a class="split-up" href="{{topic $v.Site $v.Topic.Group.Title}}">{{$v.Topic.Group.Title}}</a>{{end}}<h1>{{.Title}}</h1>{{with .Note}}<p>{{.}}</p>{{end}}{{if and $v.Topic.Chapter (not $v.Site.Paths)}}<a href="{{topic $v.Site .Topic}}&amp;sort=latest">按发布时间排</a>{{end}}</header>
-</div>
-<div class="split-text">{{if .Long}}<form class="split-tools" role="search" action="{{$v.Site.Catalog}}" data-name="{{.Title}}"><input type="search" aria-label="在「{{.Title}}」里找" placeholder="标题或课号" maxlength="100" autocomplete="off" enterkeyhint="go"><select aria-label="跳到小节">{{range .Parts}}<option>{{.Key}} {{.Title}}</option>{{end}}</select></form>{{end}}{{range $i, $part := .Parts}}<section class="part" id="{{.Key}}" data-ring="{{$i}}" tabindex="-1">
-  <h2>{{if .Course}}<a href="{{topic $v.Site .Key}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}</h2>
-  {{with .Note}}<p>{{.}}</p>{{end}}
-  {{if .Course}}<ul class="part-links">{{$key := .Key}}{{range .Sections}}<li><a href="{{topic $v.Site $key}}#{{.Key}}">{{.Title}}</a></li>{{end}}</ul>
-  {{else}}<ol>{{range .Articles}}<li id="a-{{.ID}}"><a href="{{article $v.Site .ID}}">{{if .Lesson}}<span class="part-number">{{printf "%03d" .Lesson}}</span>{{end}}<span>{{short .}}</span></a></li>{{end}}</ol>
-  {{with .Jumps}}<p class="part-jumps"><span>直达段落</span>{{range .}}<a href="{{fragment $v.Site .ID .Fragment}}">{{.Title}}</a>{{end}}</p>{{end}}{{end}}
-</section>{{end}}</div>
-</div>{{end}}{{end}}
-
 {{define "menu"}}{{$v := .}}<details class="menu-item menu-all"><summary>主题</summary>
 <div class="menu-panel">
-<div class="menu-cascade"><ul class="cs-names">{{range .Subjects}}<li class="cs-g">{{.Title}}</li>{{range .Chapters}}<li><a href="{{chapterURL $v.Site .Key}}" data-name="{{.Key}}">{{tile .Title}}<span>{{.Name}}</span></a></li>{{end}}{{end}}</ul><div class="cs-part"></div></div>
+<div class="menu-cascade">{{template "names" $v}}<div class="cs-part"></div></div>
 <p class="menu-foot"><a href="{{mode $v.Site "components"}}">知识点速查</a><a href="{{mode $v.Site "trails"}}">专题路线</a><a href="{{$v.Site.List}}">回到首页</a></p>
 </div></details>
 <a href="{{.Site.Latest}}">最新</a>

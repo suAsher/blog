@@ -8,6 +8,7 @@ import (
 	"html/template"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -118,7 +119,13 @@ var pages = func() *template.Template {
 			}
 			return out
 		},
-		"tone": plate.Tone,
+		"tone":        plate.Tone,
+		"cut":         drawCut,
+		"railOf":      railOf,
+		"railOfJumps": railOfJumps,
+		"band":        plate.Band,
+		// The machine stands only below the chapters that are about it.
+		"mainly": func(title string) bool { return slices.Contains(plate.Main[:], title) },
 		// A course writes its lessons behind the name of a section; the menu sets them apart.
 		"named": func(s *Section) string { name, _ := lessonRange(s.Title); return name },
 		"span":  func(s *Section) string { _, lessons := lessonRange(s.Title); return lessons },

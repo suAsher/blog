@@ -15,7 +15,7 @@ async function show() {
     document.title = `${answer.title} · asher 知识空间`;
     showCategory(page, answer.body);
     side.innerHTML = answer.side;
-    const chapter = Boolean(page.querySelector('.split'));
+    const chapter = Boolean(page.querySelector('.ch'));
     shell.classList.toggle('is-whole', chapter);
     shell.classList.toggle('is-whole-view', !answer.side && !chapter);
     const tree = side.querySelector<HTMLElement>('.cat-tree');

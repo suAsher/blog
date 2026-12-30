@@ -31,8 +31,12 @@ export function fill(place: HTMLElement, html: string) {
   // The column of the articles stands beside the list, not inside the part of it that scrolls.
   const side = make('div', 'cs-side'); list.after(side);
   side.append(...all('.cs-texts', list));
-  const links = all('a[data-s]', list), here = links.find((link) => location.pathname + location.hash === link.getAttribute('href')) || links[0];
-  if (here) point(here, true);
+  // It begins at the section of the page: the one it shows, or the one the open article stands in.
+  const within = all('.cs-texts a', side).find((link) => link.getAttribute('href') === location.pathname)?.closest<HTMLElement>('.cs-texts')?.dataset.of;
+  const links = all('a[data-s]', list), here = links.find((link) => link.dataset.s === within || location.pathname + location.hash === link.getAttribute('href')) || links[0];
+  if (!here) return;
+  point(here, true);
+  list.scrollTop = (here.parentElement as HTMLElement).offsetTop - list.clientHeight / 3;
 }
 
 /** Lets mouse and keyboard walk through `layer`. `leave` is asked when the keys

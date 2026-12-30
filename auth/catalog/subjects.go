@@ -104,6 +104,9 @@ func (c *Catalog) Cascade(site Site, key string) (template.HTML, bool, error) {
 	return body, true, err
 }
 
+// Names lists every chapter for the menu, under its subject.
+func (c *Catalog) Names(site Site) (template.HTML, error) { return render(site, "names", c.view(site)) }
+
 // Subject is the group of the chapter that is shown.
 func (v view) Subject() *Subject {
 	for _, s := range v.Catalog.Subjects() {

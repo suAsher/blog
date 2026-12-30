@@ -42,7 +42,7 @@ func (d *directoryAPI) catalog() (*catalog.Catalog, error) {
 	}
 	docs := make([]catalog.Doc, 0, len(index.Documents))
 	for _, doc := range index.Documents {
-		docs = append(docs, catalog.Doc{ID: doc.ID, Title: doc.Title, Description: doc.Description, Category: doc.Category, Tags: doc.Tags, Source: doc.Structure})
+		docs = append(docs, catalog.Doc{ID: doc.ID, Title: doc.Title, Description: doc.Description, Category: doc.Category, Tags: doc.Tags, Source: doc.Structure, Minutes: doc.ReadingMinutes, Cut: doc.Cut})
 	}
 	d.cached, d.built = catalog.Build(docs).Without(d.off), time.Now()
 	return d.cached, nil

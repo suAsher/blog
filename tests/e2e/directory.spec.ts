@@ -281,7 +281,7 @@ test("every subject is in sight on the front, and one step from its articles", a
   } finally { await guest.close(); }
 });
 
-test("every name in the bar unfolds sideways, by mouse and by keyboard", async ({ browser, page, baseURL }) => {
+test("the menu of the public site unfolds in three columns, by mouse and by keyboard", async ({ browser, page, baseURL }) => {
   const guest = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: page.viewportSize()!, reducedMotion: "reduce" });
   try {
     const at = await guest.newPage(), bar = at.getByRole("navigation", { name: "主导航" });
@@ -293,40 +293,75 @@ test("every name in the bar unfolds sideways, by mouse and by keyboard", async (
       await expect(at.locator("main .board-all")).toBeVisible();
       return;
     }
-    const name = bar.getByRole("link", { name: "Kubernetes" }), menu = at.locator("#cascade");
-    await expect(name).toHaveAttribute("aria-current", "page"); // the article stands under it
-    await name.hover();
-    const sections = menu.locator("a[data-s]"), section = sections.filter({ hasText: "对象与流量" });
-    await expect(section).toHaveAttribute("href", "/blog/catalog/01/#01.01");
-    // Beside the section stand its articles, and only its own.
-    await section.hover();
+    const entry = bar.locator(".menu-all > summary"), panel = bar.locator(".menu-all > .menu-panel"), name = panel.locator(".cs-names").getByRole("link", { name: "Kubernetes" });
+    const away = () => at.mouse.move(4, at.viewportSize()!.height - 4);
+    // Resting on the entry is enough. It opens at the chapter and the section of the article.
+    await entry.hover();
+    await expect(name).toHaveAttribute("aria-expanded", "true");
+    const section = panel.locator("a[data-s]").filter({ hasText: "对象与流量" });
     await expect(section).toHaveAttribute("aria-expanded", "true");
-    await expect(menu.locator(".cs-texts:visible")).toHaveCount(1);
-    const article = menu.locator(".cs-texts:visible a").first(), side = (await article.boundingBox())!, left = (await section.boundingBox())!;
-    expect(side.x).toBeGreaterThanOrEqual(left.x + left.width);
-    await bar.getByRole("link", { name: "更多" }).hover();
-    await expect(menu.getByRole("link", { name: /知识星图/ })).toBeVisible();
-    await expect(section).toBeHidden();
-    await at.mouse.move(4, at.viewportSize()!.height - 4);
-    await expect(menu).toBeHidden();
+    await expect(section).toHaveAttribute("href", "/blog/catalog/01/#01.01");
+    await expect(panel.locator(".cs-texts:visible")).toHaveCount(1);
+    const article = panel.locator(".cs-texts:visible a").first();
+    const [a, b, c] = [(await name.boundingBox())!, (await section.boundingBox())!, (await article.boundingBox())!];
+    expect(b.x).toBeGreaterThanOrEqual(a.x + a.width);
+    expect(c.x).toBeGreaterThanOrEqual(b.x + b.width);
+    await away();
+    await expect(panel).toBeHidden();
+    // Pressed, it stays; pressed again, it closes.
+    await entry.click();
+    await away();
+    await at.waitForTimeout(450);
+    await expect(panel).toBeVisible();
+    await bar.locator(".nav-more > summary").hover();
+    await expect(bar.getByRole("link", { name: /知识星图/ })).toBeVisible();
+    await expect(panel).toBeHidden();
+    await away();
+    await expect(bar.getByRole("link", { name: /知识星图/ })).toBeHidden();
+    await entry.focus();
+    await at.keyboard.press("Enter");
+    await expect(section).toBeVisible();
     await name.focus();
-    await at.keyboard.press("ArrowDown");
-    await expect(sections.first()).toBeFocused();
+    await at.keyboard.press("ArrowRight");
+    await expect(section).toBeFocused();
     await at.keyboard.press("ArrowRight");
     await expect(article).toBeFocused();
-    await at.keyboard.press("ArrowLeft");
-    await expect(sections.first()).toBeFocused();
     await at.keyboard.press("Escape");
-    await expect(menu).toBeHidden();
-    await expect(name).toBeFocused();
-    await at.keyboard.press("ArrowDown");
-    await at.keyboard.press("ArrowRight");
-    await at.keyboard.press("Enter");
-    await expect(at).toHaveURL(/\/blog\/[0-9a-f]{32}\//);
+    await expect(panel).toBeHidden();
+    await expect(entry).toBeFocused();
     // The name itself is a link to all of it.
-    await bar.getByRole("link", { name: "Kubernetes" }).click();
+    await entry.click();
+    await name.click();
     await expect(at).toHaveURL(/\/blog\/catalog\/01\/$/);
   } finally { await guest.close(); }
+});
+
+test("a drop-down opens as a card of the site, and still works like any other", async ({ page }) => {
+  await page.goto("/articles/?view=latest");
+  const sort = page.locator("#article-sort"), last = sort.locator("option").last();
+  await expect(sort).toBeVisible();
+  const own = await page.evaluate(() => CSS.supports("appearance", "base-select") && matchMedia("(hover: hover) and (pointer: fine)").matches);
+  test.skip(!own, "This window uses the list of its system.");
+  await sort.click();
+  await expect(last).toBeVisible();
+  const [button, option] = [(await sort.boundingBox())!, (await last.boundingBox())!];
+  expect(button.height).toBeGreaterThanOrEqual(44);
+  expect(option.height).toBeGreaterThanOrEqual(40);
+  await last.click();
+  await expect(last).toBeHidden();
+  const value = await last.getAttribute("value");
+  await expect(sort).toHaveValue(value!);
+  // By keyboard: open, up to the first, choose.
+  await sort.focus();
+  await page.keyboard.press("Space");
+  await expect(last).toBeVisible();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Enter");
+  await expect(last).toBeHidden();
+  await expect(sort).toHaveValue((await sort.locator("option").first().getAttribute("value"))!);
+  await sort.click();
+  await page.keyboard.press("Escape");
+  await expect(last).toBeHidden();
 });
 
 test("the menu of the space unfolds in three columns", async ({ page }) => {
@@ -410,7 +445,7 @@ test("every category stands on the front, and opens beside its own plan", async 
   // Another order is a plain list, and the usual order leads back.
   await page.getByRole("link", { name: "按发布时间排" }).click();
   await expect(page.locator("#article-results h3")).toHaveCount(3);
-  await expect(page.locator(".split")).toHaveCount(0);
+  await expect(page.locator(".ch")).toHaveCount(0);
   await page.locator("#article-sort").selectOption("chapter");
   await expect(page.locator(".part ol a")).toHaveText(titles.map((title) => new RegExp(`^${title}`)));
 
@@ -513,7 +548,7 @@ test("the front does not jump while the classification loads", async ({ page }) 
   // The first page of a tab knows nothing yet; the second one keeps the place.
   for (const path of ["/articles/", "/articles/", "/articles/?topic=01"]) {
     await page.goto(path);
-    await expect(page.locator("main .stage-art")).toHaveAttribute("data-ready", "", { timeout: 20000 });
+    await expect(page.locator(path.includes("topic") ? "main .ch" : "main .stage-art")).toHaveAttribute("data-ready", "", { timeout: 20000 });
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
     await page.waitForTimeout(400);
     expect(await page.evaluate(() => (window as unknown as { shifts: number[] }).shifts.reduce((sum, value) => sum + value, 0)), path).toBeLessThan(0.1);
@@ -528,12 +563,10 @@ test("without WebGL the same rings are drawn flat", async ({ page }) => {
       return kind === "webgl2" ? null : Reflect.apply(real, this, [kind, ...rest]);
     } as typeof real;
   });
-  for (const address of ["/articles/", "/articles/?topic=01"]) {
-    await page.goto(address);
-    const canvas = page.locator("main canvas.stage-art");
-    await expect(canvas).toHaveAttribute("data-ready", "", { timeout: 20000 });
-    expect(await canvas.evaluate((node: HTMLCanvasElement) => new Set(node.getContext("2d")!.getImageData(0, 0, node.width, node.height).data).size)).toBeGreaterThan(4);
-  }
+  await page.goto("/articles/");
+  const canvas = page.locator("main canvas.stage-art");
+  await expect(canvas).toHaveAttribute("data-ready", "", { timeout: 20000 });
+  expect(await canvas.evaluate((node: HTMLCanvasElement) => new Set(node.getContext("2d")!.getImageData(0, 0, node.width, node.height).data).size)).toBeGreaterThan(4);
 });
 
 test("lists, search and routes say where the reader was", async ({ page, browser, baseURL }) => {
@@ -563,11 +596,11 @@ test("lists, search and routes say where the reader was", async ({ page, browser
     await guest.goto("/blog/catalog/?view=components");
     const points = guest.getByLabel("在知识点里找");
     await points.fill("endpointslice");
-    await expect(guest.locator(".points li:visible")).toHaveText(["EndpointSlice 怎么看"]);
+    await expect(guest.locator(".ch-points li:visible")).toHaveText(["EndpointSlice 怎么看"]);
     await points.fill("没有这个知识点");
-    await expect(guest.locator(".points li:visible")).toHaveCount(0);
+    await expect(guest.locator(".ch-points li:visible")).toHaveCount(0);
     await points.fill("Service");
-    await guest.getByRole("button", { name: "搜全部文章" }).click();
+    await guest.getByRole("link", { name: "搜全部文章" }).click();
     await expect(guest).toHaveURL(/\/blog\/catalog\/\?q=Service$/);
     await guest.goto("/blog/catalog/");
 
@@ -596,6 +629,41 @@ test("lists, search and routes say where the reader was", async ({ page, browser
   }
 });
 
+test("a chapter tells what each article is about, and goes on where one stopped", async ({ page, browser, baseURL }) => {
+  const visitor = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: page.viewportSize()!, reducedMotion: "reduce" });
+  try {
+    const guest = await visitor.newPage(), errors: string[] = [];
+    guest.on("pageerror", (error) => errors.push(error.message));
+    await ready(guest, "/blog/catalog/01/");
+    const rows = guest.locator(".ch-list > li"), start = guest.locator("[data-start]");
+    await expect(rows).toHaveCount(3);
+    for (let at = 0; at < 3; at++) {
+      await expect(rows.nth(at).locator("p")).not.toBeEmpty();
+      await expect(rows.nth(at).locator(".ch-cut")).toBeVisible();
+      await expect(rows.nth(at).locator("small")).toHaveText(/^\d+ 分钟$/);
+    }
+    await expect(start).toHaveText("从第一篇读起");
+    await expect(guest.getByRole("button", { name: "只看没读过的" })).toHaveCount(0);
+    // What this browser remembers is marked on the rows, and the button leads on.
+    const [first, second] = await rows.locator("a").evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).pathname.split("/")[2]));
+    await guest.evaluate((id) => localStorage.setItem("asher-visitor-v1", JSON.stringify({ [id]: { title: "一", at: Date.now(), progress: 100, read: Date.now() } })), first);
+    await guest.reload();
+    await expect(rows.first().locator(".part-state")).toHaveText("已读");
+    await expect(start).toHaveText(/^接着读：/);
+    await expect(start).toHaveAttribute("href", `/blog/${second}/`);
+    if (guest.viewportSize()!.width > 760) {
+      await guest.getByRole("button", { name: "只看没读过的" }).click();
+      await expect(guest.locator(".ch-list > li:visible")).toHaveCount(2);
+      await guest.getByRole("button", { name: "只看没读过的" }).click();
+    }
+    // The whole row opens the article, not only its title.
+    const box = (await rows.nth(1).boundingBox())!;
+    await rows.nth(1).click({ position: { x: box.width / 2, y: box.height - 8 } });
+    await expect(guest).toHaveURL(new RegExp(`/blog/${second}/`));
+    expect(errors).toEqual([]);
+  } finally { await visitor.close(); }
+});
+
 test("a long category can be searched, and its sections chosen", async ({ page, browser, baseURL }) => {
   const visitor = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: page.viewportSize()! });
   try {
@@ -604,22 +672,29 @@ test("a long category can be searched, and its sections chosen", async ({ page, 
     await guest.route("**/blog/catalog/01/", async (route) => {
       const answer = await route.fetch();
       const lessons = Array.from({ length: 40 }, (_, index) => `<li><a href="/blog/${shelf.first.id}/"><span class="part-number">${String(index + 1).padStart(3, "0")}</span><span>第 ${index + 1} 次练习</span></a></li>`).join("");
-      const html = (await answer.text()).replace(/<div class="split-text"[^>]*>/, '$&<form class="bar split-tools" action="/blog/catalog/" data-name="Go"><div class="wrap in-page"><input type="search" name="q" aria-label="在「Go」里找"><button type="submit" data-everywhere>搜全部文章</button><select aria-label="跳到小节"><option>对象与流量</option><option>练习</option></select></div></form>')
-        .replace("</section></div></div>", `</section><section class="part" id="01.99" tabindex="-1"><h2>练习</h2><ol class="list">${lessons}</ol></section></div></div>`);
+      const html = (await answer.text()).replace(/data-name="[^"]*" data-unit="篇">/, 'data-name="Go" data-unit="篇"><label class="ch-find"><span class="vh">在「Go」里找</span><input name="q" type="search"></label>')
+        .replace("</ul></nav></div>", '<li><a href="#01.99" data-s="01.99"><span>练习</span><small>40</small></a></li></ul></nav></div>')
+        .replace("</section>\n</div></div>", `</section><section class="part" id="01.99" tabindex="-1"><header><h2>练习</h2></header><ol class="ch-list">${lessons}</ol></section></div></div>`);
       await route.fulfill({ response: answer, body: html });
     });
     await ready(guest, "/blog/catalog/01/");
-    const field = guest.getByLabel("在「Go」里找"), shown = guest.locator(".part li:visible");
+    const field = guest.getByLabel("在「Go」里找"), shown = guest.locator(".part ol > li:visible"), sections = guest.getByRole("navigation", { name: "小节" }), pick = guest.locator("[data-pick]");
+    const small = guest.viewportSize()!.width <= 1080, open = async () => { if (small) await pick.click(); };
     await expect(field).toBeVisible();
     await field.fill("Go 37");
     await expect(shown).toHaveText(["037第 37 次练习"]);
     await field.fill("service");
     await expect(shown).toHaveCount(1);
     await field.fill("没有这一篇");
-    await expect(guest.locator(".split-found a")).toHaveAttribute("href", /\/blog\/catalog\/\?q=/);
+    await expect(guest.getByRole("link", { name: "搜全部文章" })).toHaveAttribute("href", /\/blog\/catalog\/\?q=/);
     await field.fill("");
     await expect(shown).toHaveCount(43);
-    await guest.getByLabel("跳到小节").selectOption("练习");
+    // The sections stand beside the articles; a small window folds them into one button.
+    await open();
+    await expect(sections).toBeVisible();
+    await sections.getByRole("link", { name: /^练习/ }).click();
+    if (small) { await expect(sections).toBeHidden(); await expect(pick).toContainText("练习"); await expect(pick).toContainText("2 / 2"); }
+    await expect(guest.locator('.ch-secs [aria-current="true"]')).toContainText("练习");
     await expect.poll(async () => guest.locator('[id="01.99"] h2').evaluate((heading) => Math.round(heading.getBoundingClientRect().top))).toBeLessThan(260);
     await expect(field).toBeInViewport();
     expect(await still(guest)).toBeLessThanOrEqual(0);
@@ -628,7 +703,8 @@ test("a long category can be searched, and its sections chosen", async ({ page, 
     // One rule for words here and in the whole directory.
     await field.fill("svc详解");
     await expect(shown).toHaveCount(1);
-    await expect(guest.getByLabel("跳到小节").locator("option:checked")).toHaveText("对象与流量");
+    await expect(guest.locator('.ch-secs [aria-current="true"]')).toContainText("对象与流量");
+    await expect(guest.locator(".ch-secs li:not([hidden]) small")).toHaveText(["1"]);
     await field.fill("QA 目录");
     await expect(shown).toHaveCount(3);
     // Coming back finds the same words and the same row, even in a turned window.
@@ -827,7 +903,7 @@ test("without scripts the directory is a page of links", async ({ context, baseU
 
 test("the tab of the present part is a link like the others, also for a slow press", async ({ page }) => {
   await page.goto("/blog/catalog/?view=tags");
-  const tab = page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: page.viewportSize()!.width < 900 ? "主题" : "更多", exact: true });
+  const tab = page.getByRole("navigation", { name: "主导航" }).getByRole("link", { name: page.viewportSize()!.width < 900 ? "主题" : "技术目录", exact: true });
   await expect(tab).toHaveAttribute("aria-current", "page");
   const box = (await tab.boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2;
   await page.mouse.move(x, y);
@@ -838,7 +914,7 @@ test("the tab of the present part is a link like the others, also for a slow pre
   await expect(page).toHaveURL(/\/blog\/catalog\/$/);
 });
 
-test("no window is so narrow that the names stand on the mark, the way back or the tools", async ({ page }) => {
+test("no window is so narrow that the entries stand on the mark, the way back or the tools", async ({ page }) => {
   await page.goto("/blog/me/");
   for (const width of [1680, 1440, 1400, 1280, 1100, 1024, 940, 900]) {
     await page.setViewportSize({ width, height: 800 });

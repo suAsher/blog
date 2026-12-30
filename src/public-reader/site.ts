@@ -2,7 +2,8 @@
  * Without this file each of them is an ordinary link or simply absent. */
 import { make } from '../reader-kit/dom';
 import { wordWrap } from '../reader-kit/headline';
-import { initTopics } from './topics';
+import { initCascade } from '../reader-kit/menu-cascade';
+import { initMenu } from '../reader-kit/menu';
 import { initFeel } from './feel';
 import { openMenu } from './feel/layers';
 import { isMember, onAccountChange } from '../reader-kit/owner';
@@ -38,8 +39,8 @@ new MutationObserver(sayTone).observe(root, { attributes: true, attributeFilter:
 sayTone();
 document.addEventListener('DOMContentLoaded', sayTone);
 initFeel();
-const topics = one('[data-topics]');
-if (topics) initTopics(topics);
+const nav = one('.site-nav');
+if (nav) { initMenu(nav.closest('header')!); initCascade(nav, '/blog/catalog/tree/menu/'); }
 returnToPlace();
 
 for (const title of all('h1 .ph, .c-top h1, .card h3 .ph, .row-t .ph, .trail h2, .part > header h2')) wordWrap(title);
@@ -156,7 +157,7 @@ addEventListener('keydown', (event) => {
   const at = document.activeElement;
   if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing || off() || one('dialog[open]') || at?.matches('input, textarea, select, [contenteditable]')) return;
   const act = ({
-    '/': one('[data-find]') && search, c: topics && (() => location.assign('/blog/catalog/')), '?': keys, t: () => choose(NEXT[mode()]), j: () => step(1), k: () => step(-1),
+    '/': one('[data-find]') && search, c: nav && (() => location.assign('/blog/catalog/')), '?': keys, t: () => choose(NEXT[mode()]), j: () => step(1), k: () => step(-1),
     '[': () => one('.pager [rel="prev"], .pages [rel="prev"]')?.click(), ']': () => one('.pager [rel="next"], .pages [rel="next"]')?.click(),
   } as Record<string, (() => void) | null | undefined>)[event.key];
   if (act) { event.preventDefault(); act(); }
@@ -191,7 +192,7 @@ onAccountChange(() => {
 
 /* What only one kind of page needs is fetched by that page. */
 if (one('.plates')) void import('./front').then(({ initFront }) => initFront()).catch(() => { /* The drawing is links without it. */ });
-if (one('#cat-body, .in-page')) void import('./directory').then(({ initDirectory }) => initDirectory()).catch(() => { /* The fields are ordinary forms without it. */ });
+if (one('#cat-body, [data-chapter]')) void import('./directory').then(({ initDirectory }) => initDirectory()).catch(() => { /* The fields are ordinary forms without it. */ });
 const own = one('.r-tools');
 if (own) void import('./own/article').then(({ initArticle }) => initArticle(own)).catch(() => { own.hidden = true; });
 if (one('[data-route], [data-shelf]')) void import('./own/pages').then(({ initRoutes }) => initRoutes()).catch(() => { /* The links are there without the progress. */ });

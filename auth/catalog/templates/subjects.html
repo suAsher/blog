@@ -12,4 +12,6 @@
 <ul class="gl-secs">{{range $.Sections}}{{$s := .Section}}<li><h3><a href="{{sectionURL $v.Site $s.Key}}">{{$s.Title}}</a></h3><ul>{{range .Some}}<li><a href="{{article $v.Site .ID}}">{{if .Lesson}}<span class="no">{{printf "%03d" .Lesson}}</span>{{end}}{{short .}}</a></li>{{end}}</ul>{{if .More}}<a class="gl-more" href="{{sectionURL $v.Site $s.Key}}">还有 {{.More}} 篇</a>{{end}}</li>{{end}}</ul>
 {{if $.Rest}}<p><a class="gl-rest" href="{{chapterURL $v.Site .Key}}">再看 {{$.Rest}} 节</a></p>{{end}}</section>{{end}}{{end}}
 
-{{define "siblings"}}{{$v := .}}{{with .Group}}{{if gt (len .Chapters) 1}}<nav class="sib" aria-label="{{.Title}}里的主题">{{range .Chapters}}<a href="{{chapterURL $v.Site .Key}}"{{if eq . $v.Chapter}} aria-current="page"{{end}}>{{.Title}}</a>{{end}}</nav>{{end}}{{end}}{{end}}
+{{define "siblings"}}{{$v := .}}{{with .Group}}{{if and (gt (len .Chapters) 1) (le (len .Chapters) 6)}}<nav class="sib" aria-label="{{.Title}}里的主题">{{range .Chapters}}<a href="{{chapterURL $v.Site .Key}}"{{if eq . $v.Chapter}} aria-current="page"{{end}}>{{.Title}}</a>{{end}}</nav>{{end}}{{end}}{{end}}
+
+{{define "names"}}{{$v := .}}<ul class="cs-names">{{range .Subjects}}<li class="cs-g">{{.Title}}</li>{{range .Chapters}}<li><a href="{{chapterURL $v.Site .Key}}" data-name="{{.Key}}">{{tile .Title}}<span>{{.Name}}</span></a></li>{{end}}{{end}}</ul>{{end}}

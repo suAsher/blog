@@ -187,9 +187,6 @@
   :is(.rest, .also-read) {
     grid-column: 1 / -1;
   }
-  .points {
-    columns: 2;
-  }
 }
 /* 手机：标签栏落到底部，搜索单独一颗；往下读时收起来，让出当前小节 */
 @media (max-width: 899px) {
@@ -382,22 +379,6 @@
   .picks {
     flex-direction: column;
   }
-  .in-page {
-    flex-wrap: wrap;
-  }
-  .in-page input {
-    flex: 1 1 0;
-    width: auto;
-    min-width: 0;
-  }
-  .in-page select {
-    flex: 1 1 100%;
-    margin-left: 0;
-    max-width: 100%;
-  }
-  .split-text .part {
-    scroll-margin-top: calc(var(--bar) + 118px - var(--under));
-  }
 }
 @media (min-width: 1100px) {
   .now,
@@ -442,9 +423,6 @@
   .rest {
     grid-auto-flow: row;
     gap: 10px;
-  }
-  .points {
-    columns: 1;
   }
   .m-lead {
     padding: 20px;

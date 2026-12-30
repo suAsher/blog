@@ -29,6 +29,7 @@ type PublicSummary struct {
 	Category       string // chooses the topic colour; not shown
 	Series         string
 	ReadingMinutes int
+	Cut            string // what it is made of, see cut
 	PublishedAt    string
 	UpdatedAt      string
 	// Structure is the source of the articles that describe the directory:
@@ -64,7 +65,7 @@ func publicSummary(d *record) PublicSummary {
 	return PublicSummary{
 		ID: d.ID, Title: c.Title, Description: publicDescription(*c), Date: c.Date,
 		Tags: append([]string{}, c.Tags...), Cover: publicURL(c.Cover), Kind: kind, Category: c.Category, Series: c.Series,
-		ReadingMinutes: readingMinutes(c.Source), PublishedAt: d.PublishedAt, UpdatedAt: d.UpdatedAt, Structure: structure(c),
+		ReadingMinutes: readingMinutes(c.Source), Cut: cut(c.Source), PublishedAt: d.PublishedAt, UpdatedAt: d.UpdatedAt, Structure: structure(c),
 	}
 }
 

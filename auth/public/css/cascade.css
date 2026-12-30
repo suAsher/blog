@@ -1,9 +1,9 @@
 /* 级联：左边小节，右边文章。公开站的顶栏和登录后的「主题」菜单共用；
    一盏灯跟着鼠标在小节之间滑，颜色是这门技术自己的颜色 */
-:is(.cs, .cs-names, .tp-lens) {
+:is(.cs, .cs-names) {
   --hue: #3d3d43;
 }
-:root[data-theme="dark"] :is(.cs, .cs-names, .tp-lens)[data-tone="gray"] {
+:root[data-theme="dark"] :is(.cs, .cs-names)[data-tone="gray"] {
   --hue: #55555c;
 }
 :is(.cs, .cs-names, .cs-more) :is(ul, li),
@@ -18,19 +18,19 @@
   color: inherit;
   text-decoration: none;
 }
-:is(.cs, .cs-names, .tp-lens)[data-tone="red"] {
+:is(.cs, .cs-names)[data-tone="red"] {
   --hue: #c8202b;
 }
-:is(.cs, .cs-names, .tp-lens)[data-tone="teal"] {
+:is(.cs, .cs-names)[data-tone="teal"] {
   --hue: #00677a;
 }
-:is(.cs, .cs-names, .tp-lens)[data-tone="blue"] {
+:is(.cs, .cs-names)[data-tone="blue"] {
   --hue: #1553c4;
 }
-:is(.cs, .cs-names, .tp-lens)[data-tone="orange"] {
+:is(.cs, .cs-names)[data-tone="orange"] {
   --hue: #a34400;
 }
-:is(.cs, .cs-names, .tp-lens)[data-tone="green"] {
+:is(.cs, .cs-names)[data-tone="green"] {
   --hue: #006d28;
 }
 .cs-top {
@@ -188,6 +188,7 @@
   padding: 0 14px;
   border-radius: 99px;
   color: var(--accent);
+  font-size: max(12px, 0.9375rem);
   font-weight: 600;
 }
 .cs-foot a:hover {
@@ -236,4 +237,68 @@
   .cs-lens {
     transition: none;
   }
+}
+
+/* 三栏连着展开：技术名、小节、文章 */
+.menu-cascade {
+  position: relative;
+  display: grid;
+  grid-template-columns: 218px minmax(0, 1fr);
+  height: min(580px, 100vh - 190px);
+  overflow: hidden;
+  border-radius: 26px;
+  background: var(--card);
+}
+.cs-names {
+  position: relative;
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-right: 0.5px solid var(--rule);
+}
+.cs-names .cs-g {
+  padding: 12px 10px 4px;
+  color: var(--ink-3);
+  font-size: max(12px, 0.8125rem);
+}
+.cs-names li:not(.cs-lens) {
+  position: relative;
+  z-index: 1;
+}
+.cs-names .cs-lens {
+  right: 8px;
+  left: 8px;
+}
+.cs-names a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 5px 10px;
+  border-radius: 13px;
+  font-size: max(12px, 0.9375rem);
+  font-weight: 500;
+}
+.cs-names a.is-on {
+  color: #fff;
+}
+.cs-names .tile {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.cs-names .is-on .tile {
+  background: none;
+}
+.menu-cascade .cs {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+}
+.menu-cascade .cs-part {
+  min-width: 0;
+  min-height: 0;
+}
+.menu-cascade .cs-cols {
+  max-height: none;
 }

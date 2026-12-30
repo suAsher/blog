@@ -18,7 +18,7 @@ var site = catalog.Site{Public: true, Article: "/blog/", Catalog: catalogPath, P
 func directoryDocs(documents []content.PublicSummary) []catalog.Doc {
 	docs := make([]catalog.Doc, 0, len(documents))
 	for _, d := range documents {
-		docs = append(docs, catalog.Doc{ID: d.ID, Title: d.Title, Description: d.Description, Category: d.Category, Tags: d.Tags, Source: d.Structure})
+		docs = append(docs, catalog.Doc{ID: d.ID, Title: d.Title, Description: d.Description, Category: d.Category, Tags: d.Tags, Source: d.Structure, Minutes: d.ReadingMinutes, Cut: d.Cut})
 	}
 	return docs
 }
