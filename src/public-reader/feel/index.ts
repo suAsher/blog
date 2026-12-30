@@ -23,6 +23,6 @@ export function initFeel() {
   initFolds(document);
   initGlass(all('.top .glass'));
   initPress(all('.top .find, .top .tone, .top .back'));
-  initPress(all('.start, .search button, .m-lead, .m-row > article, .turn p'), true);
+  initPress(all('.start, .search button, .m-lead, .turn p'), true);
   if (document.body.classList.contains('is-article')) initReading();
 }

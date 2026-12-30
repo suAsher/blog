@@ -1,0 +1,245 @@
+/* 代表作：左边一张实测大图，右边和下面是成对的实测数字；排障与容量没有数字条，因为那不是实测 */
+.works > .h p {
+  margin-right: auto;
+}
+.w-measured {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.w-groups {
+  display: contents;
+}
+.w-data.l-comp {
+  --c: var(--comp);
+}
+.w-data.l-net {
+  --c: var(--net);
+}
+.w-data .chart {
+  --c: inherit;
+}
+.w-measured .at-wide .bars rect[class^="port"] {
+  rx: 2px;
+}
+.w-measured .at-small .bars rect[class^="port"] {
+  rx: 1px;
+  stroke-width: 0.8;
+}
+.w-measured .m-lead {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 26px 26px;
+}
+.w-measured .m-lead h3 {
+  font-size: max(12px, 1.625rem);
+}
+.w-measured .m-sub {
+  margin-bottom: 18px;
+}
+.w-measured .m-facts {
+  margin-top: auto;
+  padding-top: 16px;
+  gap: 16px 24px;
+}
+.w-group {
+  background: var(--card);
+  border-radius: var(--r-card);
+  overflow: hidden;
+}
+.w-group h3 {
+  padding: 20px 24px 8px;
+  font-size: max(12px, 1.25rem);
+  line-height: 1.35;
+}
+.w-group li {
+  position: relative;
+  display: grid;
+  align-content: center;
+  transition: background-color 0.35s;
+}
+.w-group h4 {
+  font-size: max(12px, 1.0625rem);
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.w-group h4 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.w-group h4 .kick {
+  display: none;
+}
+.w-group li:hover {
+  --ground: color-mix(in srgb, var(--ink-3) 10%, var(--card));
+  background: var(--ground);
+}
+.w-group li:active {
+  --ground: color-mix(in srgb, var(--ink-3) 18%, var(--card));
+  background: var(--ground);
+  transition-duration: 0s;
+}
+.w-data {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+.w-data ul {
+  display: grid;
+  grid-auto-rows: 1fr;
+}
+.w-data li {
+  grid-template-columns: minmax(0, 1fr) 250px;
+  gap: 0 24px;
+  align-items: center;
+  padding: 12px 24px;
+}
+.w-data li::before {
+  content: "";
+  position: absolute;
+  left: 24px;
+  right: 0;
+  top: 0;
+  height: 0.5px;
+  background: var(--rule);
+}
+.w-data .kick {
+  margin-top: 2px;
+}
+.w-group .chart figcaption {
+  margin-bottom: 0;
+  font-size: max(12px, 0.8125rem);
+}
+.w-said {
+  display: none;
+}
+/* 第二组占满一行，分两栏 */
+.w-data + .w-data,
+.w-paper,
+.is-alone .w-group {
+  grid-column: 1 / -1;
+}
+.w-data + .w-data ul {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.w-paper header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+  padding: 20px 24px 8px;
+}
+.w-paper h3 {
+  padding: 0;
+}
+.w-paper header p {
+  color: var(--ink-3);
+  font-size: max(12px, 0.9375rem);
+}
+.w-paper ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0 8px 10px;
+}
+.w-paper li {
+  grid-template-rows: auto 1fr auto;
+  align-content: start;
+  gap: 10px 0;
+  padding: 14px 16px 16px;
+  border-radius: var(--r-in);
+}
+.w-paper .ph {
+  display: inline;
+}
+@media (max-width: 1240px) {
+  .w-measured,
+  .w-data + .w-data ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .w-paper ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 641px) {
+  .w-measured .at-wide {
+    display: block;
+  }
+  .w-measured .at-small {
+    display: none;
+  }
+}
+/* 手机上三组左右滑，和原来的实测卡一样 */
+@media (max-width: 640px) {
+  .w-measured {
+    display: block;
+  }
+  .w-groups {
+    display: flex;
+    gap: 12px;
+    margin: 12px calc(var(--edge) * -1) 0;
+    padding-inline: var(--edge);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--edge);
+    scrollbar-width: none;
+  }
+  .w-groups > .w-group {
+    flex: 0 0 min(400px, 86vw);
+    scroll-snap-align: start;
+  }
+  .works > .h {
+    flex-wrap: wrap;
+    gap: 2px 14px;
+  }
+  .w-measured .m-lead {
+    padding: 20px;
+  }
+  .w-group h3,
+  .w-paper header {
+    padding: 18px 20px 6px;
+  }
+  .w-paper h3 {
+    padding: 0;
+  }
+  .w-data li {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 20px 13px;
+  }
+  .w-data li::before {
+    left: 20px;
+  }
+  .w-data :is(.chart, .kick) {
+    display: none;
+  }
+  .w-said {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.6em;
+    margin-top: 3px;
+    color: var(--ink-3);
+    font-size: max(12px, 0.9375rem);
+  }
+  .w-said :is(b, i) {
+    color: var(--ink);
+    font-style: normal;
+    font-weight: 600;
+  }
+  .w-said b {
+    color: var(--c);
+  }
+  .w-paper ul {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 0 6px;
+  }
+  .w-paper li {
+    grid-template: auto auto / auto minmax(0, 1fr);
+    gap: 0 14px;
+    align-items: center;
+    padding: 10px 20px;
+    border-radius: 0;
+  }
+  .w-paper .tile {
+    grid-row: span 2;
+  }
+}

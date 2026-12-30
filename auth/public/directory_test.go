@@ -190,7 +190,7 @@ func TestFrontPagePutsChaptersAtTheirPart(t *testing.T) {
 		t.Error("the front page shows a private article or an index among the newest")
 	}
 	// None of the chosen articles exists here, so their parts are left out as a whole.
-	for _, gone := range []string{"data-path=", "data-trace=", "在机器上量过的", "从遇到的问题进", "图上还没有位置", "787.79", "style=", "<script>"} {
+	for _, gone := range []string{"data-path=", "data-trace=", "代表作", "从遇到的问题进", "图上还没有位置", "787.79", "style=", "<script>"} {
 		if strings.Contains(front, gone) {
 			t.Errorf("front page has %q", gone)
 		}

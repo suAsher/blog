@@ -1,6 +1,7 @@
 package public
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -24,12 +25,12 @@ func shown(id, title, result, cost string) fieldCard {
 
 func TestTheLeadIsDrawnOnlyWhileItsArticleSaysSo(t *testing.T) {
 	lead := shown(leadCase, "GB300 实测 05｜铺满整柜", "从 336.72 增至 2185.85 tok/s，为 6.49 倍", "每卡变慢")
-	index := library{field: []fieldCard{shown(rowCases[1], "GB300 实测 06｜吞吐", "快了", "首字更慢"), lead}}
+	index := library{field: []fieldCard{shown("a", "GB300 实测 06｜吞吐", "快了", "首字更慢"), lead}}
 	yes, no := func(string, ...string) bool { return true }, func(string, ...string) bool { return false }
 
 	var view frontPage
-	view.cases(index, yes)
-	if view.Lead == nil || view.Lead.Series() != "GB300 实测 05" || !strings.Contains(string(view.Lead.Head()), "铺满整柜") || view.Factor != "总输出为 6.49 倍" || len(view.Row) != 1 {
+	view.lead(index, yes)
+	if view.Lead == nil || view.Lead.Series() != "GB300 实测 05" || !strings.Contains(string(view.Lead.Head()), "铺满整柜") || view.Factor != "总输出为 6.49 倍" {
 		t.Errorf("%+v", view)
 	}
 	for _, picture := range []string{string(view.Wide), string(view.Small)} {
@@ -39,28 +40,71 @@ func TestTheLeadIsDrawnOnlyWhileItsArticleSaysSo(t *testing.T) {
 	}
 
 	view = frontPage{}
-	view.cases(index, no)
+	view.lead(index, no)
 	if view.Lead == nil || view.Wide != "" || view.Factor != "" {
 		t.Error("without its figures the card stands with its own words")
 	}
 
-	// Nothing chosen is public: the first that names a cost stands in.
 	view = frontPage{}
-	view.cases(library{field: []fieldCard{shown("a", "甲", "快", ""), shown("b", "乙", "快", "更贵")}}, yes)
-	if view.Lead != nil || len(view.Row) != 1 || view.Row[0].ID != "b" {
-		t.Errorf("%+v", view.Row)
+	if view.lead(library{field: index.field[:1]}, yes); view.Lead != nil {
+		t.Error("no other measurement stands in for it")
+	}
+}
+
+func TestWorksShowOnlyWhatIsPublicAndSaid(t *testing.T) {
+	known := map[string]listRow{}
+	add := func(id, title string) {
+		row := listRow{Place: "一章"}
+		row.ID, row.Title = id, title
+		known[id] = row
+	}
+	first, second := measuredWorks[0].picks[0], measuredWorks[1].picks[0]
+	add(first.id, "GB300 实测 12｜九十二个测点")
+	add(second.id, "GB300 实测 03｜回落")
+	add(workedOut[0], "先算清缓存")
+	asked := map[string][]string{}
+	var view frontPage
+	view.works(known, func(id string, figures ...string) bool { asked[id] = figures; return id == first.id })
+	if len(view.Works) != 2 || len(view.Works[0].Works) != 1 || len(view.Works[1].Works) != 1 || view.Measured != 2 || len(view.Worked) != 1 {
+		t.Fatalf("%+v", view)
+	}
+	drawn := view.Works[0].Works[0]
+	if drawn.Series() != "GB300 实测 12" || strings.Count(string(drawn.Bars), "<rect") != 2 || !strings.Contains(string(drawn.Bars), first.main[1]) {
+		t.Errorf("%+v", drawn)
+	}
+	if bare := view.Works[1].Works[0]; bare.Bars != "" || bare.Of != "" {
+		t.Error("figures the article does not say are not drawn")
+	}
+	if len(asked[first.id]) != 2 || asked[first.id][0] != first.base[1] {
+		t.Error("both values are looked for as they are shown")
+	}
+	view = frontPage{}
+	if view.works(map[string]listRow{}, nil); view.Works != nil || view.Worked != nil || view.Measured != 0 {
+		t.Error("nothing public, nothing shown")
 	}
 }
 
 func TestEveryPickIsAnArticleID(t *testing.T) {
-	ids := append([]string{leadCase}, rowCases...)
+	works := append([]string{leadCase}, workedOut...)
+	for _, group := range measuredWorks {
+		for _, p := range group.picks {
+			works = append(works, p.id)
+		}
+	}
+	if len(works) != 20 {
+		t.Errorf("%d works were chosen", len(works))
+	}
+	ids := slices.Clone(works)
 	for _, p := range paths {
 		ids = append(ids, p.article)
 	}
 	for _, p := range problems {
 		ids = append(ids, p.articles...)
 	}
-	for _, id := range ids {
+	for i, id := range ids {
+		if i < len(works) && slices.Contains(ids[:i], id) || slices.Contains(works, id) && i >= len(works)+len(paths) {
+			t.Errorf("%q stands on the page twice", id)
+		}
 		if len(id) != 32 || strings.Trim(id, "0123456789abcdef") != "" {
 			t.Errorf("%q", id)
 		}

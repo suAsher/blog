@@ -17,7 +17,6 @@ import (
 
 const (
 	freshSize = 6
-	rowSize   = 3
 	// The description of the site when it has none of its own.
 	summary = "GPU 集群怎样跑起来、又慢在哪里：从网口、GPU 到训练和推理，实测都写明条件和没有测到的部分。"
 )
@@ -30,8 +29,6 @@ var (
 	leadCase  = "14765fdb70a9344e013973c03d6380c3"
 	leadSteps = []trayStep{{1, "336.72"}, {2, "624.56"}, {4, "994.86"}, {8, "1611.28"}, {16, "2137.55"}, {18, "2185.85"}}
 
-	rowCases = []string{"3b92a8f35e566fe62cc71a6c5cdcc241", "1c0aa61b88d246ec3e11ef80dc1d0da7", "1227358674e8bc842c26189f6670af89"}
-
 	// Three ways through the drawing, each told by the article that measured it.
 	paths = []struct {
 		key, name, article string
@@ -43,16 +40,17 @@ var (
 	}
 
 	// What a reader notices first, from the top of the machine to its bottom.
+	// None of these stands among the chosen works above them.
 	problems = []struct {
 		name, slice string
 		articles    []string
 	}{
 		{"首字变慢", "infer", []string{"9fb15aeb70be268f7903cdae8815a316", "5e7bd47bc62ae886f67ead02b8617d28", "8ce7744b20d947622fd6bb445ea122d3"}},
-		{"任务一直排队", "train", []string{"aef4d140ddb3c2bd94441e070d8c14d8", "800fb24e759fdc8ce8cd84beb4a6d70c", "0543d15f798f3e2c7fff02a4a14d3b95"}},
-		{"容器被杀掉", "box", []string{"1edfa84406e6880c9656dc7f31f2bd85", "cf5fc9a4ed2e3a447522f4928c9983ae", "5cb06295eeec8c47dbcfeefadd1aaf0a"}},
+		{"任务一直排队", "train", []string{"aef4d140ddb3c2bd94441e070d8c14d8", "800fb24e759fdc8ce8cd84beb4a6d70c", "86bcdc074b6f7382a5a4faa60ed1b2fc"}},
+		{"容器被杀掉", "box", []string{"0053501a6606a1016ade13fb144ed8c0", "cf5fc9a4ed2e3a447522f4928c9983ae", "5cb06295eeec8c47dbcfeefadd1aaf0a"}},
 		{"带宽只有一半", "port", []string{"6e2ee4578070cb59da1997d7b3989260", "80d93af45cc4b21286c496501063778f", "ceb92dcc4e6a8df291aabb022d19c14c"}},
-		{"显存不够用", "gpu", []string{"a3c35d31af40a671c3ab886c82b68067", "cd5ad3dffae426fb775091d40f337842", "908ce30f6fe6e6e2dd3ea190e0a774cb"}},
-		{"指标查不到，告警没响", "watch", []string{"08b93eaf218eecf60942cb61e6a6bd87", "87d69813f5f864106190efe285ae85ab", "d152e12b6947cb1b747dc3ec9933ed1e"}},
+		{"显存不够用", "gpu", []string{"a3c35d31af40a671c3ab886c82b68067", "cd5ad3dffae426fb775091d40f337842", "2d8d8221424ab7799f35e617c214726f"}},
+		{"指标查不到，告警没响", "watch", []string{"08b93eaf218eecf60942cb61e6a6bd87", "87d69813f5f864106190efe285ae85ab", "533d4af7fe52601dab99cdbc3d6b711a"}},
 	}
 )
 
@@ -65,7 +63,9 @@ type frontPage struct {
 	Lead          *frontCase
 	Wide, Small   template.HTML // the picture of the lead
 	Factor        string
-	Row           []frontCase
+	Works         []frontGroup
+	Measured      int       // how many of the works are measurements
+	Worked        []listRow // the works that are worked through on paper
 	Cases         int
 	Problems      []frontProblem
 	Newest        []listRow
@@ -144,7 +144,8 @@ func (h *Handler) front(index library) *frontPage {
 	if len(view.Paths) > 0 {
 		view.HasReading, view.StartingTrace = true, view.Paths[0].Key
 	}
-	view.cases(index, says)
+	view.lead(index, says)
+	view.works(known, says)
 	for _, p := range problems {
 		one := frontProblem{Name: p.name, Slice: plate.Slice(p.slice)}
 		for _, id := range p.articles {
@@ -219,40 +220,24 @@ func (view *frontPage) chapters(index library) {
 	}
 }
 
-// cases picks the measurements. When none of the chosen ones is shown, the
-// first that name a cost stand in for them.
-func (view *frontPage) cases(index library, says func(string, ...string) bool) {
-	find := func(id string) *frontCase {
-		for _, c := range index.field {
-			if c.ID == id {
-				return &frontCase{c}
-			}
-		}
-		return nil
-	}
-	if view.Lead = find(leadCase); view.Lead != nil {
-		figures := []string{}
-		for _, s := range leadSteps {
-			figures = append(figures, s.output)
-		}
-		if says(leadCase, figures...) {
-			view.Wide, view.Small = drawTrays(leadSteps, false), drawTrays(leadSteps, true)
-			if factor := "为 6.49 倍"; strings.Contains(view.Lead.Result, factor) {
-				view.Factor = "总输出" + factor
-			}
+// lead draws the measurement in front while its article still says the figures.
+func (view *frontPage) lead(index library, says func(string, ...string) bool) {
+	for _, c := range index.field {
+		if c.ID == leadCase {
+			view.Lead = &frontCase{c}
 		}
 	}
-	for _, id := range rowCases {
-		if c := find(id); c != nil {
-			view.Row = append(view.Row, *c)
-		}
-	}
-	if view.Lead != nil || len(view.Row) > 0 {
+	if view.Lead == nil {
 		return
 	}
-	for _, c := range index.field {
-		if c.Cost != "" && len(view.Row) < rowSize {
-			view.Row = append(view.Row, frontCase{c})
+	figures := []string{}
+	for _, s := range leadSteps {
+		figures = append(figures, s.output)
+	}
+	if says(leadCase, figures...) {
+		view.Wide, view.Small = drawTrays(leadSteps, false), drawTrays(leadSteps, true)
+		if factor := "为 6.49 倍"; strings.Contains(view.Lead.Result, factor) {
+			view.Factor = "总输出" + factor
 		}
 	}
 }
@@ -267,7 +252,7 @@ const cabinet, trayCards = 18, 4
 // drawTrays shows each run as the trays that took part, of the eighteen in the
 // cabinet, and its output on one ruler that begins at zero.
 func drawTrays(steps []trayStep, small bool) template.HTML {
-	width, names, square, space, height, bar, value := 1280.0, 70.0, 13.0, 6.0, 48.0, 32.0, 150.0
+	width, names, square, space, height, bar, value := 600.0, 54.0, 9.0, 3.0, 42.0, 26.0, 118.0
 	if small {
 		width, names, square, space, height, bar, value = 350, 46, 5, 1.5, 32, 18, 66
 	}
@@ -300,7 +285,7 @@ func drawTrays(steps []trayStep, small bool) template.HTML {
 		if i == 0 || i == len(steps)-1 {
 			class = "b-main" // the two the card itself names
 		}
-		away, down := 14.0, 9.0
+		away, down := 10.0, 7.0
 		if small {
 			away, down = 6, 5
 		} else {

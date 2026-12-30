@@ -6,7 +6,7 @@ const all = <T extends Element>(what: string, within: ParentNode = document) => 
  * stands one text at a time: while a chapter is pointed at, no path is drawn and
  * none is pressed, and leaving it gives the path back. */
 export function initFront() {
-  all<HTMLElement>('.m-lead h3 .ph, .m-row h3 .ph').forEach((phrase) => wordWrap(phrase));
+  all<HTMLElement>('.m-lead h3 .ph, .w-group h4 .ph').forEach((phrase) => wordWrap(phrase));
   const plates = document.querySelector<HTMLElement>('.plates'), reads = plates?.querySelector('.reads');
   if (!plates || !reads) return;
   const texts = [...reads.children] as HTMLElement[], picks = all<HTMLButtonElement>('[data-path]', plates), names = all<SVGAElement>('.lk', plates);

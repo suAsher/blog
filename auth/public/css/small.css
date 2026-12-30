@@ -71,19 +71,6 @@
   .s-list {
     grid-template-columns: 1fr 1fr;
   }
-  .m-row {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    margin-inline: calc(var(--edge) * -1);
-    padding-inline: var(--edge);
-    scroll-padding-inline: var(--edge);
-    scrollbar-width: none;
-  }
-  .m-row > article {
-    flex: 0 0 min(400px, 82vw);
-    scroll-snap-align: start;
-  }
 }
 @media (min-width: 900px) and (max-width: 1239px) {
   .plate-wide {
@@ -447,10 +434,6 @@
   }
   .m-lead h3 {
     font-size: max(12px, 1.5rem);
-  }
-  .m-row h3,
-  .m-row .figure {
-    min-height: 0;
   }
   .is-article header .board,
   .crumb a:nth-child(3),

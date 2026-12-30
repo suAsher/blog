@@ -1,7 +1,7 @@
 {
   "name": "asher-knowledge-space",
   "private": true,
-  "version": "2.4.2",
+  "version": "2.5.0",
   "type": "module",
   "engines": {
     "node": ">=22.23.4"

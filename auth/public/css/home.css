@@ -159,9 +159,8 @@
   padding-bottom: 40px;
 }
 
-/* 实测：一张大卡，三张小组件 */
-.m-lead,
-.m-row > article {
+/* 实测：代表作里的那张大卡 */
+.m-lead {
   position: relative;
   background: var(--card);
   border-radius: var(--r-card);
@@ -192,32 +191,7 @@
   margin-top: 18px;
   align-items: start;
 }
-.m-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 16px;
-}
-.m-row > article {
-  display: flex;
-  flex-direction: column;
-  padding: 22px 22px 20px;
-}
-.m-row h3 {
-  font-size: max(12px, 1.25rem);
-  line-height: 1.35;
-  margin: 3px 0 14px;
-  min-height: 2.7em;
-}
-.m-row .figure {
-  min-height: 124px;
-  margin-bottom: 12px;
-}
-.m-row .void {
-  margin-top: auto;
-  padding-top: 14px;
-}
-:is(.m-lead, .m-row, .card) h3 a::after {
+:is(.m-lead, .card) h3 a::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -424,9 +398,6 @@ dd {
 }
 .chart + .chart {
   margin-top: 16px;
-}
-.m-row .chart {
-  margin-bottom: 14px;
 }
 .bars {
   width: 100%;
