@@ -1,4 +1,5 @@
 import { announce, control, edges, hide, make, stickyTop, watchEdges } from './dom';
+import { chooseRows, comparable } from './rows';
 import { openViewer } from './viewer';
 
 /** Rough width of a text in Chinese characters. */
@@ -95,7 +96,8 @@ export function enhanceTables(root: ParentNode): void {
     const hint = make('span', 'table-hint');
     hint.setAttribute('aria-hidden', 'true');
     const start = control('返回首列', 'code-tool', () => { area.scrollLeft = 0; announce('已回到首列'); });
-    const view = control('查看全表', 'code-tool', () => {
+    const side = regular && comparable(table);
+    const enlarge = (choosing: boolean, from: HTMLElement) => {
       const copy = table.cloneNode(true) as HTMLTableElement;
       copy.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
       const frame = make('div', 'prose');
@@ -107,13 +109,25 @@ export function enhanceTables(root: ParentNode): void {
       // The same column and the same row as on the page.
       const column = columnOf(area, table), edge = Math.max(0, stickyTop()) + 8, row = [...table.rows].findIndex((one) => one.getBoundingClientRect().bottom > edge);
       const back = control('返回首列', 'viewer-button', () => { body.scrollLeft = 0; });
-      openViewer({ kind: 'sheet', title, content: frame, tools: [back] }, view);
+      const tools: HTMLElement[] = [back];
+      let begin = () => { /* Only where rows can be chosen. */ };
+      if (side) {
+        const rows = chooseRows(body, copy, title, () => pin(body, copy, named, edges(body).overflows)), open = control('选行对照', 'viewer-button', () => begin());
+        begin = () => { open.classList.add('is-aside'); back.classList.add('is-aside'); rows.strip.hidden = false; rows.start(); };
+        rows.strip.hidden = true;
+        rows.whenDone(() => { open.classList.remove('is-aside'); back.classList.remove('is-aside'); rows.strip.hidden = true; open.focus({ preventScroll: true }); });
+        tools.push(open, rows.strip);
+      }
+      openViewer({ kind: 'sheet', title, content: frame, tools }, from);
       watchEdges(body, copy, (now) => { pin(body, copy, named, now.overflows); back.hidden = !now.before; body.classList.toggle('more-left', now.before); body.classList.toggle('is-wide', now.overflows); });
       showColumn(body, copy, column);
       if (row > 1) body.scrollTop += copy.rows[row].getBoundingClientRect().top - body.getBoundingClientRect().top - copy.rows[0].getBoundingClientRect().height;
       keepColumn(body, copy, column);
-    });
-    bar.append(hint, start, view);
+      if (choosing) begin();
+    };
+    const view = control('查看全表', 'code-tool', () => enlarge(false, view)), pair = control('选行对照', 'code-tool', () => enlarge(true, pair));
+    pair.hidden = !side;
+    bar.append(hint, start, pair, view);
     bar.hidden = true;
     box.append(bar);
     watchEdges(area, table, (now) => {
@@ -124,7 +138,8 @@ export function enhanceTables(root: ParentNode): void {
       area.classList.toggle('more-left', now.before); area.classList.toggle('is-wide', now.overflows);
       hint.textContent = now.after ? '右侧还有内容 →' : '';
       hide(start, !now.before, view);
-      bar.hidden = !(now.overflows || long);
+      bar.hidden = !(now.overflows || long || side);
+      hide(view, !(now.overflows || long), pair);
       if (now.overflows) area.tabIndex = 0; else area.removeAttribute('tabindex');
     });
     keepColumn(area, table);

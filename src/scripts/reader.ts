@@ -6,6 +6,7 @@ import { reviewedToday, reviewUndoAction, type ReadingReviewAction } from '../li
 import { initReadingTools } from './reading-tools';
 import { enhanceContent } from './content-blocks';
 import { enhanceCode } from '../reader-kit/code';
+import { initLook } from '../reader-kit/look';
 import { enhanceTables } from '../reader-kit/table';
 
 export function initReader() {
@@ -175,6 +176,14 @@ document.addEventListener('keydown', event => {
 });
 
 if (body) { enhanceCode(body); enhanceTables(body); }
+const lookInside = document.getElementById('look-inside');
+if (body && lookInside) {
+  const look = initLook(body, [lookInside]);
+  document.addEventListener('keydown', event => {
+    if (event.key !== 's' || event.metaKey || event.ctrlKey || event.altKey || event.isComposing || (event.target as HTMLElement).closest('input,textarea,select,[contenteditable="true"]') || document.querySelector('dialog[open]')) return;
+    event.preventDefault(); look();
+  });
+}
 
 function saveProgress() {
   if (!pendingScroll || !id) return;
@@ -226,6 +235,8 @@ document.addEventListener('click', event => { if ((event.target as Element).clos
 document.addEventListener('keydown', event => { if ((/^(?:End|Home)$/.test(event.key) || (event.metaKey || event.ctrlKey) && /^Arrow(?:Down|Up)$/.test(event.key)) && !(event.target as Element).closest?.('input,textarea,select,[contenteditable]')) { jumped = true; readOn = 0; leapt = performance.now(); } }, { capture: true });
 let handled = -1000, leapt = -1000;
 for (const kind of ['wheel', 'touchmove', 'keydown'] as const) window.addEventListener(kind, event => { if (!(event instanceof KeyboardEvent) || event.key !== 'Enter' && event.key !== 'Tab') handled = performance.now(); }, { passive: true });
+// Taken somewhere by a found word or a link to lines: that is a look, not reading.
+window.addEventListener('asher:landed', () => { jumped = true; readOn = 0; leapt = performance.now(); });
 /** Opening an article is remembered as well, even when nothing is read on. */
 function visited() {
   if (!isMember() || !id || !/^[0-9a-f]{32}$/.test(id)) return;

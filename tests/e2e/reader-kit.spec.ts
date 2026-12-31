@@ -291,3 +291,98 @@ test("what is enlarged keeps the fold, the column and the names of the rows", as
     await expect(row.getByRole("button", { name: "放大查看公式" })).toBeFocused();
   } finally { await content.cleanup(); await visitor.close(); }
 });
+
+for (const site of ["blog", "articles"] as const) test(`${site}: words are found in the article, lines and rows are chosen, copied and shared`, async ({ page, browser, context, baseURL }) => {
+  test.slow();
+  const content = new ContentHarness(context.request, baseURL!), rows = "| 模型 | 输入 token | 输出 token | 首字 P95 |\n|---|---:|---:|---:|\n| 甲 | 128 | 128 | 239.88 ms |\n| 甲二 | 1024 | 1024 | 264.14 ms |\n| 甲三 | 4096 | 1024 | 939.24 ms |\n| 甲四 | 32768 | 1024 | 10363.26 ms |";
+  const guests = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: page.viewportSize()!, reducedMotion: "reduce" }), guest = site === "blog" ? await guests.newPage() : page;
+  await copies(guest);
+  try {
+    const errors: string[] = []; guest.on("pageerror", (error) => errors.push(error.message));
+    const doc = await content.action(await content.create({ ...sampleContent("查找选行对照", `## 开头\n\n先看 KV Cache。\n\n${"一段很长的话。".repeat(120)}\n\n## 代码\n\n\`\`\`go\n${CODE}\n\`\`\`\n\n## 表格\n\n${rows}\n\n${"又一段话。".repeat(120)}\n\n## 结尾\n\n最后再说一次 ｋｖ　cache，和逐行说明。`), visibility: "public" }), "publish");
+    await expect.poll(async () => (await guest.goto(`/${site}/${doc.id}/`))?.status(), { timeout: 40000 }).toBe(200);
+    const body = guest.locator(site === "blog" ? ".prose" : "#article-body"), tool = body.locator(".code-pick").first();
+    await expect(tool).toBeAttached({ timeout: 20000 });
+
+    /* Finding */
+    await guest.keyboard.press("s");
+    const look = guest.getByRole("search", { name: "本文查找" }), field = look.getByRole("searchbox");
+    await expect(field).toBeFocused();
+    await field.fill("kv cache");
+    await expect(look.getByRole("status")).toHaveText("1 / 2");
+    const top = await guest.evaluate(() => scrollY);
+    await field.press("Enter");
+    await expect(look.getByRole("status")).toHaveText("2 / 2");
+    await expect.poll(() => guest.evaluate(() => scrollY)).toBeGreaterThan(top + 300);
+    await expect(body.getByText("最后再说一次")).toBeInViewport();
+    if (await look.locator(".look-list").isHidden()) await look.getByRole("button", { name: "列表" }).click();
+    await expect(look.locator(".look-head")).toHaveText(["开头", "结尾"]);
+    await field.fill("unexpected");
+    await expect(look.locator(".look-list small")).toHaveText("代码 1 · 第 5 行");
+    await field.fill("没有这个词"); await expect(look.getByRole("status")).toHaveText("没有");
+    await field.fill("逐行说明"); await expect(look.getByRole("status")).toHaveText("1 / 61");
+    await field.press("Escape");
+    await expect(look).toHaveCount(0);
+    await guest.getByRole("button", { name: "回到查找前的位置" }).click();
+    await expect.poll(() => guest.evaluate(() => scrollY)).toBe(0);
+
+    /* Lines */
+    const box = guest.locator(".code-container").first(), strip = box.locator(".line-strip");
+    await box.evaluate((node) => scrollBy({ top: node.getBoundingClientRect().top - 140, behavior: "instant" }));
+    await tool.evaluate((button: HTMLButtonElement) => button.click());
+    const rail = box.getByRole("slider", { name: /选行/ });
+    await expect(rail).toBeFocused();
+    const spot = async (line: number) => { const at = (await box.locator(".code-numbers > i").nth(line - 1).boundingBox())!; return [at.x + at.width / 2, at.y + at.height / 2] as const; };
+    await guest.mouse.move(...await spot(3)); await guest.mouse.down(); await guest.mouse.move(...await spot(6), { steps: 5 }); await guest.mouse.up();
+    await expect(rail).toHaveAttribute("aria-valuetext", "第 3–6 行");
+    await guest.keyboard.press("Shift+ArrowUp");
+    await expect(rail).toHaveAttribute("aria-valuetext", "第 3–5 行");
+    expect(await guest.evaluate(() => String(getSelection()))).toBe("");
+    await strip.getByRole("button", { name: "复制这几行" }).click();
+    expect(await copied(guest)).toBe(CODE.split("\n").slice(2, 5).join("\n"));
+    await strip.getByRole("button", { name: "复制链接" }).click();
+    await expect.poll(() => copied(guest)).toContain("#code-1.L3-5.");
+    const link = new URL((await copied(guest))!);
+    expect(link.search).toBe("");
+    // Refused, the address is there to be copied by hand.
+    await guest.evaluate(() => { (window as unknown as { refuse?: boolean }).refuse = true; });
+    await strip.getByRole("button").nth(1).click();
+    await expect(strip.locator(".line-address")).toContainText("#code-1.L3-5.");
+    await guest.evaluate(() => { (window as unknown as { refuse?: boolean }).refuse = false; });
+    await rail.press("Escape"); await expect(strip).toBeHidden(); await expect(box.locator(".code-numbers")).toHaveCount(0);
+
+    /* The same lines, larger; and opened from the link. */
+    await guest.goto("about:blank"); await guest.goto(link.pathname + link.hash);
+    await expect(strip.locator("b")).toContainText("第 3–5 行", { timeout: 20000 });
+    await expect(box.locator(".code-picked")).toBeInViewport();
+    await expect(guest.locator(".line-say")).toHaveCount(0);
+    await box.locator(".code-view").evaluate((button: HTMLButtonElement) => { button.hidden = false; button.click(); });
+    await expect(guest.locator(".viewer .line-strip b")).toContainText("第 3–5 行");
+    await guest.keyboard.press("Escape"); await expect(guest.locator(".viewer")).toBeHidden();
+    // The text was changed since: that is said, and the lines are not passed off as the old ones.
+    await guest.goto("about:blank"); await guest.goto(link.pathname + link.hash.replace(/.{7}$/, "0000000"));
+    await expect(guest.locator(".line-say")).toContainText("改过", { timeout: 20000 });
+
+    /* Rows */
+    const table = guest.locator(".table-box");
+    await table.getByRole("button", { name: "选行对照" }).click();
+    const view = guest.locator(".viewer"), lay = view.getByRole("button", { name: "对照这两行" });
+    await expect(lay).toBeDisabled();
+    await view.getByRole("row", { name: /4096/ }).click(); await view.getByRole("checkbox").nth(1).check();
+    await expect(view.locator(".line-strip b")).toHaveText("已选 2 行");
+    await view.getByRole("button", { name: "复制所选" }).click();
+    expect(await copied(guest)).toBe("模型\t输入 token\t输出 token\t首字 P95\n甲二\t1024\t1024\t264.14 ms\n甲三\t4096\t1024\t939.24 ms");
+    await lay.click();
+    await expect(view.locator(".pair-sum")).toHaveText("2 项不同：输入 token、首字 P95");
+    await expect(view.locator(".row-pair tbody tr")).toHaveCount(3);
+    await view.getByRole("button", { name: "只看不同的" }).click();
+    await expect(view.locator(".row-pair tbody tr:visible")).toHaveCount(2);
+    await view.getByRole("button", { name: "复制对照" }).click();
+    expect(await copied(guest)).toBe("项目\t甲二\t甲三\n输入 token\t1024\t4096\n首字 P95\t264.14 ms\t939.24 ms");
+    await view.getByRole("button", { name: "换两行" }).click();
+    await expect(view.locator(".line-strip b")).toHaveText("选两行来对照");
+    await guest.keyboard.press("Escape");
+    expect(await table.locator("input").count()).toBe(0);
+    expect(errors).toEqual([]);
+  } finally { await content.cleanup(); await guests.close(); }
+});

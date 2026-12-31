@@ -130,7 +130,7 @@ for (const find of all('[data-find]')) find.addEventListener('click', (event) =>
 });
 
 /* The keys, and the table that explains and can switch them off. */
-const KEYS = [['/', '打开搜索'], ['c', '看全部主题'], ['j k', '下一节、上一节；工程现场是下一张、上一张'], ['[ ]', '上一篇、下一篇；列表是上一页、下一页'], ['t', '换外观：跟随系统、浅色、深色'], ['?', '打开这张表'], ['Esc', '关闭，回到原来的地方']];
+const KEYS = [['/', '打开搜索'], ['s', '在打开的文章里查找'], ['c', '看全部主题'], ['j k', '下一节、上一节；工程现场是下一张、上一张'], ['[ ]', '上一篇、下一篇；列表是上一页、下一页'], ['t', '换外观：跟随系统、浅色、深色'], ['?', '打开这张表'], ['Esc', '关闭，回到原来的地方']];
 const off = () => { try { return localStorage.getItem('asher-keys') === 'off'; } catch { return false; } };
 let table: HTMLDialogElement | undefined;
 function keys() {
@@ -161,7 +161,7 @@ addEventListener('keydown', (event) => {
   const at = document.activeElement;
   if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing || off() || one('dialog[open]') || at?.matches('input, textarea, select, [contenteditable]')) return;
   const act = ({
-    '/': one('[data-find]') && search, c: nav && (() => location.assign('/blog/catalog/')), '?': keys, t: () => choose(NEXT[mode()]), j: () => step(1), k: () => step(-1),
+    '/': one('[data-find]') && search, s: one('[data-look]') && (() => dispatchEvent(new CustomEvent('asher:look'))), c: nav && (() => location.assign('/blog/catalog/')), '?': keys, t: () => choose(NEXT[mode()]), j: () => step(1), k: () => step(-1),
     '[': () => one('.pager [rel="prev"], .pages [rel="prev"]')?.click(), ']': () => one('.pager [rel="next"], .pages [rel="next"]')?.click(),
   } as Record<string, (() => void) | null | undefined>)[event.key];
   if (act) { event.preventDefault(); act(); }

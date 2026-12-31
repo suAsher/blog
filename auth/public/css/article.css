@@ -512,3 +512,43 @@
 .conds:not([open]) summary::after {
   content: "，点开看";
 }
+/* 本文查找的入口：跟着目录走 */
+.toc details {
+  position: relative;
+}
+.toc-look {
+  position: absolute;
+  z-index: 2;
+  top: -2px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--accent);
+}
+.toc-look:hover {
+  background: var(--fill);
+}
+.toc-look .ic {
+  width: 20px;
+  height: 20px;
+}
+.sheet-look {
+  width: 100%;
+  min-height: 46px;
+  margin: 4px 0 8px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--fill);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+}
+.is-article {
+  --pick-bg: var(--tint);
+}

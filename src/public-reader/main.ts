@@ -6,6 +6,7 @@ import { wordWrap } from '../reader-kit/headline';
 import { enhanceCode } from '../reader-kit/code';
 import { enhanceImages } from '../reader-kit/image';
 import { enhanceTables } from '../reader-kit/table';
+import { initLook } from '../reader-kit/look';
 import { initLeaving, initPanel, initSharing } from '../reader-kit/nav';
 import { rememberArticle } from '../reader-kit/recent';
 import { initRoute } from './route';
@@ -88,6 +89,14 @@ function markEdges(root: ParentNode) {
 
 if (body && !body.dataset.kit) {
   body.dataset.kit = 'ready';
+  /* Finding words: from the tools under the title, beside the contents, which
+     stay in sight, and by a key. */
+  const head = document.querySelector('.toc summary'), near = control('', 'toc-look', () => undefined, '本文查找');
+  near.innerHTML = document.querySelector('[data-look] svg')?.outerHTML || '';
+  near.title = '本文查找';
+  if (head && near.firstChild) head.after(near);
+  const look = initLook(body, [...document.querySelectorAll<HTMLElement>('[data-look], .toc-look')]);
+  addEventListener('asher:look', () => look());
   // Headings end their lines between words, as the title does.
   body.querySelectorAll<HTMLElement>('h2, h3, h4').forEach((heading) => { if (!heading.firstElementChild) wordWrap(heading); });
   body.querySelectorAll<HTMLInputElement>('li > input').forEach((box) => box.setAttribute('aria-label', box.parentElement!.textContent!.trim()));

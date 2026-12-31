@@ -36,7 +36,10 @@ export function initReading() {
       const box = sheet = make('dialog', 'sheet-toc'), copy = list.cloneNode(true) as HTMLElement, title = make('h2', '', '本文目录');
       title.id = 'sheet-toc-title';
       box.setAttribute('aria-labelledby', title.id);
-      box.append(title, copy);
+      const find = make('button', 'sheet-look', '本文查找');
+      find.type = 'button';
+      find.addEventListener('click', () => { box.close(); dispatchEvent(new CustomEvent('asher:look')); });
+      box.append(title, find, copy);
       box.addEventListener('click', (event) => { if (event.target === box || (event.target as Element).closest('a')) box.close(); });
       document.body.append(box);
       box.showModal();

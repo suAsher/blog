@@ -1,4 +1,5 @@
 import { announce, control, copyExact, hide, make, onResize, stickyTop, watchEdges } from './dom';
+import { openLines, pickLines, remember, type Lines, type Picker } from './lines';
 import { openViewer } from './viewer';
 
 /** Logs, output and drawings keep their columns; folding them is a choice with a warning. */
@@ -72,6 +73,10 @@ function markLines(pre: HTMLElement, code: Element, on: boolean) {
   pre.append(layer);
 }
 
+/** Where an article stands for others: without the route or anything of the reader's own. */
+const address = () => document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href || location.origin + location.pathname;
+const topsOf = (code: Element) => () => lineStarts(code).map(topOf);
+
 const SIZE = 'asher-code-size-v1', SIZES = [12, 13, 14, 16, 18, 21, 24];
 /** Which line stands at a height of the window. */
 function lineAt(code: Element, edge: number): number {
@@ -84,7 +89,7 @@ const topLine = (code: Element, index: number) => { const start = lineStarts(cod
 /** Where the text begins under the bar that stays on the page. */
 const underBar = () => { const bar = document.querySelector('.site-header'); return bar && /sticky|fixed/.test(getComputedStyle(bar).position) ? Math.max(0, bar.getBoundingClientRect().bottom) : 0; };
 
-function sheet(container: HTMLElement, code: Element, title: string, from: HTMLElement, source: string) {
+function sheet(container: HTMLElement, code: Element, title: string, from: HTMLElement, source: string, number: number, onPage?: Picker) {
   const pre = make('pre');
   // The same lines, as far to the right, as on the page.
   const inPage = container.querySelector('pre')!, at = lineAt(code, Math.max(underBar() + 8, inPage.getBoundingClientRect().top)), aside = inPage.scrollLeft;
@@ -108,9 +113,9 @@ function sheet(container: HTMLElement, code: Element, title: string, from: HTMLE
   fold.setAttribute('aria-pressed', String(body.classList.contains('is-folded')));
   const start = control('返回行首', 'viewer-button', () => { pre.scrollLeft = 0; });
   const copy: HTMLButtonElement = control('复制代码', 'viewer-button', () => void copyExact(source, copy, copyCode));
-  let numbered = true, size = 14;
+  let numbered = true, size = 14, picker: Picker | undefined;
   try { size = SIZES.find((one) => String(one) === localStorage.getItem(SIZE)) || 14; } catch { /* The usual size. */ }
-  const redraw = () => { markFolds(pre, copyCode); markLines(pre, copyCode, numbered); };
+  const redraw = () => { markFolds(pre, copyCode); markLines(pre, copyCode, numbered || Boolean(picker?.on())); picker?.redraw(); };
   const resize = (by: number) => {
     const line = lineAt(copyCode, pre.getBoundingClientRect().top + 18);
     size = SIZES[Math.max(0, Math.min(SIZES.length - 1, SIZES.indexOf(size) + by))];
@@ -125,7 +130,11 @@ function sheet(container: HTMLElement, code: Element, title: string, from: HTMLE
   numbers.setAttribute('aria-pressed', 'true');
   apply();
   watchEdges(pre, copyCode, (now) => hide(start, !now.before, copy));
-  openViewer({ kind: 'sheet', title, content: body, tools: [start, numbers, smaller, larger, fold, copy], closing: () => {
+  const pick = control('选行', 'viewer-button', () => picker!.start()), tools = [start, numbers, smaller, larger, fold, pick, copy];
+  pick.dataset.lines = '';
+  openViewer({ kind: 'sheet', title, content: body, tools, closing: () => {
+    const chosen = picker?.lines();
+    if (chosen && onPage) queueMicrotask(() => onPage.start(chosen));
     // Back on the page, the line that was read last stands under the bar.
     const line = lineAt(copyCode, pre.getBoundingClientRect().top + 18), left = pre.scrollLeft;
     if (line === at) return;
@@ -137,7 +146,11 @@ function sheet(container: HTMLElement, code: Element, title: string, from: HTMLE
       if (top < edge || top > innerHeight - 80) scrollBy({ top: top - edge, behavior: 'instant' });
     };
   } }, from);
+  picker = pickLines({ pre, code: copyCode, source, number, bar: pick.parentElement!, tools: () => tools, tool: 'viewer-button', tops: topsOf(copyCode), address,
+    numbers: (on) => { markLines(pre, copyCode, on || numbered); } });
   redraw();
+  const chosen: Lines | undefined = onPage?.lines();
+  if (chosen) picker.start(chosen);
   if (at > 0) pre.scrollTop += topLine(copyCode, at) - pre.getBoundingClientRect().top - 18;
   pre.scrollLeft = aside;
 }
@@ -145,6 +158,7 @@ function sheet(container: HTMLElement, code: Element, title: string, from: HTMLE
 /** Wraps one block with its bar. The public pages already carry the wrapper, so
  * the bar takes no new room when this runs. */
 export function enhanceCode(root: ParentNode): void {
+  let number = 0;
   root.querySelectorAll<HTMLElement>('pre').forEach((pre) => {
     const code = pre.querySelector('code');
     if (!code || pre.closest('.content-widget, .diagram-figure, .viewer') || code.matches('.language-mermaid, .language-chart')) return;
@@ -159,7 +173,7 @@ export function enhanceCode(root: ParentNode): void {
       // After the code, as it always was here: saved annotations rely on the order of the text.
       container.append(pre, bar);
     }
-    const box = container;
+    const box = container, mine = ++number;
     box.dataset.ready = 'true';
     const bar = box.querySelector<HTMLElement>('.code-bar')!;
     const label = bar.querySelector<HTMLElement>('.code-language');
@@ -179,15 +193,22 @@ export function enhanceCode(root: ParentNode): void {
       holdPlace(code, () => { folded = box.classList.toggle('is-folded'); if (folded) right = left; pre.scrollLeft = folded ? 0 : right; });
       fold.setAttribute('aria-pressed', String(folded));
       markFolds(pre, code);
+      picker.redraw();
       refresh();
       announce(folded ? `已折行，只改变显示，复制的仍是原文。${aligned ? '字符的对齐可能被打乱，再按一次恢复。' : ''}` : '已恢复原始排版');
     });
     fold.setAttribute('aria-pressed', 'false');
     fold.title = aligned ? '只改变显示。对齐的内容折行后可能错位' : '只改变显示，复制的仍是原文';
-    const view = control('放大', 'code-tool code-view', () => sheet(box, code, title(), view, source), '放大查看代码');
+    const view = control('放大', 'code-tool code-view', () => sheet(box, code, title(), view, source, mine, picker), '放大查看代码');
     const copy: HTMLButtonElement = control('复制代码', 'code-tool code-copy', () => void copyExact(source, copy, code));
+    const pick = control('选行', 'code-tool code-pick', () => picker.start(), '选行，可以复制或分享');
+    pick.dataset.lines = '';
+    pick.hidden = short;
     start.hidden = fold.hidden = view.hidden = true;
-    bar.append(hint, start, fold, view, copy);
+    bar.append(hint, start, fold, view, pick, copy);
+    const picker = pickLines({ pre, code, source, number: mine, bar, larger: () => view.click(), tools: () => [hint, start, fold, view, pick, copy, ...(label ? [label] : [])], tool: 'code-tool', tops: topsOf(code), address,
+      numbers: (on) => { markFolds(pre, code); markLines(pre, code, on); } });
+    remember(mine, source, pre, picker, topsOf(code));
     pre.setAttribute('role', 'region');
     if (!pre.hasAttribute('aria-label')) pre.setAttribute('aria-label', `${label?.textContent || 'CODE'} 代码，可横向滚动`);
     // Measured from the text itself, so the answer does not depend on the layout it chooses.
@@ -210,7 +231,10 @@ export function enhanceCode(root: ParentNode): void {
       if (box.clientWidth === width) return;
       width = box.clientWidth;
       markFolds(pre, code);
+      picker.redraw();
       refresh();
     });
   });
+  openLines();
 }
+if (typeof document !== 'undefined') addEventListener('hashchange', () => openLines());

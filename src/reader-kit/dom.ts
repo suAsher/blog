@@ -32,7 +32,7 @@ export function announce(message: string): void {
 }
 
 /** Copies the exact text, or selects it when the browser refuses. */
-export async function copyExact(text: string, button: HTMLButtonElement, fallback: Element): Promise<void> {
+export async function copyExact(text: string, button: HTMLButtonElement, fallback: Element | Range): Promise<void> {
   const label = button.dataset.label ||= button.textContent || '';
   const name = button.dataset.name ||= button.getAttribute('aria-label') || label;
   const turn = String(Number(button.dataset.turn || 0) + 1);
@@ -48,8 +48,8 @@ export async function copyExact(text: string, button: HTMLButtonElement, fallbac
       button.setAttribute('aria-label', name);
     }, 2000);
   } catch {
-    const range = document.createRange();
-    range.selectNodeContents(fallback);
+    const range = fallback instanceof Range ? fallback : document.createRange();
+    if (fallback instanceof Element) range.selectNodeContents(fallback);
     const selection = getSelection();
     selection?.removeAllRanges();
     selection?.addRange(range);
