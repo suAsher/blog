@@ -27,6 +27,9 @@ type authServer struct {
 	// Anonymous public pages use their own limiter so crawler traffic can never
 	// exhaust the owner's API budget.
 	public         http.Handler
+	members        http.Handler // the same pages for whoever has signed in, every article whole
+	store          *content.Store
+	requests       *requestStore
 	directory      http.Handler
 	field          http.Handler
 	ai             http.Handler
@@ -45,6 +48,7 @@ func newAuthServer(c credentials) *authServer {
 		panic(err)
 	}
 	return &authServer{credentials: c, users: users, sessions: make(map[[32]byte]session),
+		requests: &requestStore{now: time.Now, send: sendNotice},
 		attempts: make(map[string]attempt), apiRequests: make(map[string]attempt), publicRequests: make(map[string]attempt), hashSlots: make(chan struct{}, 4), now: time.Now}
 }
 
@@ -65,6 +69,12 @@ func (s *authServer) serve(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "请求较多，请稍后再试。", http.StatusTooManyRequests)
 			return
 		}
+		if s.members != nil && !public.StaticPath(r.URL.Path) {
+			if _, valid := s.authenticated(r); valid {
+				s.members.ServeHTTP(w, r)
+				return
+			}
+		}
 		s.public.ServeHTTP(w, r)
 		return
 	}
@@ -79,7 +89,7 @@ func (s *authServer) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch r.URL.Path {
-	case "/auth/login", "/auth/logout":
+	case "/auth/login", "/auth/logout", "/auth/join":
 		if r.Method != "POST" {
 			w.Header().Set("Allow", "POST")
 			fail(w, 405, "请使用登录表单")
@@ -91,6 +101,8 @@ func (s *authServer) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		if r.URL.Path == "/auth/login" {
 			s.login(w, r)
+		} else if r.URL.Path == "/auth/join" {
+			s.join(w, r)
 		} else {
 			s.logout(w, r)
 		}
@@ -106,7 +118,11 @@ func (s *authServer) serve(w http.ResponseWriter, r *http.Request) {
 				respond(w, 200, map[string]any{"authenticated": false})
 				return
 			}
-			respond(w, 200, map[string]any{"authenticated": true, "user": map[string]any{"id": user.ID, "username": user.Username, "role": user.Role, "elder": s.personOf(user).Elder}})
+			about := map[string]any{"id": user.ID, "username": user.Username, "role": user.Role, "elder": s.personOf(user).Elder}
+			if user.Role == roleAdmin {
+				about["waiting"] = s.requests.Count()
+			}
+			respond(w, 200, map[string]any{"authenticated": true, "user": about})
 			return
 		}
 		if valid {
@@ -168,6 +184,10 @@ func (s *authServer) login(w http.ResponseWriter, r *http.Request) {
 	}
 	user, ok := s.users.Authenticate(input.Username, input.Password)
 	if !ok {
+		if s.requests.Waiting(input.Username, input.Password) {
+			respondCode(w, http.StatusForbidden, "PENDING", "申请还在等管理员通过")
+			return
+		}
 		fail(w, 401, "账号或密码不正确")
 		return
 	}

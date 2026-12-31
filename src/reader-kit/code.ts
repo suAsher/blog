@@ -96,9 +96,13 @@ function sheet(container: HTMLElement, code: Element, title: string, from: HTMLE
   const body = make('div', 'viewer-code prose');
   body.append(pre);
   body.classList.toggle('is-folded', container.classList.contains('is-folded'));
+  let right = 0;
   const fold = control('折行', 'viewer-button', () => {
-    fold.setAttribute('aria-pressed', String(body.classList.toggle('is-folded')));
-    const line = lineAt(copyCode, pre.getBoundingClientRect().top + 18);
+    const line = lineAt(copyCode, pre.getBoundingClientRect().top + 18), left = pre.scrollLeft;
+    const folded = body.classList.toggle('is-folded');
+    fold.setAttribute('aria-pressed', String(folded));
+    if (folded) right = left;
+    pre.scrollLeft = folded ? 0 : right;
     redraw(); pre.scrollTop += topLine(copyCode, line) - pre.getBoundingClientRect().top - 18;
   });
   fold.setAttribute('aria-pressed', String(body.classList.contains('is-folded')));
@@ -168,9 +172,11 @@ export function enhanceCode(root: ParentNode): void {
     const hint = make('span', 'code-hint');
     hint.setAttribute('aria-hidden', 'true');
     const start = control('返回行首', 'code-tool code-start', () => { pre.scrollLeft = 0; announce('已回到行首'); });
+    let right = 0;
     const fold = control('折行', 'code-tool code-fold', () => {
       let folded = false;
-      holdPlace(code, () => { folded = box.classList.toggle('is-folded'); if (folded) pre.scrollLeft = 0; });
+      const left = pre.scrollLeft;
+      holdPlace(code, () => { folded = box.classList.toggle('is-folded'); if (folded) right = left; pre.scrollLeft = folded ? 0 : right; });
       fold.setAttribute('aria-pressed', String(folded));
       markFolds(pre, code);
       refresh();

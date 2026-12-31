@@ -1,4 +1,4 @@
-import { announce, control, hide, make, watchEdges } from './dom';
+import { announce, control, edges, hide, make, stickyTop, watchEdges } from './dom';
 import { openViewer } from './viewer';
 
 /** Rough width of a text in Chinese characters. */
@@ -26,6 +26,14 @@ export function namesRows(cells: string[]): boolean {
   return values.length > 1 && values.every((value) => value && measure(value) <= 14) && new Set(values).size === values.length;
 }
 
+/** How many of the first columns it takes to tell one row from another: one, or
+ * two together ("上限 1" and "占用中"); 0 when even two do not. */
+export function rowNames(rows: string[][]): 0 | 1 | 2 {
+  if (namesRows(rows.map((row) => row[0] || ''))) return 1;
+  const both = rows.map((row) => [row[0] || '', row[1] || ''].map((cell) => cell.trim()));
+  return both.length > 1 && both.every((pair) => pair.every((cell) => cell && measure(cell) <= 10)) && new Set(both.map((pair) => pair.join('\n'))).size === both.length ? 2 : 0;
+}
+
 const plain = (table: HTMLTableElement) => ![...table.querySelectorAll('th, td')].some((cell) => {
   const { colSpan, rowSpan } = cell as HTMLTableCellElement;
   return colSpan > 1 || rowSpan > 1;
@@ -38,6 +46,26 @@ function pin(scroller: HTMLElement, table: HTMLTableElement, named: boolean, ove
   const second = table.rows[0]?.cells[1]?.getBoundingClientRect().width || 0;
   // Pinning helps only while a whole column of figures still fits beside it.
   if (first <= scroller.clientWidth * 0.36 && first + second <= scroller.clientWidth) table.classList.add('is-pinned');
+}
+
+/** Which column stands first beside the pinned one, or that the last one was reached. */
+interface Column { index: number; end: boolean }
+const pinnedWidth = (table: HTMLTableElement) => { const first = table.rows[0]?.cells[0]; return first && getComputedStyle(first).position === 'sticky' ? first.getBoundingClientRect().width : 0; };
+function columnOf(scroller: HTMLElement, table: HTMLTableElement): Column | undefined {
+  if (scroller.scrollLeft <= 4) return undefined;
+  const from = scroller.getBoundingClientRect().left + scroller.clientLeft + pinnedWidth(table);
+  return { index: Math.max(1, [...table.rows[0].cells].findIndex((cell) => cell.getBoundingClientRect().left >= from - 4)), end: !edges(scroller).after };
+}
+function showColumn(scroller: HTMLElement, table: HTMLTableElement, column?: Column) {
+  const cell = column && table.rows[0]?.cells[column.index];
+  if (!cell || !edges(scroller).overflows) return;
+  scroller.scrollLeft = column.end ? scroller.scrollWidth : scroller.scrollLeft + cell.getBoundingClientRect().left - scroller.getBoundingClientRect().left - scroller.clientLeft - pinnedWidth(table);
+}
+/** Keeps the column in sight when the window is turned or its size changes. */
+function keepColumn(scroller: HTMLElement, table: HTMLTableElement, column = columnOf(scroller, table)) {
+  let width = scroller.clientWidth;
+  scroller.addEventListener('scroll', () => { if (scroller.clientWidth === width) column = columnOf(scroller, table); }, { passive: true });
+  new ResizeObserver(() => { if (scroller.clientWidth === width) return; width = scroller.clientWidth; const want = column; requestAnimationFrame(() => { showColumn(scroller, table, want); column = want; }); }).observe(scroller);
 }
 
 export function enhanceTables(root: ParentNode): void {
@@ -57,7 +85,8 @@ export function enhanceTables(root: ParentNode): void {
       for (const row of table.rows) [...row.cells].forEach((cell, column) => cell.classList.add(`cell-${kinds[column]}`));
       table.querySelectorAll('thead th:not([scope])').forEach((cell) => cell.setAttribute('scope', 'col'));
     }
-    const named = regular && (rows[0]?.length || 0) > 2 && namesRows(rows.slice(1).map((row) => row[0] || ''));
+    const names = regular && (rows[0]?.length || 0) > 2 ? rowNames(rows.slice(1)) : 0, named = names > 0;
+    if (names === 2) for (const row of table.rows) if (row.cells[1]) row.cells[0].dataset.also = row.cells[1].textContent!.trim();
     const heads = (rows[0] || []).map((head) => head.trim()).filter(Boolean);
     const title = `表格：${heads.slice(0, 4).join('、')}${heads.length > 4 ? '等' : ''}`;
     area.setAttribute('role', 'region');
@@ -75,9 +104,14 @@ export function enhanceTables(root: ParentNode): void {
       body.tabIndex = 0;
       body.setAttribute('aria-label', title);
       body.append(copy);
+      // The same column and the same row as on the page.
+      const column = columnOf(area, table), edge = Math.max(0, stickyTop()) + 8, row = [...table.rows].findIndex((one) => one.getBoundingClientRect().bottom > edge);
       const back = control('返回首列', 'viewer-button', () => { body.scrollLeft = 0; });
       openViewer({ kind: 'sheet', title, content: frame, tools: [back] }, view);
-      watchEdges(body, copy, (now) => { pin(body, copy, named, now.overflows); back.hidden = !now.before; });
+      watchEdges(body, copy, (now) => { pin(body, copy, named, now.overflows); back.hidden = !now.before; body.classList.toggle('more-left', now.before); body.classList.toggle('is-wide', now.overflows); });
+      showColumn(body, copy, column);
+      if (row > 1) body.scrollTop += copy.rows[row].getBoundingClientRect().top - body.getBoundingClientRect().top - copy.rows[0].getBoundingClientRect().height;
+      keepColumn(body, copy, column);
     });
     bar.append(hint, start, view);
     bar.hidden = true;
@@ -87,10 +121,12 @@ export function enhanceTables(root: ParentNode): void {
       const was = area.scrollLeft;
       pin(area, table, named, now.overflows);
       area.scrollLeft = was;
+      area.classList.toggle('more-left', now.before); area.classList.toggle('is-wide', now.overflows);
       hint.textContent = now.after ? '右侧还有内容 →' : '';
       hide(start, !now.before, view);
       bar.hidden = !(now.overflows || long);
       if (now.overflows) area.tabIndex = 0; else area.removeAttribute('tabindex');
     });
+    keepColumn(area, table);
   });
 }

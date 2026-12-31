@@ -304,7 +304,7 @@ function renderDetail() {
               ? "✓ 已读"
               : state[id]?.progress
                 ? `已读 ${Math.round(state[id].progress)}%`
-                : `${doc.readingMinutes} 分钟 →`,
+                : "→",
           ),
         );
       } else if (doc?.status === "draft") {

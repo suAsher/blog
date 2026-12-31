@@ -44,6 +44,7 @@ func shelve(t *testing.T, off func(string) bool) shelf {
 		"\n**直达小节**　[小节在这里](/articles/"+s.first+"/#小节)\n")
 	s.index = public("技术栈索引｜都在这里", "**平台**\n\n"+link(s.guide, "01　Kubernetes")+"\n---\n\n## 阅读路线\n\n### 1 · Service 从原理到排障\n\n"+
 		"1. [先看网关](/articles/"+s.third+"/)\n2. [再看端口](/articles/"+s.second+"/)\n")
+	_ = store.SetVisitorPolicy(content.VisitorPolicy{Other: content.VisitorWhole})
 	s.handler = New(store, Site{Origin: "https://blog.example", Title: "测试站", Author: "asher", Off: off})
 	s.handler.Count(s.count)
 	return s

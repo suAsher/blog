@@ -4,7 +4,7 @@ import { request as requestHTTP, get } from 'node:http';
 import { createServer as createTCPServer } from 'node:net';
 import { spawn, execFileSync } from 'node:child_process';
 import { randomBytes, pbkdf2Sync, createHash, X509Certificate } from 'node:crypto';
-import { mkdtemp, writeFile, readFile, rm, realpath, lstat, cp } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile, readFile, rm, realpath, lstat, cp } from 'node:fs/promises';
 import { resolve, join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -93,6 +93,12 @@ export async function startPrivateServer(options = {}) {
     const compiled = spawn('go', ['build', '-o', join(temporary, 'auth-service'), '.'], { cwd: join(root, 'auth'), env: { ...process.env, GOCACHE: '/tmp/asher-go-build', GOMODCACHE: '/tmp/asher-go-mod' }, stdio: 'ignore' });
     children.push(compiled);
     if (await new Promise((done, fail) => { compiled.once('exit', done); compiled.once('error', () => fail(new Error('Go 1.26+ is required for local QA.'))); }) !== 0) throw new Error('Local Go service build failed.');
+    // Tests read whole articles as a visitor unless they are about the limits.
+    if (options.visitor !== null) {
+      await mkdir(join(temporary, 'content'), { mode: 0o700, recursive: true });
+      await mkdir(join(temporary, 'content', 'state'), { mode: 0o700, recursive: true });
+      await writeFile(join(temporary, 'content', 'state', 'visitor.json'), options.visitor ?? '{"other":"whole"}', { mode: 0o600 });
+    }
     const auth = launch(join(temporary, 'auth-service'), [], { AUTH_CONFIG: join(temporary, 'auth.json'), AUTH_DATA_DIR: join(temporary, 'content'), AUTH_LISTEN: `127.0.0.1:${authPort}` });
     const previewArgs = [join(root, 'node_modules/astro/bin/astro.mjs'), 'preview', '--host', '127.0.0.1', '--port', String(previewPort), '--ignore-lock'];
     // Freeze the built files for this run so a later build cannot replace active assets.

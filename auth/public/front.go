@@ -222,7 +222,7 @@ func (view *frontPage) chapters(index library) {
 
 // lead draws the measurement in front while its article still says the figures.
 func (view *frontPage) lead(index library, says func(string, ...string) bool) {
-	for _, c := range index.field {
+	for _, c := range index.measured {
 		if c.ID == leadCase {
 			view.Lead = &frontCase{c}
 		}

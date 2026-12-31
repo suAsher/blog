@@ -3,9 +3,11 @@ import { openViewer } from './viewer';
 
 /** Every picture gets a visible way to enlarge it and shows its description. */
 export function enhanceImages(root: ParentNode): void {
+  const set: HTMLImageElement[] = [];
   root.querySelectorAll<HTMLImageElement>('img').forEach((image) => {
     if (image.dataset.ready || image.closest('.content-widget, .diagram-figure, .interactive-block, .explore-widget, button')) return;
     image.dataset.ready = 'true';
+    set.push(image);
     const name = image.alt.trim() || '文章配图';
     // A linked picture keeps its link; the button stands beside it.
     const host = image.closest('a') || image;
@@ -21,7 +23,9 @@ export function enhanceImages(root: ParentNode): void {
         image.loading = 'eager';
         return;
       }
-      openViewer({ kind: 'picture', src: image.currentSrc || image.src, title: image.title.trim() || '文章图片', caption: name, width: image.naturalWidth, height: image.naturalHeight }, button);
+      const all = () => set.map((one) => ({ kind: 'picture' as const, src: one.currentSrc || one.src, title: one.title.trim() || '文章图片', caption: one.alt.trim() || '文章配图', width: one.naturalWidth || one.width || 1200, height: one.naturalHeight || one.height || 800 }));
+      const at = set.indexOf(image);
+      openViewer({ ...all()[at], set: all, at }, button);
     };
     const button = control('放大查看', 'image-open', open, `放大查看：${name}`);
     button.setAttribute('aria-haspopup', 'dialog');

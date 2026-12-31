@@ -55,8 +55,9 @@ test("a visitor finds an article through the directory and reads on in order", a
     await guest.goto("/login/");
     await ready(guest, "/blog/catalog/");
     await guest.goto("/login/");
-    await guest.getByRole("link", { name: "技术目录" }).click();
-    await expect(guest).toHaveURL(/\/blog\/catalog\/$/);
+    await guest.getByRole("link", { name: "先看看公开的部分" }).click();
+    await expect(guest).toHaveURL(/\/blog\/$/);
+    await guest.goto("/blog/catalog/");
     await expect(guest.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await still(guest)).toBeLessThanOrEqual(0);
 
@@ -640,7 +641,6 @@ test("a chapter tells what each article is about, and goes on where one stopped"
     for (let at = 0; at < 3; at++) {
       await expect(rows.nth(at).locator("p")).not.toBeEmpty();
       await expect(rows.nth(at).locator(".ch-cut")).toBeVisible();
-      await expect(rows.nth(at).locator("small")).toHaveText(/^\d+ 分钟$/);
     }
     await expect(start).toHaveText("从第一篇读起");
     await expect(guest.getByRole("button", { name: "只看没读过的" })).toHaveCount(0);
@@ -661,6 +661,23 @@ test("a chapter tells what each article is about, and goes on where one stopped"
     await rows.nth(1).click({ position: { x: box.width / 2, y: box.height - 8 } });
     await expect(guest).toHaveURL(new RegExp(`/blog/${second}/`));
     expect(errors).toEqual([]);
+  } finally { await visitor.close(); }
+});
+
+test("a link to a section shows that section, and still does after the smallest move", async ({ page, browser, baseURL }) => {
+  const visitor = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: page.viewportSize()!, reducedMotion: "reduce" });
+  try {
+    const guest = await visitor.newPage(), on = guest.locator(".ch-secs a[aria-current]");
+    await ready(guest, "/blog/catalog/01/");
+    const names = await guest.locator(".ch-parts .part").evaluateAll((parts) => parts.map((part) => part.id));
+    for (const name of names) {
+      await guest.goto("/blog/"); await guest.goto(`/blog/catalog/01/#${name}`);
+      await expect(on).toHaveAttribute("data-s", name);
+      const at = await guest.locator(`[id="${name}"]`).evaluate((part) => part.getBoundingClientRect().top);
+      if (at > 200) continue; // the page ends before it can reach the top
+      await guest.mouse.move(200, 400); await guest.mouse.wheel(0, 4); await guest.waitForTimeout(200);
+      await expect(on).toHaveAttribute("data-s", name);
+    }
   } finally { await visitor.close(); }
 });
 

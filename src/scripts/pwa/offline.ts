@@ -144,7 +144,7 @@ async function renderDocument(id: string): Promise<void> {
   reader.hidden = false;
   document.getElementById("offline-document-title")!.textContent = snapshot.title;
   document.getElementById("offline-description")!.textContent = snapshot.description;
-  document.getElementById("offline-meta")!.textContent = `${snapshot.category || "文章"} · ${snapshot.readingMinutes} 分钟`;
+  document.getElementById("offline-meta")!.textContent = snapshot.category || "文章";
   document.getElementById("offline-tags")!.replaceChildren(...snapshot.tags.map(value => {
     const tag = document.createElement("span"); tag.textContent = `#${value}`; return tag;
   }));

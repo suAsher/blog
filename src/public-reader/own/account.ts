@@ -2,7 +2,7 @@ import { make } from '../../reader-kit/dom';
 import { openMenu } from '../feel/layers';
 import { keepPlace } from '../place';
 import { leave } from '../../reader-kit/leave';
-import { join, look, role, whoAmI } from './shelf';
+import { join, look, role, waitingRequests, whoAmI } from './shelf';
 
 const ROLES: Record<string, string> = { admin: '管理员', editor: '编辑', reader: '读者' };
 /** The page stays where it is, also without a connection. */
@@ -14,6 +14,7 @@ export function initAccount(enter: HTMLAnchorElement, below: HTMLAnchorElement[]
     const who = whoAmI();
     if (!who) return;
     label.textContent = who;
+    enter.classList.toggle('has-waiting', waitingRequests > 0);
     enter.setAttribute('aria-label', `${who}，${ROLES[role] || ''}，打开账号菜单`);
     enter.title = `${who}（${ROLES[role] || ''}）`;
   };
@@ -27,6 +28,7 @@ export function initAccount(enter: HTMLAnchorElement, below: HTMLAnchorElement[]
     void look(true);
     const here = location.pathname + location.search, open = (to: string) => () => location.assign(to);
     openMenu(enter, whoAmI() ? `${whoAmI()}，${ROLES[role] || ''}` : '我的账号', [
+      ...(waitingRequests ? [{ name: `${waitingRequests} 个账号申请`, choose: open('/account/#requests') }] : []),
       { name: '我的阅读', choose: open('/blog/me/') }, { name: role === 'reader' ? '我的书架' : '工作台', choose: open(role === 'reader' ? '/library/' : '/') }, { name: '账号设置', choose: open('/account/') },
       { name: '切换账号', choose: () => go(`/login/?next=${encodeURIComponent(here)}`) }, { name: '退出登录', choose: () => go(here) },
     ], whoAmI() ? `${whoAmI()} · ${ROLES[role] || ''}` : '');

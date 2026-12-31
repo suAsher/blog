@@ -271,7 +271,7 @@ func TestSearchSplitsWhereChineseMeetsLatin(t *testing.T) {
 	if err != nil || !strings.Contains(string(page.Body), `name="view" value="components"`) {
 		t.Errorf("a search forgets where it began: %v", err)
 	}
-	if page, _, _ := c.Page(site, Request{View: "components"}); !strings.Contains(string(page.Results), "个知识点") {
+	if page, _, _ := c.Page(site, Request{}); !strings.Contains(string(page.Results), "cat-group") {
 		t.Error("an emptied search does not return to its view")
 	}
 }

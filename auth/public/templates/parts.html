@@ -1,3 +1,5 @@
 {{define "void"}}<dl class="void"><div class="f-n"><dt><svg viewBox="0 0 24 24" aria-hidden="true" class="ic"><circle cx="12" cy="12" r="8.5" stroke-dasharray="3.2 2.7"/></svg>没有覆盖</dt><dd>{{together .Limits}}</dd></div></dl>{{end}}
 {{define "cost"}}{{if .Cost}}<div class="f-p"><dt>代价</dt><dd>{{together .Cost}}</dd></div>{{else}}<div class="f-p is-blank"><dt>代价</dt><dd>这张卡没有写</dd></div>{{end}}{{end}}
 {{define "conditions"}}<div class="f-c"><dt>条件</dt><dd>{{together .Conditions}}</dd></div>{{end}}
+
+{{define "lock"}}<svg viewBox="0 0 24 24" class="ic lock" role="img" aria-label="登录后阅读"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>{{end}}

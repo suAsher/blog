@@ -15,6 +15,7 @@ import (
 // record keeps the form an older program reads.
 type Visit struct {
 	At    int64  `json:"at"`
+	Seen  int64  `json:"seen,omitempty"` // when it was last opened, read on or not
 	Slug  string `json:"slug,omitempty"` // of the heading that was being read
 	Part  string `json:"part,omitempty"` // and its words
 	Trail string `json:"trail,omitempty"`
@@ -26,6 +27,8 @@ type Visit struct {
 	Into  float64 `json:"into,omitempty"`
 	Share float64 `json:"share,omitempty"` // of the whole text, when nothing else is found again
 }
+
+func (v Visit) last() int64 { return max(v.At, v.Seen) }
 
 type visitsFile struct {
 	SchemaVersion int              `json:"schemaVersion"`
@@ -75,12 +78,13 @@ func (s *Store) Visits(who string) (map[string]Visit, error) {
 func (s *Store) visit(who string, fresh map[string]Visit) error {
 	now := s.now().UnixMilli()
 	for key, one := range fresh {
-		if !documentID.MatchString(key) || one.At <= 0 || utf8.RuneCountInString(one.Slug) > 300 || utf8.RuneCountInString(one.Part) > 120 || utf8.RuneCountInString(one.Mark) > 80 ||
+		if !documentID.MatchString(key) || one.At < 0 || one.Seen < 0 || one.At == 0 && one.Seen == 0 || utf8.RuneCountInString(one.Slug) > 300 || utf8.RuneCountInString(one.Part) > 120 || utf8.RuneCountInString(one.Mark) > 80 ||
 			one.Block < 0 || one.Block > 100000 || !(one.Into >= -1 && one.Into <= 1) || !(one.Share >= 0 && one.Share <= 1) ||
 			one.Trail != "" && !trailName.MatchString(one.Trail) || one.Step != "" && !trailName.MatchString(one.Step) {
 			return bad(400, "阅读位置格式无效。")
 		}
 		one.At = min(one.At, now+int64(time.Minute/time.Millisecond))
+		one.Seen = min(one.Seen, now+int64(time.Minute/time.Millisecond))
 		fresh[key] = one
 	}
 	s.mu.Lock()
@@ -91,9 +95,16 @@ func (s *Store) visit(who string, fresh map[string]Visit) error {
 	}
 	changed := false
 	for key, one := range fresh {
-		if one.At > file.Visits[key].At {
-			file.Visits[key], changed = one, true
+		// Having opened it says nothing about the place, and the other way round.
+		kept := file.Visits[key]
+		seen := max(kept.Seen, one.Seen)
+		if one.At > kept.At {
+			kept, changed = one, true
 		}
+		if kept.Seen = seen; seen != file.Visits[key].Seen {
+			changed = true
+		}
+		file.Visits[key] = kept
 	}
 	if !changed {
 		return nil
@@ -103,7 +114,7 @@ func (s *Store) visit(who string, fresh map[string]Visit) error {
 		for key := range file.Visits {
 			keys = append(keys, key)
 		}
-		sort.Slice(keys, func(i, j int) bool { return file.Visits[keys[i]].At < file.Visits[keys[j]].At })
+		sort.Slice(keys, func(i, j int) bool { return file.Visits[keys[i]].last() < file.Visits[keys[j]].last() })
 		for _, key := range keys[:len(keys)-maxVisits] {
 			delete(file.Visits, key)
 		}

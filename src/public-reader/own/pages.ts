@@ -168,7 +168,7 @@ export async function initMe(page: HTMLElement) {
       else if (past.length > 12) box.append(control('收起', 'own-more', () => { wholeList = false; remember({ all: false }); show(); }));
       parts.push(box);
     }
-    if (!past.length && !kept.length && !marks.length && !elsewhere) { const box = make('div', 'none'), link = make('a', 'start', '找一篇来读'); link.href = document.querySelector("[data-cats]") ? "/blog/catalog/" : "/blog/"; box.append(make('p', '', '还没有记录。打开一篇文章，读到哪里、收藏了什么，都会出现在这里。'), link); parts.push(box); }
+    if (!past.length && !kept.length && !marks.length && !elsewhere) { const box = make('div', 'none'), link = make('a', 'start', '找一篇来读'); link.href = document.querySelector("[data-cats]") ? "/blog/catalog/" : "/blog/"; box.append(make('p', '', '还没有记录。打开一篇文章，读到哪里、收藏了什么，都会出现在这里。'), link, control('从文件导入', 'own-more', () => void importFile())); parts.push(box); }
     else {
       const foot = make('p', 'own-foot');
       foot.append(control('导出全部学习数据', '', () => void exportAll()), control('导入', '', () => void importFile()), ...(other ? [make('span', '', `另有 ${other} 篇只在登录后的文章页能看。`)] : []), ...(elsewhere ? [make('span', '', `另有 ${elsewhere} 条批注写在登录后才能看的文章里，在「我的书架」能看到。`)] : []), isMember() ? make('span', '', '退出登录时，这台设备上的副本会清掉，账号里的留着。') : control('清空这台设备上的记录', '', () => { if (confirm('清空收藏、批注和阅读记录？清空后找不回来。')) { forget(); announce('已清空'); } }));

@@ -1,4 +1,4 @@
-{{define "row"}}<li class="row">{{if .Place}}{{tile .Place}}{{end}}<a href="/blog/{{.ID}}/"><span class="row-t">{{headline .Title}}</span></a>{{with lead .Description}}<p>{{together .}}</p>{{end}}<p class="row-m">{{with .Place}}<a href="{{$.Address}}">{{.}}</a>，{{end}}约 {{.ReadingMinutes}} 分钟</p></li>{{end}}
+{{define "row"}}<li class="row">{{if .Place}}{{tile .Place}}{{end}}<a href="/blog/{{.ID}}/"><span class="row-t">{{headline .Title}}</span>{{if .Locked}}{{template "lock"}}{{end}}</a>{{with lead .Description}}<p>{{together .}}</p>{{end}}{{with .Place}}<p class="row-m"><a href="{{$.Address}}">{{.}}</a></p>{{end}}</li>{{end}}
 {{define "list-pages"}}{{if or .Newer .Older}}<nav class="pages" aria-label="翻页">{{if .Newer}}<a rel="prev" href="{{.Newer}}">较新的文章</a>{{end}}<span class="pages-at">第 {{.Page}} / {{.Pages}} 页</span>{{if .Older}}<a rel="next" href="{{.Older}}">更早的文章</a>{{end}}</nav>{{end}}{{end}}
 
 {{define "list"}}{{template "head" .}}{{$list := .List}}
@@ -6,6 +6,6 @@
 {{else if and $list.Front .HasDirectory}}{{template "front" .}}
 {{with $list.Front.Newest}}<section class="wrap recent"><header class="h"><h2>最近发布</h2><a href="/blog/?view=latest">按时间看全部</a></header><ul class="rows">{{range .}}{{template "row" .}}{{end}}</ul></section>{{end}}
 {{else}}{{if $list.Front}}{{if eq $list.Page 1}}{{template "front" .}}{{end}}<section class="wrap recent"><header class="h"><h2>最近发布</h2></header>
-{{else}}<header class="wrap l-head">{{if $list.Tag}}<p class="crumb"><a href="{{if .HasDirectory}}/blog/catalog/{{else}}/blog/{{end}}">文章</a></p><h1><span class="vh">标签：</span>{{$list.Tag}}</h1><p class="sub">{{$list.Total}} 篇文章，新的在前。</p>{{else}}<h1>最近发布</h1><p class="sub">新的在前，不含索引和导读。订阅：<a href="/feed.xml">只看文章</a>，<a href="/feed.xml?all=1">连导读和索引一起</a>。</p>{{end}}</header><section class="wrap" aria-label="文章">{{end}}
-{{if $list.Rows}}<ul class="rows is-timed">{{range $list.Rows}}{{template "row" .}}{{end}}</ul>{{template "list-pages" $list}}{{with $list.Guides}}<section class="guides"><header class="h"><h2>同一标签的导读和索引</h2><p>{{len .}} 篇，不计入上面的篇数</p></header><ul class="rows">{{range .}}{{template "row" .}}{{end}}</ul></section>{{end}}{{else}}<p class="none">还没有公开的文章。</p>{{end}}</section>{{end}}
+{{else}}<header class="wrap l-head">{{if $list.Tag}}<p class="crumb"><a href="{{if .HasDirectory}}/blog/catalog/{{else}}/blog/{{end}}">文章</a></p><h1><span class="vh">标签：</span>{{$list.Tag}}</h1><p class="sub">{{$list.Total}} 篇文章</p>{{else}}<h1>最近发布</h1>{{end}}</header><section class="wrap" aria-label="文章">{{end}}
+{{if $list.Rows}}<ul class="rows is-timed">{{range $list.Rows}}{{template "row" .}}{{end}}</ul>{{template "list-pages" $list}}{{with $list.Guides}}<section class="guides"><header class="h"><h2>同一标签的导读和索引</h2><p>{{len .}} 篇</p></header><ul class="rows">{{range .}}{{template "row" .}}{{end}}</ul></section>{{end}}{{else}}<p class="none">还没有公开的文章。</p>{{end}}</section>{{end}}
 {{template "foot" .}}{{end}}

@@ -29,6 +29,7 @@ func bench(t *testing.T, projects ...string) (*Handler, *content.Store, string, 
 		editor(t, store, "POST", id+"/show", `{"version":1}`)
 		ids = append(ids, id)
 	}
+	_ = store.SetVisitorPolicy(content.VisitorPolicy{Other: content.VisitorWhole})
 	return New(store, Site{Origin: "https://blog.example"}), store, root, ids
 }
 
@@ -72,7 +73,7 @@ func TestFieldPageWithAndWithoutFigures(t *testing.T) {
 	editor(t, store, "PUT", ids[0]+"/chart", benchFigure)
 	h.Invalidate()
 	drawn := get(t, h, "/blog/field/").Body.String()
-	mustHold(t, drawn, `aria-label="跳到：量的是哪一段"><a href="#p2">网口 <span>1</span></a><a href="#p6">其他 <span>1</span></a>`, `<b>445.14</b>`, "标着「算得」的", `class="figure sentence"`)
+	mustHold(t, drawn, `aria-label="跳到：量的是哪一段"><a href="#p2">网口 <span>1</span></a><a href="#p6">其他 <span>1</span></a>`, `<b>445.14</b>`, `class="figure sentence"`)
 
 	// The card says something else now, so its figure is no longer true.
 	facts := content.FieldFacts{Kinds: []string{"实测记录"}, Project: "B300", Evidence: []string{"真机实测"}, Origin: "作者亲历", Conditions: "64 KiB", Result: "重测后更高", Limits: "没有", Status: "已复测"}

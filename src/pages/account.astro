@@ -9,19 +9,25 @@ import '../styles/account.css';
       <p id="account-who" class="account-who">正在读取账号…</p>
     </header>
 
-    <section class="account-card" aria-labelledby="password-title">
-      <h2 id="password-title">修改密码</h2>
-      <p class="account-hint">修改后，其他设备上的登录会全部失效，当前设备保持登录。</p>
-      <form id="password-form" class="account-form" autocomplete="on">
-        <input type="text" name="username" autocomplete="username" hidden />
-        <label>当前密码<input id="password-current" type="password" autocomplete="current-password" required maxlength="1024" /></label>
-        <label>新密码<input id="password-next" type="password" autocomplete="new-password" required minlength="10" maxlength="1024" /></label>
-        <label>再次输入新密码<input id="password-confirm" type="password" autocomplete="new-password" required minlength="10" maxlength="1024" /></label>
-        <div class="account-actions">
-          <button class="button button-primary" type="submit">保存新密码</button>
-          <span id="password-status" class="account-status" role="status"></span>
-        </div>
+    <section id="requests" class="account-card" aria-labelledby="requests-title" tabindex="-1" hidden>
+      <h2 id="requests-title">账号申请</h2>
+      <ul id="request-rows" class="request-rows"></ul>
+      <p id="request-status" class="account-status" role="status"></p>
+      <form id="notice-form" class="notice-form">
+        <label>有人申请时发到<input id="notice-address" type="url" autocomplete="off" spellcheck="false" maxlength="500" placeholder="粘贴飞书、钉钉、企业微信、Bark 或 Server 酱的机器人地址" /></label>
+        <button class="button" type="submit">保存并试发一条</button>
+        <button class="button" type="button" id="notice-off" hidden>停用</button>
+        <span id="notice-status" class="account-status" role="status"></span>
       </form>
+    </section>
+
+    <section id="visitor" class="account-card" aria-labelledby="visitor-title" hidden>
+      <h2 id="visitor-title">没有登录的人能看到什么</h2>
+      <ul id="visitor-rows" class="visitor-rows"></ul>
+      <div class="account-actions">
+        <button class="button button-primary" type="button" id="visitor-save" disabled>保存</button>
+        <span id="visitor-status" class="account-status" role="status"></span>
+      </div>
     </section>
 
     <section id="admin-section" class="account-card" aria-labelledby="admin-title" hidden>
@@ -60,6 +66,21 @@ import '../styles/account.css';
         </table>
       </div>
       <p id="admin-status" class="account-status" role="status"></p>
+    </section>
+
+    <section class="account-card" aria-labelledby="password-title">
+      <h2 id="password-title">修改密码</h2>
+      <p class="account-hint">修改后，其他设备上的登录会全部失效，当前设备保持登录。</p>
+      <form id="password-form" class="account-form" autocomplete="on">
+        <input type="text" name="username" autocomplete="username" hidden />
+        <label>当前密码<input id="password-current" type="password" autocomplete="current-password" required maxlength="1024" /></label>
+        <label>新密码<input id="password-next" type="password" autocomplete="new-password" required minlength="10" maxlength="1024" /></label>
+        <label>再次输入新密码<input id="password-confirm" type="password" autocomplete="new-password" required minlength="10" maxlength="1024" /></label>
+        <div class="account-actions">
+          <button class="button button-primary" type="submit">保存新密码</button>
+          <span id="password-status" class="account-status" role="status"></span>
+        </div>
+      </form>
     </section>
   </div>
   <script>

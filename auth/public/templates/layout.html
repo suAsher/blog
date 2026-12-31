@@ -40,6 +40,6 @@
 <main id="main" tabindex="-1">{{end}}
 
 {{define "foot"}}</main>
-<footer class="foot"><div class="wrap">{{template "mark"}}<p>{{with .Site.Author}}© {{.}} · {{end}}{{.Site.Title}}</p>{{if .HasDirectory}}<p class="q">{{.Size.Chapters}} 章，{{.Size.Texts}} 篇。图是照着文章里的盘点和实测画的，没有记录的地方留空。</p>{{end}}<nav aria-label="页脚">{{if .HasDirectory}}<a href="/blog/catalog/">全部主题</a><a href="/blog/catalog/?view=tags">标签</a><a href="/blog/catalog/?view=components">知识点速查</a>{{if .Size.Trails}}<a href="/blog/catalog/?view=trails">专题路线</a>{{end}}{{end}}{{if .HasDirectory}}<a href="/blog/learn/">学习</a><a href="/blog/graph/">知识星图</a><a href="/blog/me/">我的阅读</a>{{end}}{{if .HasField}}<a href="/blog/field/">工程现场</a>{{end}}<a href="/feed.xml">RSS 订阅</a><a href="/login/">登录</a><button type="button" data-keys>按键 <kbd aria-hidden="true">?</kbd></button></nav></div></footer>
+<footer class="foot"><div class="wrap">{{template "mark"}}<p>{{with .Site.Author}}© {{.}} · {{end}}{{.Site.Title}}</p><nav aria-label="页脚">{{if .HasDirectory}}<a href="/blog/catalog/">全部主题</a><a href="/blog/catalog/?view=tags">标签</a><a href="/blog/catalog/?view=components">知识点速查</a>{{if .Size.Trails}}<a href="/blog/catalog/?view=trails">专题路线</a>{{end}}{{end}}{{if .HasDirectory}}<a href="/blog/learn/">学习</a><a href="/blog/graph/">知识星图</a><a href="/blog/me/">我的阅读</a>{{end}}{{if .HasField}}<a href="/blog/field/">工程现场</a>{{end}}<a href="/feed.xml">RSS 订阅</a><a href="/login/">登录</a><button type="button" data-keys>按键 <kbd aria-hidden="true">?</kbd></button></nav></div></footer>
 </body>
 </html>{{end}}

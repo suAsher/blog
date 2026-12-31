@@ -46,6 +46,9 @@
   text-align: left;
   cursor: pointer;
 }
+.theme-panel .account-name {
+  overflow-wrap: anywhere;
+}
 .theme-panel > :is(button, a):hover {
   background: var(--hover);
 }
@@ -64,4 +67,20 @@
   margin: 4px 6px;
   border: 0;
   border-top: 1px solid var(--line);
+}
+
+/* 有人在等：头像上一个点，菜单里一行 */
+.theme-menu.has-waiting > summary {
+  position: relative;
+}
+.theme-menu.has-waiting > summary::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--card, #fff);
+  border-radius: 50%;
+  background: #e5342c;
 }

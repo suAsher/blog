@@ -44,8 +44,33 @@
   padding: 22vh 24px;
   text-align: center;
 }
-html.is-locked body > :not(.leave-bar, script, style) {
+html.is-locked body > :not(.leave-bar, .leave-dialog, script, style),
+html.is-leaving body > :not(.leave-bar, .leave-dialog, script, style) {
   display: none !important;
+}
+/* On a public page the text stays; what is somebody's own goes out of sight. */
+html.is-leaving-page
+  :is(
+    .me-body,
+    #continue,
+    .r-tools,
+    .r-resume,
+    .r-saved,
+    .notes-box,
+    .import-box,
+    .snack,
+    .pick-bar,
+    .part-state,
+    .ch-done,
+    .ch-unread
+  ) {
+  display: none !important;
+}
+html.is-leaving-page :is([data-enter], [data-waiting]) {
+  visibility: hidden;
+}
+html.is-leaving-page ::highlight(note) {
+  background: none;
 }
 .clash-more {
   display: flex !important;
@@ -56,6 +81,10 @@ html.is-locked body > :not(.leave-bar, script, style) {
 }
 .note-clash .clash-more button {
   background: var(--fill);
+}
+.note-clash .clash-more .clash-save {
+  background: var(--accent-fill);
+  color: #fff;
 }
 @media (max-width: 899px) {
   .leave-bar {

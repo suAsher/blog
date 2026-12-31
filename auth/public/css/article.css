@@ -135,7 +135,6 @@
   padding: 10px;
   font-size: max(12px, 0.9375rem);
   line-height: 1.35;
-  overscroll-behavior: contain;
   border-radius: 28px;
   background: var(--glass);
   -webkit-backdrop-filter: blur(20px) saturate(1.8);

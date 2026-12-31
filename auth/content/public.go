@@ -35,6 +35,10 @@ type PublicSummary struct {
 	// Structure is the source of the articles that describe the directory:
 	// the index and the chapter guides. It is empty for every other article.
 	Structure string
+	// Set by the site for whoever has not signed in: only its title is shown, or
+	// only its beginning.
+	Locked, Partial bool
+	Assets          []string // the images its snapshot shows
 }
 
 // PublicArticle carries rendered HTML using public URLs only.
@@ -128,6 +132,7 @@ func (s *Store) publishedNoteLocked(directory *os.Root, id string) (publishedNot
 			}
 		}
 	}
+	note.summary.Assets = note.assets
 	s.published.mu.Lock()
 	if s.published.entries == nil {
 		s.published.entries = map[string]publishedNote{}

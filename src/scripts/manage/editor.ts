@@ -723,8 +723,7 @@ export class DocumentEditor {
         void import("../math")
           .then(({ renderMath }) => renderMath(input("document-preview")))
           .catch(() => {});
-      input("preview-status").textContent =
-        `约 ${result.readingMinutes} 分钟阅读`;
+      input("preview-status").textContent = "";
     } catch (error) {
       if (version === this.previewVersion)
         input("preview-status").textContent = errorMessage(error);

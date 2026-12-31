@@ -3,7 +3,7 @@ import { createQuoteResolver, createQuoteSelector } from '../../lib/annotations'
 import { enough, goTo, goToSpot, landed, progressOf, spotOf, watchReading, type Spot } from '../../reader-kit/spot';
 import { holdNote, pageOwner, turned } from '../../reader-kit/owner';
 import { chooser, merging, when } from './clash';
-import { bringBack, change, dropNote, here, isMember, item, join, joinNotes, notes, push, saveNote, state, tell, type Item, type Note } from './shelf';
+import { bringBack, change, dropNote, flush, here, isMember, item, join, joinNotes, notes, push, role, saveNote, state, tell, type Item, type Note } from './shelf';
 import { snack } from './snack';
 
 /** What a reader does with an article: keep it, tick it, mark a sentence, set
@@ -96,7 +96,15 @@ export function initArticle(bar: HTMLElement) {
   // was opened by whoever was here before. It counts once the present reader does something.
   const entry = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
   let counted = false;
-  const visit = () => { if (counted) return; counted = true; change(key, title, { at: Date.now(), ...(member ? {} : route.trail ? route : {}) }); };
+  const visit = () => {
+    if (counted) return;
+    // Opened in a tab behind this one: it counts once somebody looks at it.
+    if (document.hidden) { document.addEventListener('visibilitychange', visit, { once: true }); return; }
+    counted = true;
+    const at = Date.now();
+    change(key, title, { at, ...(member ? { seen: at } : route.trail ? route : {}) });
+    if (member) void flush();
+  };
   if (!member && entry !== 'reload') visit();
   show();
   addEventListener('asher:shelf', show);
@@ -104,7 +112,7 @@ export function initArticle(bar: HTMLElement) {
   read.addEventListener('click', () => { const on = !item(key)?.read; change(key, title, on ? { read: Date.now(), progress: 100, ...(isMember() ? {} : { step: 0, due: undefined }) } : { read: undefined }); void tell(key, on ? { read: on, progress: 100 } : { read: on }); announce(!on ? '已改回没读过' : isMember() ? '已标为读过' : '已标为读过，过几天会提醒你再看一眼'); });
   let type: HTMLDialogElement | undefined;
   one('[data-type]').addEventListener('click', () => (type ||= typeSheet()).showModal());
-  if (isMember()) { const desk = bar.querySelector<HTMLAnchorElement>('[data-desk]')!; desk.href = `/articles/${key}/`; desk.title = '复习卡、批注整理和专题在那里'; void join().then((inside) => { desk.hidden = !inside; }); }
+  if (isMember()) { const desk = bar.querySelector<HTMLAnchorElement>('[data-desk]')!; desk.href = `/articles/${key}/`; desk.title = '复习卡、批注整理和专题在那里'; void join().then((inside) => { desk.hidden = !inside; if (inside && role !== 'reader') { const edit = bar.querySelector<HTMLAnchorElement>('[data-edit]')!; edit.href = `/manage/?id=${key}`; edit.hidden = false; } }); }
 
   /* Whether it has reached the account. */
   const told = make('p', 'r-saved'), words = make('span'), retry = control('再试一次', '', () => void push());

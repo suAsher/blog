@@ -1,6 +1,6 @@
 import { beginLogout, clearPrivateSession, releaseLogoutIntent } from '../lib/auth-lifecycle';
 import { announce, control, make } from './dom';
-import { isLeaving, isMember, pageOwner, pending, putAside, putAway, signedOut } from './owner';
+import { DRAFTS, isLeaving, isMember, pageOwner, pending, putAside, putAway, signedOut } from './owner';
 
 /** Signing out, the same on the public pages and at the desk.
  *
@@ -11,6 +11,10 @@ import { isLeaving, isMember, pageOwner, pending, putAside, putAway, signedOut }
 const LEFT = 'asher-leaving-v1';
 interface Left { id: string; mode: 'wait' | 'lock'; then: string }
 const read = (): Left | undefined => { try { const left = JSON.parse(localStorage.getItem(LEFT) || 'null'); return left && typeof left.id === 'string' && /^(?:wait|lock)$/.test(left.mode) ? left : undefined; } catch { return undefined; } };
+/** Whoever has chosen to leave is not shown their things any more, whether or not
+ * the server has heard of it. They come back only if the leaving is given up. */
+const publicPage = () => location.pathname.startsWith('/blog/');
+const cover = (on: boolean) => { document.documentElement.classList.remove('is-leaving', 'is-leaving-page'); if (on) document.documentElement.classList.add(publicPage() ? 'is-leaving-page' : 'is-leaving'); };
 const write = (left?: Left) => { try { if (left) localStorage.setItem(LEFT, JSON.stringify(left)); else localStorage.removeItem(LEFT); } catch { /* It holds for this page. */ } };
 
 export interface Desk {
@@ -60,6 +64,8 @@ function ask(title: string, text: string, acts: [string, string][]): Promise<str
 /** What is still on its way, in words. */
 const what = () => { const { waiting, clashes, drafts } = pending(); return [waiting ? `${waiting} 项还没存到账号` : '', clashes ? `${clashes} 条有两个版本，等你选一个` : '', drafts ? `${drafts} 条批注还没写完` : ''].filter(Boolean).join('，'); };
 const CLASHES = '/library/?tab=notes';
+/** Where the words are that were not finished: in their article, or in the list of several. */
+const unfinished = () => { try { const at = new Set(Object.values(JSON.parse(localStorage.getItem(DRAFTS) || '{}') as Record<string, { document?: string }>).map((one) => one.document)); const [only] = at; if (at.size === 1 && /^[0-9a-f]{32}$/.test(only || '')) return `/articles/${only}/#annotations`; } catch { /* The list has them. */ } return CLASHES; };
 
 /** Asks every open page to store what is being written, and gives it a moment. */
 async function gather() {
@@ -93,8 +99,8 @@ function locked(cleared = true) {
   again();
 }
 function waiting(left: Left) {
-  write(left);
-  say(`正在等网络：连上以后先把${what() || '记录'}存好，再退出。`, control('取消退出', '', () => { write(); hush(); clearTimeout(timer); announce('已取消，仍然登录着'); }), control('先锁定这台设备', '', () => void lock(left.then)));
+  write(left); cover(true);
+  say(`正在等网络：连上以后先把${what() || '记录'}存好，再退出。`, control('取消退出', '', () => { write(); cover(false); hush(); clearTimeout(timer); announce('已取消，仍然登录着'); }), control('先锁定这台设备', '', () => void lock(left.then)));
   again();
 }
 const again = () => { clearTimeout(timer); timer = setTimeout(() => void resume(), 15000); };
@@ -103,26 +109,30 @@ const again = () => { clearTimeout(timer); timer = setTimeout(() => void resume(
 export async function leave(then = desk?.after || '/login/?reason=logout') {
   if (busy || !desk) return;
   busy = true; clearTimeout(timer);
+  let over = false;
   try {
     await gather();
+    cover(true);
     for (;;) {
       say('正在存好记录，然后退出…');
       const there = await session();
       if (there === undefined) {
         hush();
-        const choice = await ask('断网了，还没有退出', `现在连不上服务器，账号还登录着。${what() ? `另外有${what()}，先留在这个浏览器里，只有你的账号能看到。` : ''}锁定会马上收起这台设备上的私人内容，联网后自动完成退出。`, [['wait', '等联网，存好再退出'], ['lock', '先锁定这台设备'], ['stay', '不退出']]);
+        const choice = await ask('断网了，还没有退出', `现在连不上服务器，账号还登录着。${what() ? `另外有${what()}，先留在这个浏览器里，只有你的账号能看到。` : ''}两种退出都会马上收起私人内容，联网后自动完成。锁定还会清掉这台设备上的副本，不能取消。`, [['wait', '等联网，存好再退出'], ['lock', '先锁定这台设备'], ['stay', '不退出']]);
         if (choice === 'wait') waiting({ id: pageOwner(), mode: 'wait', then }); else if (choice === 'lock') await lock(then); else write();
         return;
       }
       // Somebody else has signed in since, in another tab: nothing is sent to them, and nothing of theirs is ended.
       if (there?.id && /^[0-9a-f]{32}$/.test(pageOwner()) && there.id !== pageOwner()) { write(); hush(); try { localStorage.setItem('asher-member', there.id); } catch { /* The page finds out by itself. */ } putAside(); void beginAgain(desk.strip); return; }
       if (there) await desk.send();
-      const { total, clashes } = pending();
+      const { total, clashes, waiting: late } = pending();
       if (there && total) {
         hush();
-        const choice = await ask('还有记录没有存到账号', `${what()}。先退出的话，它们留在这个浏览器里，别的账号和游客都看不到，等你下次在这里登录再处理。`, [...(clashes ? [['look', '去处理']] : [['again', '再试一次']]) as [string, string][], ['keep', '先退出，下次登录时补存'], ['stay', '不退出']]);
+        // Words that were not finished are not stored by trying again: they are to be written on.
+        const only = !late && !clashes;
+        const choice = await ask('还有记录没有存到账号', `${what()}。先退出的话，它们留在这个浏览器里，别的账号和游客都看不到，等你下次在这里登录再处理。`, [...(clashes ? [['look', '去处理']] : only ? [['look', '继续编辑']] : [['again', '再试一次']]) as [string, string][], ['keep', '先退出，下次登录时补存'], ['stay', '不退出']]);
         if (choice === 'stay') { write(); return; }
-        if (choice === 'look') { write(); location.assign(CLASHES); return; }
+        if (choice === 'look') { write(); location.assign(only ? unfinished() : CLASHES); return; }
         if (choice === 'again') continue;
       }
       say('正在退出…');
@@ -136,10 +146,11 @@ export async function leave(then = desk?.after || '/login/?reason=logout') {
         if (choice === 'lock') await lock(then); else write();
         return;
       }
+      over = true;
       await gone(then);
       return;
     }
-  } finally { busy = false; }
+  } finally { busy = false; if (!over && read()?.mode !== 'wait') cover(false); }
 }
 
 /** Goes on with a sign-out that a missing connection has held up. Every page does
@@ -159,7 +170,8 @@ async function resume() {
   resuming = true;
   const same = () => { const now = read(); return Boolean(now && !busy && now.id === left.id && now.mode === left.mode); };
   try {
-    if (left.mode === 'wait' && (!isMember() || pageOwner() !== left.id)) { write(); hush(); return; }
+    if (left.mode === 'wait' && (!isMember() || pageOwner() !== left.id)) { write(); cover(false); hush(); return; }
+    if (left.mode === 'wait' && !bar) say('正在完成刚才的退出…', control('取消退出', '', () => { write(); cover(false); hush(); clearTimeout(timer); announce('已取消，仍然登录着'); }));
     const there = await session();
     if (!same()) return;
     if (left.mode === 'wait') { if (there === undefined) waiting(left); else { hush(); resuming = false; await leave(left.then); } return; }
@@ -175,10 +187,15 @@ async function resume() {
 }
 export function initLeave(options: Desk) {
   desk = options;
+  if (read()?.mode === 'wait' && isMember()) cover(true);
   if (read()) void resume();
   addEventListener('online', () => void resume());
   // Chosen in another tab.
-  addEventListener('storage', (event) => { if (event.key !== LEFT || event.newValue) return; if (document.body.dataset.stripped !== undefined || document.documentElement.classList.contains('is-locked')) settled(); else if (bar) { hush(); clearTimeout(timer); } });
+  addEventListener('storage', (event) => {
+    if (event.key !== LEFT) return;
+    if (event.newValue) { if (read()?.mode === 'wait' && isMember()) void resume(), cover(true); return; }
+    cover(false); if (document.body.dataset.stripped !== undefined || document.documentElement.classList.contains('is-locked')) settled(); else if (bar) { hush(); clearTimeout(timer); }
+  });
 }
 
 /** Another account, or none, is signed in now. The page begins again for it; as

@@ -24,8 +24,8 @@ type Kept = { id?: string; remote?: number; wait?: true; gone?: number; clash?: 
  * none says that all is stored while another still asks about something. */
 export interface Pending { waiting: number; clashes: number; drafts: number; total: number }
 export function pending(): Pending {
-  const items = Object.values(parsed(OWN.items)) as { wait?: object; pt?: number; put?: number }[], notes = Object.values(parsed(OWN.notes)).flat() as Kept[];
-  const waiting = items.filter((one) => one && (one.wait || one.pt && (one.put || 0) < one.pt)).length + notes.filter((one) => one && !one.clash && (!one.remote || one.wait || one.gone)).length
+  const items = Object.values(parsed(OWN.items)) as { wait?: object; pt?: number; put?: number; seen?: number }[], notes = Object.values(parsed(OWN.notes)).flat() as Kept[];
+  const waiting = items.filter((one) => one && (one.wait || one.seen || one.pt && (one.put || 0) < one.pt)).length + notes.filter((one) => one && !one.clash && (!one.remote || one.wait || one.gone)).length
     + (parsed(DESK[1]).outbox?.length || 0) + kept().filter((key) => key.startsWith(JOURNAL)).length;
   const clashes = notes.filter((one) => one?.clash).length + (parsed(DESK[1]).conflicts?.length || 0), drafts = Object.keys(parsed(DRAFTS)).length;
   return { waiting, clashes, drafts, total: waiting + clashes + drafts };

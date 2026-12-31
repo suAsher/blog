@@ -333,7 +333,7 @@
 .ch-parts .part {
   display: block;
   padding: 0 0 38px;
-  scroll-margin-top: var(--ch-top, 84px);
+  scroll-margin-top: calc(var(--ch-top, 84px) - var(--under, 0px));
 }
 .ch-parts .part:focus {
   outline: 0;
@@ -685,7 +685,7 @@
     padding: 6px 6px 14px;
   }
   .ch-parts .part {
-    scroll-margin-top: calc(var(--ch-top, 84px) + 74px);
+    scroll-margin-top: calc(var(--ch-top, 84px) + 74px - var(--under, 0px));
   }
 }
 @media (max-width: 760px) {

@@ -21,6 +21,7 @@ type Doc struct {
 	Source                           string
 	Minutes                          int
 	Cut                              string // what the article is made of, a letter for each stretch
+	Locked                           bool   // only its title is shown to whoever asks
 }
 
 type Article struct {
@@ -32,6 +33,7 @@ type Article struct {
 	Short                  string // the title without what its place already says
 	Minutes                int
 	Cut                    string
+	Locked                 bool
 }
 
 // Jump leads into the middle of an article.
@@ -124,6 +126,7 @@ type Place struct {
 }
 
 type Catalog struct {
+	NoCards   bool // the site has no cards of measurements to lead to
 	arranged  bool // under the subjects of this site, see subjects.go
 	Revision  string
 	Index     string
@@ -400,7 +403,7 @@ func (c *Catalog) readGuide(chapter *Chapter, known map[string]*Doc) {
 			c.problem("重复归类", "《"+d.Title+"》同时排在 "+had.Section.Key+" 和 "+section.Key+"，按前一处计算。", id)
 			continue
 		}
-		a := &Article{ID: id, Title: d.Title, Description: d.Description, Tags: d.Tags, Tool: c.indexes[id], Minutes: d.Minutes, Cut: d.Cut}
+		a := &Article{ID: id, Title: d.Title, Description: d.Description, Tags: d.Tags, Tool: c.indexes[id], Minutes: d.Minutes, Cut: d.Cut, Locked: d.Locked}
 		section.Articles = append(section.Articles, a)
 		c.articles[id] = a
 		c.places[id] = &Place{Chapter: chapter, Section: section, Article: a, Nth: len(section.Articles)}

@@ -2,9 +2,9 @@
 
 {{define "modes"}}<nav class="ways seg cat-modes" aria-label="查找方式"><a href="{{.Site.Catalog}}"{{if eq .Mode "chapters"}} aria-current="page"{{end}}>全部主题</a><a href="{{mode .Site "tags"}}"{{if eq .Mode "tags"}} aria-current="page"{{end}}>标签</a><a href="{{mode .Site "components"}}"{{if eq .Mode "components"}} aria-current="page"{{end}}>知识点速查</a>{{if .Trails}}<a href="{{mode .Site "trails"}}"{{if eq .Mode "trails"}} aria-current="page"{{end}}>专题路线</a>{{end}}</nav>{{end}}
 
-{{define "home"}}{{if and (eq .Mode "chapters") .Asked}}<div class="cat-body" id="cat-body">{{template "groups" .}}</div>{{else}}<header class="wrap l-head cat-head">{{if eq .Mode "components"}}<h1>知识点速查</h1><p class="sub">{{.Counts.Jumps}} 个知识点，来自 {{.Counts.JumpTexts}} 篇文章，每个对应其中一段。点名字直接落到那一段。</p>
-{{else if eq .Mode "tags"}}<h1>标签</h1><p class="sub">一篇文章可以有几个标签。这里是至少三篇共有的，数字是篇数。</p>
-{{else if eq .Mode "trails"}}<h1>专题路线</h1><p class="sub">几篇文章按一件事串起来读。从这里进入后，文末的上一篇、下一篇会沿着路线走，随时可以退出。</p>
+{{define "home"}}{{if and (eq .Mode "chapters") .Asked}}<div class="cat-body" id="cat-body">{{template "groups" .}}</div>{{else}}<header class="wrap l-head cat-head">{{if eq .Mode "components"}}<h1>知识点速查</h1>
+{{else if eq .Mode "tags"}}<h1>标签</h1>
+{{else if eq .Mode "trails"}}<h1>专题路线</h1>
 {{else}}<h1>{{if eq .Mode "search"}}搜索{{else}}全部主题{{end}}</h1>{{template "search" .}}{{end}}{{template "modes" .}}</header>
 <div class="cat-body" id="cat-body">{{if eq .Mode "search"}}{{template "results" .}}{{else if eq .Mode "components"}}{{template "components" .}}{{else if eq .Mode "trails"}}{{template "trails" .}}{{else if eq .Mode "tags"}}{{template "tags" .}}{{else}}{{template "groups" .}}{{end}}</div>{{end}}{{end}}
 
@@ -30,4 +30,4 @@
 {{if .Trails}}<section class="group"><h2>专题路线<span>{{len .Trails}}</span></h2><ul class="hits cat-list">{{range .Trails}}<li><a href="{{mode $v.Site "trails"}}#trail-{{.Key}}">{{.Title}}<span>{{len .Steps}} 步</span></a></li>{{end}}</ul></section>{{end}}
 {{end}}</div>{{end}}
 
-{{define "hit"}}<li><a href="{{article .Site .Hit.Article.ID}}">{{.Hit.Article.Title}}<span>{{with .Hit.Place}}{{.Section.Key}} {{.Section.Title}}{{end}}{{with .Hit.Why}}，按{{if eq . "课号"}}编号{{else}}{{.}}{{end}}找到{{end}}</span></a></li>{{end}}
+{{define "hit"}}<li><a href="{{article .Site .Hit.Article.ID}}">{{.Hit.Article.Title}}{{if .Hit.Article.Locked}}<svg viewBox="0 0 24 24" class="ic lock" role="img" aria-label="登录后阅读"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>{{end}}<span>{{with .Hit.Place}}{{.Section.Key}} {{.Section.Title}}{{end}}{{with .Hit.Why}}，按{{if eq . "课号"}}编号{{else}}{{.}}{{end}}找到{{end}}</span></a></li>{{end}}

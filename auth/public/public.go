@@ -44,6 +44,8 @@ type Site struct {
 	Language    string
 	// Off names features to leave out: catalog, trails or field.
 	Off func(string) bool
+	// Member is the same site for whoever has signed in: every article whole.
+	Member bool
 }
 
 type Handler struct {
@@ -66,8 +68,11 @@ type library struct {
 	content.PublicIndex
 	about     *content.PublicSummary
 	directory *catalog.Catalog
-	field     []fieldCard
+	measured  []fieldCard // every card there is, for the front
+	field     []fieldCard // those whose articles may be opened
 	aside     map[string]bool
+	hidden    map[string]bool // what a visitor is not even told of
+	unsaid    []string        // and what it is called
 	front     *frontPage
 	graph     content.GraphData
 }
@@ -140,14 +145,20 @@ func (h *Handler) index() (library, error) {
 	}
 	index := library{PublicIndex: built}
 	index.about, index.Documents = takeAbout(built.Documents)
+	if !h.site.Member {
+		index.narrow(h.store.VisitorPolicy())
+	}
 	index.directory = catalog.Build(directoryDocs(index.Documents)).Without(h.site.Off)
 	index.aside = map[string]bool{}
 	for _, id := range index.directory.Aside() {
 		index.aside[id] = true
 	}
 	if h.site.Off == nil || !h.site.Off("field") {
-		index.field = h.fieldCards(index)
+		index.measured = h.fieldCards(index)
+		locked := lockedSet(index)
+		index.field = slices.DeleteFunc(slices.Clone(index.measured), func(c fieldCard) bool { return locked[c.ID] })
 	}
+	index.directory.NoCards = len(index.field) == 0
 	index.graph = h.graphOf(index)
 	index.front = h.front(index)
 	h.cached, h.valid = index, true
@@ -254,6 +265,8 @@ type page struct {
 	Image        string
 	Type         string
 	Published    string
+	Member       bool
+	Gate         *gate // where the text ends for a visitor
 	Modified     string
 	List         *listPage
 	Article      *content.PublicArticle
@@ -278,9 +291,12 @@ type page struct {
 }
 
 func (h *Handler) render(w http.ResponseWriter, status int, name string, data page) {
+	data.Member = h.site.Member
 	h.mu.Lock()
-	data.HasDirectory = h.valid && !h.cached.directory.Empty()
-	data.HasField = h.valid && len(h.cached.field) > 0
+	// The last one that was read serves as well: another request may just have
+	// asked for a new one, and a page is never without its menu for that.
+	data.HasDirectory = h.cached.directory != nil && !h.cached.directory.Empty()
+	data.HasField = len(h.cached.field) > 0
 	if data.HasDirectory {
 		data.Size = h.cached.directory.Counts()
 		names, err := h.cached.directory.Names(site)
@@ -298,7 +314,8 @@ func (h *Handler) render(w http.ResponseWriter, status int, name string, data pa
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if status == http.StatusOK {
-		w.Header().Set("Cache-Control", "public, max-age=300")
+		// The same address shows more after signing in, so it is always asked for again.
+		mine(w)
 	} else {
 		w.Header().Set("Cache-Control", "no-store")
 	}
@@ -325,7 +342,7 @@ func (h *Handler) aboutPage(w http.ResponseWriter) {
 		h.notFound(w, nil)
 		return
 	}
-	article, err := h.store.PublicArticle(index.about.ID, publicSet(index))
+	article, err := h.text(index, index.about.ID)
 	if err != nil {
 		h.notFound(w, nil)
 		return
@@ -353,17 +370,22 @@ func (h *Handler) article(w http.ResponseWriter, r *http.Request, id string) {
 		h.notFound(w, index.about)
 		return
 	}
-	article, err := h.store.PublicArticle(id, public)
+	article, err := h.text(index, id)
 	if err != nil {
 		h.notFound(w, index.about)
 		return
+	}
+	whole := article.HTML
+	var at *gate
+	if i := slices.IndexFunc(index.Documents, func(d content.PublicSummary) bool { return d.ID == id }); i >= 0 {
+		at = shut(&article, index.Documents[i])
 	}
 	summary := article.Description
 	if repeatsOpening(lead(summary), article.HTML) {
 		summary = ""
 	}
 	contents := article.Headings
-	if len(contents) < minContents {
+	if len(contents) < minContents || at != nil && at.Locked {
 		contents = nil
 	}
 	around, err := index.directory.Around(site, id, r.URL.Query().Get("trail"), r.URL.Query().Get("step"))
@@ -377,7 +399,10 @@ func (h *Handler) article(w http.ResponseWriter, r *http.Request, id string) {
 	if around.Following {
 		article.HTML = index.directory.Along(site, r.URL.Query().Get("trail"), article.HTML)
 	}
-	strip := sectionOf(article.HTML, article.Headings)
+	strip := sectionOf(whole, article.Headings)
+	if at != nil {
+		strip.veil(at)
+	}
 	article.HTML = units(shape(h.prepare(w, article.HTML)))
 	around.Pager = template.HTML(units(string(around.Pager)))
 	var card *fieldCard
@@ -394,7 +419,7 @@ func (h *Handler) article(w http.ResponseWriter, r *http.Request, id string) {
 	h.render(w, http.StatusOK, "article", page{Site: h.site, Back: back, Around: around, Section: "catalog", Chapter: chapter, Title: article.Title + " · " + h.site.Title,
 		Description: article.Description, Canonical: "/blog/" + id + "/", Image: article.Cover, Type: "article",
 		Published: article.Date, Modified: article.UpdatedAt, Article: &article,
-		Lead: summary, Contents: contents, Card: card, Strip: strip, About: index.about})
+		Lead: summary, Contents: contents, Card: card, Gate: at, Strip: strip, About: index.about})
 }
 
 func (h *Handler) asset(w http.ResponseWriter, r *http.Request, name string) {
@@ -464,7 +489,6 @@ func (h *Handler) feed(w http.ResponseWriter, all bool) {
 		h.unavailable(w)
 		return
 	}
-	public := publicSet(index)
 	type item struct {
 		Title       string   `xml:"title"`
 		Link        string   `xml:"link"`
@@ -517,7 +541,7 @@ func (h *Handler) feed(w http.ResponseWriter, all bool) {
 		if !all && index.aside[d.ID] {
 			continue
 		}
-		article, err := h.store.PublicArticle(d.ID, public)
+		article, err := h.text(index, d.ID)
 		if err != nil {
 			continue
 		}
@@ -526,6 +550,7 @@ func (h *Handler) feed(w http.ResponseWriter, all bool) {
 		if t, err := time.Parse("2006-01-02", d.Date); err == nil {
 			entry.PubDate = t.Format(time.RFC1123Z)
 		}
+		shut(&article, d)
 		entry.Content.Value = absolutize(article.HTML, h.site.Origin)
 		channel.Items = append(channel.Items, entry)
 	}
@@ -539,6 +564,12 @@ func absolutize(html, origin string) string {
 	return strings.ReplaceAll(html, `src="/`, `src="`+origin+"/")
 }
 
+// mine marks an answer that is another one after signing in.
+func mine(w http.ResponseWriter) {
+	w.Header().Set("Cache-Control", "private, no-cache")
+	w.Header().Set("Vary", "Cookie")
+}
+
 func writeXML(w http.ResponseWriter, contentType string, value any) {
 	var buffer bytes.Buffer
 	buffer.WriteString(xml.Header)
@@ -548,6 +579,6 @@ func writeXML(w http.ResponseWriter, contentType string, value any) {
 		return
 	}
 	w.Header().Set("Content-Type", contentType)
-	w.Header().Set("Cache-Control", "public, max-age=600")
+	mine(w)
 	_, _ = buffer.WriteTo(w)
 }

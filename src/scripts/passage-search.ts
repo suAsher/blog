@@ -215,7 +215,7 @@ function showEmpty(hasQuery: boolean) {
     : "让一个关键词，带你回到上下文";
   get("passage-empty-description").textContent = hasQuery
     ? "试试更短的关键词，或清除标签、分类与路线筛选。"
-    : "搜索正文段落、代码、列表与表格；标签、分类和路线帮你缩小范围。";
+    : "";
 }
 async function search(focusResults = false, invalid?: string) {
   cancel();

@@ -26,7 +26,7 @@ const deskActive = ['home', 'inbox', 'learn', 'manage', 'workspaces', 'field', '
     <title>{title ? `${title} · asher 知识空间` : 'asher · 知识空间 — 让思考发光'}</title>
     <script is:inline>
       // This device was locked without a connection: nothing is shown until the session has ended.
-      try { if (JSON.parse(localStorage.getItem('asher-leaving-v1') || '{}').mode === 'lock') document.documentElement.classList.add('is-locked'); } catch { /* Nothing was asked. */ }
+      try { const { mode } = JSON.parse(localStorage.getItem('asher-leaving-v1') || '{}'); if (mode) document.documentElement.classList.add(mode === 'lock' ? 'is-locked' : 'is-leaving'); } catch { /* Nothing was asked. */ }
       try {
         const raw = localStorage.getItem('asher-reading-preferences-v1');
         if (raw && raw.length <= 2048) {

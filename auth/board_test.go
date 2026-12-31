@@ -26,6 +26,7 @@ func TestBoardBelongsToTheAdministrator(t *testing.T) {
 	s.meter = store.Meter()
 	directory := &directoryAPI{store: store, usage: store.Usage()}
 	s.directory, s.board = directory, &boardAPI{server: s, store: store, directory: directory, machine: newMachine(t.TempDir())}
+	_ = store.SetVisitorPolicy(content.VisitorPolicy{Other: content.VisitorWhole})
 	s.public = public.New(store, public.Site{Origin: "https://space.example"})
 
 	visit := func(path, agent, from string) int {

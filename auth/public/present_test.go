@@ -87,7 +87,7 @@ func TestArticlePresentation(t *testing.T) {
 	h := New(f.handler.store, Site{Origin: "https://blog.example", Author: "作者甲"})
 	body := get(t, h, "/blog/"+id+"/").Body.String()
 	for _, want := range []string{`<td class="align-right">12</td>`, `<span class="hl-k">return</span>`, `<nav class="toc contents-side" aria-label="本文目录">`,
-		`<li class="is-sub">`, `<p class="meta">约 `, `<p class="sub lede">这一句摘要与正文没有任何重合，应当显示在标题下方。这第二句`, `<svg class="section"`} {
+		`<li class="is-sub">`, `<p class="sub lede">这一句摘要与正文没有任何重合，应当显示在标题下方。这第二句`, `<svg class="section"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("article misses %q", want)
 		}

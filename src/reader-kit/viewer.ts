@@ -2,7 +2,9 @@ import { announce, control, make, overlayEntry } from './dom';
 
 /** One dialog for everything that needs more room than the text column: images
  * and diagrams on a plane that zooms, code and tables in a wide sheet. */
-interface Picture { kind: 'picture'; src: string; title: string; caption?: string; width: number; height: number; plate?: boolean }
+interface Picture { kind: 'picture'; src: string; title: string; caption?: string; width: number; height: number; plate?: boolean;
+  /** The other pictures of the same text, and which of them this is. */
+  set?: () => Picture[]; at?: number }
 interface Sheet { kind: 'sheet'; title: string; content: HTMLElement; tools?: HTMLElement[]; closing?: () => (() => void) | undefined }
 
 let dialog: HTMLDialogElement | undefined;
@@ -83,6 +85,8 @@ function picture(box: HTMLDialogElement, tools: HTMLElement, view: Picture) {
   stage.append(image);
   let scale = 1, x = 0, y = 0, fitted = true;
   const natural = { width: view.width, height: view.height };
+  const set = view.set?.() || [], left = new Map<number, { scale: number; x: number; y: number }>();
+  let at = view.at || 0;
   const limit = () => ({ least: Math.min(fit(), 1), most: Math.max(4, fit() * 4) });
   const fit = () => {
     const room = stage.getBoundingClientRect();
@@ -104,7 +108,26 @@ function picture(box: HTMLDialogElement, tools: HTMLElement, view: Picture) {
   const move = (dx: number, dy: number) => { x += dx; y += dy; fitted = false; draw(); };
   for (const [sign, name, dx, dy] of [['←', '看左边', 1, 0], ['↑', '看上边', 0, 1], ['↓', '看下边', 0, -1], ['→', '看右边', -1, 0]] as const)
     pan.append(control(sign, 'viewer-button', () => move(dx * 120, dy * 120), name));
-  tools.append(out, level, into, whole, wide);
+  /* From one picture to the next, each as it was left. */
+  const count = make('span', 'viewer-count'), previous = control('上一张', 'viewer-button', () => turn(-1)), next = control('下一张', 'viewer-button', () => turn(1));
+  const caption = make('p', 'viewer-caption'), heading = box.querySelector('.viewer-title')!;
+  const tell = () => {
+    caption.textContent = view.caption || ''; caption.hidden = !view.caption || view.caption === view.title;
+    heading.textContent = view.title; image.alt = view.caption || view.title; image.classList.toggle('has-plate', Boolean(view.plate));
+    count.textContent = `${at + 1} / ${set.length}`; count.setAttribute('aria-label', `第 ${at + 1} 张，共 ${set.length} 张`);
+    previous.disabled = at === 0; next.disabled = at === set.length - 1;
+  };
+  const turn = (by: number) => {
+    if (!set[at + by]) return;
+    if (fitted) left.delete(at); else left.set(at, { scale, x, y });
+    at += by; view = set[at];
+    natural.width = view.width; natural.height = view.height;
+    const was = left.get(at);
+    tell(); retry();
+    if (was) { ({ scale, x, y } = was); fitted = false; draw(); } else reset();
+    announce(`第 ${at + 1} 张，共 ${set.length} 张`);
+  };
+  tools.append(...(set.length > 1 ? [previous, count, next] : []), out, level, into, whole, wide);
   function draw() {
     const room = stage.getBoundingClientRect();
     const spareX = Math.max(0, (natural.width * scale - room.width) / 2);
@@ -174,7 +197,7 @@ function picture(box: HTMLDialogElement, tools: HTMLElement, view: Picture) {
   };
   box.addEventListener('keydown', keys);
   box.append(stage, pan);
-  if (view.caption && view.caption !== view.title) box.append(make('p', 'viewer-caption', view.caption));
+  box.append(caption); tell();
   const problem = make('div', 'viewer-problem');
   problem.setAttribute('role', 'status');
   problem.hidden = true;
@@ -182,6 +205,8 @@ function picture(box: HTMLDialogElement, tools: HTMLElement, view: Picture) {
   problem.append(make('p', '', '大图暂时没有载入，正文里的图和说明仍然可用。'), control('重新载入', 'viewer-button', retry));
   stage.append(problem);
   image.addEventListener('error', () => { image.hidden = true; problem.hidden = false; announce('大图暂时没有载入'); });
+  // One that the page had not fetched yet tells its size only now.
+  image.addEventListener('load', () => { if (natural.width === image.naturalWidth || view.plate || !image.naturalWidth) return; natural.width = image.naturalWidth; natural.height = image.naturalHeight; reset(); });
   const watch = new ResizeObserver(() => { if (fitted) reset(); else draw(); });
   watch.observe(stage);
   retry();

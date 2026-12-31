@@ -17,12 +17,18 @@ export function chooser(key: string, note: Note, other: NonNullable<Note['clash'
     part.append(row);
     return part;
   }
-  const both = make('textarea'), newer = note.at >= other.at;
-  both.value = both.defaultValue = [note.body, other.body].filter(Boolean).join('\n'); both.rows = 3; both.maxLength = 2000; both.setAttribute('aria-label', '合并后的批注');
+  // A version is looked at in the field first. Until it is saved, both stay as they are.
+  const field = make('textarea'), newer = note.at >= other.at, together = [note.body, other.body].filter(Boolean).join('\n');
+  field.value = field.defaultValue = together; field.rows = 3; field.maxLength = Math.max(2000, together.length); field.setAttribute('aria-label', '要保存的批注');
+  const store = control('', 'clash-save', () => settle(field.value.trim(), 'keep', '已保存')()), join = control('两段合在一起', '', () => put(together));
+  const say = () => { const now = field.value.trim(); store.textContent = now === note.body.trim() ? '保存这台设备的' : now === other.body.trim() ? '保存另一台设备的' : '保存合并后的文字'; join.hidden = field.value === together; };
+  const put = (words: string) => { field.value = words; say(); field.focus({ preventScroll: true }); row.scrollIntoView({ block: 'nearest' }); };
+  const row = make('div', 'clash-more'); row.append(store, join);
+  field.addEventListener('input', say); say();
   part.append(make('p', 'clash-say', '这条批注在两台设备上都改过，还没有合成一条。'),
-    side(`这台设备的${newer ? '，较新' : ''}`, note.body, note.at, '保留这一版', settle(note.body, 'keep', '已按你选的版本保存')),
-    side(`另一台设备的${newer ? '' : '，较新'}`, other.body, other.at, '保留另一版', settle(other.body, 'keep', '已按你选的版本保存')),
-    both, control('保存合并后的文字', '', () => settle(both.value.trim(), 'keep', '已合并保存')()));
+    side(`这台设备的${newer ? '，较新' : ''}`, note.body, note.at, '用这台设备的', () => put(note.body)),
+    side(`另一台设备的${newer ? '' : '，较新'}`, other.body, other.at, '用另一台设备的', () => put(other.body)),
+    field, row);
   return part;
 }
 /** Whether somebody is putting two versions together just now. */

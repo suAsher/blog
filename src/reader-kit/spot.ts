@@ -64,12 +64,16 @@ export function watchReading(moved: (travelled: number) => void, there = false) 
   let looking = there, on = 0;
   const land = () => { looking = true; on = 0; };
   addEventListener('asher:landed', land); addEventListener('hashchange', land);
-  let hand = 0, chain = 0, held = false, last = scrollY, travelled = 0, ours = performance.now(), run = 0, runFrom = 0;
-  const now = () => performance.now(), touch = () => { hand = now(); };
+  let hand = 0, chain = 0, held = false, heldAt = 0, leap = -1000, last = scrollY, travelled = 0, ours = performance.now(), run = 0, runFrom = 0;
+  const now = () => performance.now(), touch = () => { hand = now(); leap = -1000; };
   addEventListener('wheel', touch, { passive: true });
   addEventListener('touchmove', touch, { passive: true });
-  addEventListener('keydown', (event) => { if (KEYS.test(event.key) && !(event.target as Element).closest?.('input, textarea, select, [contenteditable]')) touch(); else if (event.key === 'Enter') ours = now(); });
-  addEventListener('pointerdown', (event) => { held = event.clientX >= document.documentElement.clientWidth; }, { passive: true });
+  addEventListener('keydown', (event) => {
+    // To the very end or the beginning in one leap: what lies between was not read.
+    if (/^(?:End|Home)$/.test(event.key) || (event.metaKey || event.ctrlKey) && /^Arrow(?:Down|Up)$/.test(event.key)) { if (!(event.target as Element).closest?.('input, textarea, select, [contenteditable]')) { land(); leap = now(); } }
+    else if (KEYS.test(event.key) && !(event.target as Element).closest?.('input, textarea, select, [contenteditable]')) touch(); else if (event.key === 'Enter') ours = now();
+  });
+  addEventListener('pointerdown', (event) => { held = event.clientX >= document.documentElement.clientWidth; heldAt = scrollY; }, { passive: true });
   addEventListener('pointerup', () => { held = false; }, { passive: true });
   addEventListener('click', (event) => { if ((event.target as Element).closest?.('a[href^="#"]')) land(); if ((event.target as Element).closest?.('a, button')) { ours = now(); hand = chain = 0; } }, { capture: true });
   addEventListener('resize', () => { ours = now(); });
@@ -77,11 +81,13 @@ export function watchReading(moved: (travelled: number) => void, there = false) 
     const at = now(), down = scrollY - last, by = Math.abs(down);
     last = scrollY;
     if (!by) return;
+    if (at - leap < 1000) { travelled = on = 0; return; } // still on the way of the leap
     if (at - runFrom - run > 250) { runFrom = at; run = 0; } else run = at - runFrom;
     // A bar drawn over the page sends no pointer: a steady movement nobody else began is the reader's.
     const mine = held || at - hand < 400 || at - chain < 150 || run > 350 && at - ours > 1500 && runFrom - ours > 1500;
     if (!mine) { travelled = 0; return; }
     chain = at;
+    if (held && Math.abs(scrollY - heldAt) > innerHeight * 2) { land(); travelled = 0; return; } // the bar was pulled far away
     if (looking) { on += Math.max(0, down); if (on < innerHeight * 0.9) return; looking = false; travelled = 0; }
     travelled += by;
     moved(travelled);

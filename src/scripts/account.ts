@@ -157,6 +157,94 @@ createForm.addEventListener("submit", async (event) => {
   }
 });
 
+// ---- Requests for an account ----
+interface JoinRequest { id: string; username: string; contact: string; note: string; at: string }
+const requestRows = $("request-rows");
+const requestStatus = $("request-status");
+const el = (tag: string, text = "", className = "") => {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (className) node.className = className;
+  return node;
+};
+
+async function loadRequests() {
+  const data = await requestJSON<{ requests: JoinRequest[]; notice: string }>("/api/requests");
+  requestRows.replaceChildren(...data.requests.map((request) => {
+    const li = el("li"), who = el("div"), answer = el("div", "", "request-answer");
+    who.append(el("b", request.username), el("p", `${request.contact} · ${new Date(request.at).toLocaleString("zh-CN", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })}`));
+    if (request.note) who.append(el("p", request.note));
+    const settle = async (method: string, said: string) => {
+      answer.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+      try { await requestJSON(`/api/requests/${request.id}`, { method }); requestStatus.textContent = said; }
+      catch (error) { requestStatus.textContent = errorMessage(error); }
+      await Promise.all([loadRequests(), loadAccounts()]);
+    };
+    const grant = button("通过", () => void settle("POST", `${request.username} 现在可以登录了，角色是读者。`));
+    grant.classList.add("button-primary");
+    answer.append(grant, button("不通过", () => { if (confirm(`不通过 ${request.username} 的申请？联系方式会一起删除。`)) void settle("DELETE", `没有通过 ${request.username} 的申请。`); }));
+    li.append(who, answer);
+    return li;
+  }));
+  dispatchEvent(new CustomEvent("asher:requests", { detail: data.requests.length }));
+  if (!data.requests.length) requestRows.append(el("li", "没有等待处理的申请", "is-none"));
+  noticeStatus.textContent = data.notice ? `正在发到${data.notice}` : "";
+  $("notice-off").hidden = !data.notice;
+}
+
+const noticeStatus = $("notice-status");
+const noticeAddress = $<HTMLInputElement>("notice-address");
+async function saveNotice(address: string, said: string) {
+  noticeStatus.textContent = address ? "正在试发…" : "正在保存…";
+  try {
+    await requestJSON("/api/requests/notice", json("PUT", { address }));
+    noticeAddress.value = "";
+    await loadRequests();
+    noticeStatus.textContent = said;
+  } catch (error) {
+    noticeStatus.textContent = errorMessage(error);
+  }
+}
+$<HTMLFormElement>("notice-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const address = noticeAddress.value.trim();
+  if (address) void saveNotice(address, "试发成功，去看看收到没有。");
+});
+$("notice-off").addEventListener("click", () => void saveNotice("", "已停用，申请只在这里显示。"));
+
+// ---- What somebody without an account may see ----
+const STATES = [["whole", "读全文"], ["part", "读三分之一"], ["title", "只看标题"], ["none", "不显示"]] as const;
+const visitorSave = $<HTMLButtonElement>("visitor-save");
+const visitorStatus = $("visitor-status");
+let groups: { name: string; count: number; state: string }[] = [];
+function showGroups() {
+  $("visitor-rows").replaceChildren(...groups.map((group, index) => {
+    const li = el("li"), name = el("span", group.name), pick = el("fieldset", "", "visitor-pick"), legend = el("legend", group.name, "sr-only");
+    name.append(el("small", `${group.count} 篇`));
+    pick.append(legend, ...STATES.map(([state, label]) => {
+      const one = el("label"), input = document.createElement("input");
+      input.type = "radio"; input.name = `visitor-${index}`; input.value = state; input.checked = group.state === state;
+      input.addEventListener("change", () => { group.state = state; visitorSave.disabled = false; visitorStatus.textContent = ""; });
+      one.append(input, el("span", label));
+      return one;
+    }));
+    li.append(name, pick);
+    return li;
+  }));
+}
+visitorSave.addEventListener("click", async () => {
+  visitorSave.disabled = true;
+  visitorStatus.textContent = "正在保存…";
+  try {
+    ({ groups } = await requestJSON<{ groups: typeof groups }>("/api/visitor", json("PUT", { groups: Object.fromEntries(groups.map(({ name, state }) => [name, state])) })));
+    showGroups();
+    visitorStatus.textContent = "已保存，公开页马上生效。";
+  } catch (error) {
+    visitorSave.disabled = false;
+    visitorStatus.textContent = errorMessage(error);
+  }
+});
+
 void currentUser().then(async (user) => {
   const who = $("account-who");
   if (!user) {
@@ -167,9 +255,12 @@ void currentUser().then(async (user) => {
   (passwordForm.elements.namedItem("username") as HTMLInputElement).value = user.username;
   if (user.role !== "admin") return;
   $("admin-section").hidden = false;
-  try {
-    await loadAccounts();
-  } catch (error) {
-    adminStatus.textContent = errorMessage(error);
-  }
+  $("requests").hidden = false;
+  $("visitor").hidden = false;
+  if (location.hash === "#requests") $("requests").scrollIntoView();
+  await Promise.all([
+    loadAccounts().catch((error) => { adminStatus.textContent = errorMessage(error); }),
+    loadRequests().catch((error) => { requestStatus.textContent = errorMessage(error); }),
+    requestJSON<{ groups: typeof groups }>("/api/visitor").then((data) => { groups = data.groups; showGroups(); }).catch((error) => { visitorStatus.textContent = errorMessage(error); }),
+  ]);
 });

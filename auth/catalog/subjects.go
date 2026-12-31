@@ -5,6 +5,7 @@ import (
 	"html/template"
 	"regexp"
 	"slices"
+	"strings"
 
 	"asher.space/auth/plate"
 )
@@ -154,6 +155,10 @@ func (c *Catalog) Subjects() []Subject {
 
 // Long is a subject with so many chapters that it needs a row of its own.
 func (s Subject) Long() bool { return len(s.Chapters) > unitSize }
+
+// Door is its name in the bar, where a long subject has a way of its own: at the
+// foot of the menu nobody finds it.
+func (s Subject) Door() string { return strings.TrimSpace(strings.TrimPrefix(s.Title, "AI Infra ")) }
 
 // Art is the drawing of a subject; one without shows the sign of its first chapter.
 func (s Subject) Art() template.HTML {

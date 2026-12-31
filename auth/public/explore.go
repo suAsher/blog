@@ -120,7 +120,8 @@ func (h *Handler) json(w http.ResponseWriter, value any) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Header().Set("Cache-Control", "public, max-age=300")
+	w.Header().Set("Cache-Control", "private, no-cache")
+	w.Header().Set("Vary", "Cookie")
 	w.Header().Set("X-Robots-Tag", "noindex")
 	_, _ = w.Write(data)
 }

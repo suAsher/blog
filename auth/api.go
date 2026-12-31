@@ -28,6 +28,18 @@ func (s *authServer) serveContent(w http.ResponseWriter, r *http.Request) {
 		s.serveAccounts(w, r, user)
 		return
 	}
+	if r.URL.Path == "/api/visitor" || r.URL.Path == "/api/requests" || strings.HasPrefix(r.URL.Path, "/api/requests/") {
+		if user.Role != roleAdmin {
+			respondCode(w, http.StatusForbidden, "FORBIDDEN", "只有管理员可以管理账号。")
+			return
+		}
+		if r.URL.Path == "/api/visitor" {
+			s.serveVisitor(w, r)
+		} else {
+			s.serveRequests(w, r)
+		}
+		return
+	}
 	if !authorizeAPI(user.Role, r) {
 		respondCode(w, http.StatusForbidden, "FORBIDDEN", "当前账号没有执行此操作的权限。")
 		return
@@ -37,6 +49,9 @@ func (s *authServer) serveContent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r = r.WithContext(content.WithPerson(r.Context(), s.personOf(user)))
+	if r.Method != http.MethodGet && r.Method != http.MethodHead && (strings.HasPrefix(r.URL.Path, "/api/documents") || strings.HasPrefix(r.URL.Path, "/api/field") || strings.HasPrefix(r.URL.Path, "/api/import")) {
+		defer s.refresh() // what is published shows at once, not when the pages are next due
+	}
 	// A known content hash is not sufficient permission to read a draft image.
 	if user.Role == roleReader && strings.HasPrefix(r.URL.Path, "/api/assets/") {
 		assets, ok := s.api.(interface{ PublishedAsset(string) bool })

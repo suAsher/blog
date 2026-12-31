@@ -18,7 +18,7 @@ var site = catalog.Site{Public: true, Article: "/blog/", Catalog: catalogPath, P
 func directoryDocs(documents []content.PublicSummary) []catalog.Doc {
 	docs := make([]catalog.Doc, 0, len(documents))
 	for _, d := range documents {
-		docs = append(docs, catalog.Doc{ID: d.ID, Title: d.Title, Description: d.Description, Category: d.Category, Tags: d.Tags, Source: d.Structure, Minutes: d.ReadingMinutes, Cut: d.Cut})
+		docs = append(docs, catalog.Doc{ID: d.ID, Title: d.Title, Description: d.Description, Category: d.Category, Tags: d.Tags, Source: d.Structure, Minutes: d.ReadingMinutes, Cut: d.Cut, Locked: d.Locked})
 	}
 	return docs
 }
@@ -49,7 +49,7 @@ func (h *Handler) directory(w http.ResponseWriter, r *http.Request, rest string)
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Cache-Control", "public, max-age=300")
+		mine(w)
 		w.Header().Set("X-Robots-Tag", "noindex")
 		_, _ = w.Write([]byte(body))
 		return
@@ -86,7 +86,7 @@ func (h *Handler) directory(w http.ResponseWriter, r *http.Request, rest string)
 
 	if q.Get("part") == "body" {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Cache-Control", "public, max-age=60")
+		mine(w)
 		_, _ = w.Write([]byte(answer.Results))
 		return
 	}

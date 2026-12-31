@@ -16,6 +16,7 @@ func TestPublicRoutesBypassSessionButAPIDoesNot(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.api = content.NewHandler(store)
+	_ = store.SetVisitorPolicy(content.VisitorPolicy{Other: content.VisitorWhole})
 	s.public = public.New(store, public.Site{Origin: s.credentials.origin})
 	for path, want := range map[string]int{"/blog/": 200, "/feed.xml": 200, "/sitemap.xml": 200, "/robots.txt": 200, "/api/documents": 401} {
 		w := httptest.NewRecorder()
@@ -55,6 +56,7 @@ func TestStylesOutlastThePageBudget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	_ = store.SetVisitorPolicy(content.VisitorPolicy{Other: content.VisitorWhole})
 	s.public = public.New(store, public.Site{Origin: "https://space.example"})
 	limited := 0
 	for range 130 {

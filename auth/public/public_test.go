@@ -16,6 +16,7 @@ const asset = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.
 const privateAsset = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210.png"
 
 type fixture struct {
+	store                           *content.Store
 	handler                         *Handler
 	public, private, draft, changed string
 }
@@ -44,7 +45,7 @@ func setup(t *testing.T) fixture {
 			t.Fatal(err)
 		}
 	}
-	f := fixture{}
+	f := fixture{store: store}
 	f.private = publish(t, store, content.Content{Title: "私密规划", Date: "2026-11-01", Source: "内部计划 ![x](/api/assets/" + privateAsset + ")"})
 	f.public = publish(t, store, content.Content{Title: "公开文章", Description: "一篇公开文章", Date: "2026-11-20", Tags: []string{"Go"},
 		Visibility: "public", Source: "正文 [[私密规划]] 与 [[第二篇]] ![图](/api/assets/" + asset + ")\n\n[手写链接](/articles/" + f.private + "/)"})
@@ -60,6 +61,7 @@ func setup(t *testing.T) fixture {
 	if _, err := store.Update(f.changed, content.Content{Title: "未发布的新标题", Date: "2026-10-01", Visibility: "public", Source: "秘密修改"}, current.Version); err != nil {
 		t.Fatal(err)
 	}
+	_ = store.SetVisitorPolicy(content.VisitorPolicy{Other: content.VisitorWhole})
 	f.handler = New(store, Site{Origin: "https://blog.example", Title: "测试站", Author: "asher"})
 	return f
 }

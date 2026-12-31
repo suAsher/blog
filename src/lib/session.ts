@@ -7,15 +7,17 @@ export interface SessionUser {
   elder: boolean;
   username: string;
   role: Role;
+  /** Requests for an account that wait for an administrator. */
+  waiting?: number;
 }
 
 const ROLES: readonly Role[] = ['admin', 'editor', 'reader'];
 
 export function parseSession(value: unknown): SessionUser | null {
   if (!value || typeof value !== 'object') return null;
-  const { authenticated, user } = value as { authenticated?: unknown; user?: { id?: unknown; elder?: unknown; username?: unknown; role?: unknown } };
+  const { authenticated, user } = value as { authenticated?: unknown; user?: { id?: unknown; elder?: unknown; username?: unknown; role?: unknown; waiting?: unknown } };
   if (authenticated !== true || !user || typeof user.username !== 'string' || !ROLES.includes(user.role as Role)) return null;
-  return { id: typeof user.id === 'string' ? user.id : '', elder: user.elder === true, username: user.username, role: user.role as Role };
+  return { id: typeof user.id === 'string' ? user.id : '', elder: user.elder === true, username: user.username, role: user.role as Role, ...(Number(user.waiting) > 0 ? { waiting: Number(user.waiting) } : {}) };
 }
 
 /** Writing tools are for editors and admins; readers only read published work. */

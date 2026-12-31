@@ -247,17 +247,41 @@ func (s *userStore) Create(username, role, password string) (publicAccount, erro
 	if err != nil {
 		return publicAccount{}, err
 	}
+	return s.append(account{Username: username, Role: role, Salt: salt, Hash: hash, Iterations: passwordIterations})
+}
+
+// Named says whether a name is taken.
+func (s *userStore) Named(username string) bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	_, taken := s.byNameLocked(username)
+	return taken
+}
+
+// Adopt makes an account of a request that carries its own verifier.
+func (s *userStore) Adopt(username, role string, salt, hash []byte, iterations int) (publicAccount, error) {
+	if err := validUsername(username); err != nil {
+		return publicAccount{}, err
+	}
+	if !validRole(role) || len(salt) < 16 || len(hash) != 32 || iterations < passwordIterations {
+		return publicAccount{}, accountFail(400, "INVALID_REQUEST", "这个申请不完整，请对方重新申请。")
+	}
+	return s.append(account{Username: username, Role: role, Salt: salt, Hash: hash, Iterations: iterations})
+}
+
+// append adds a finished account under a new number.
+func (s *userStore) append(created account) (publicAccount, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, exists := s.byNameLocked(username); exists {
+	if _, exists := s.byNameLocked(created.Username); exists {
 		return publicAccount{}, accountFail(409, "USERNAME_TAKEN", "该账号名已存在。")
 	}
 	if len(s.accounts) >= maxUsers {
 		return publicAccount{}, accountFail(409, "TOO_MANY_ACCOUNTS", "账号数量已达上限。")
 	}
-	now := s.now().UTC()
-	created := account{ID: newAccountID(), Username: username, Role: role, Salt: salt, Hash: hash,
-		Iterations: passwordIterations, CreatedAt: now, UpdatedAt: now}
+	created.ID = newAccountID()
+	created.CreatedAt = s.now().UTC()
+	created.UpdatedAt = created.CreatedAt
 	s.accounts = append(s.accounts, created)
 	if err := s.saveLocked(); err != nil {
 		s.accounts = s.accounts[:len(s.accounts)-1]

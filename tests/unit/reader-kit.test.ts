@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { columnKinds, measure, namesRows } from "../../src/reader-kit/table";
+import { columnKinds, measure, namesRows, rowNames } from "../../src/reader-kit/table";
 import { pieces } from "../../src/reader-kit/headline";
 import { diagramName } from "../../src/reader-kit/diagram-engine";
 
@@ -18,6 +18,12 @@ describe("tables in the reader", () => {
     expect(namesRows(["1", "1", "2"])).toBe(false);
     expect(namesRows(["甲", "", "乙"])).toBe(false);
     expect(namesRows(["一整句很长很长的说明文字放在第一列里", "短"])).toBe(false);
+  });
+  it("takes the second column along where only both together name a row", () => {
+    expect(rowNames([["1", "占用中"], ["1", "释放后"], ["2", "占用中"]])).toBe(2);
+    expect(rowNames([["48", "x"], ["72", "x"]])).toBe(1);
+    expect(rowNames([["1", "x"], ["1", "x"]])).toBe(0);
+    expect(rowNames([["1", ""], ["1", "x"]])).toBe(0);
   });
   it("measures Chinese and Latin text on one scale", () => {
     expect(measure("卡数")).toBe(2);

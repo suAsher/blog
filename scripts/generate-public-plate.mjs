@@ -135,7 +135,7 @@ function parts(k) {
     );
   }
   const nt = Y.end + 20;
-  put('gpu', text(ix, nt, 'InfiniBand 计算网', 'in'), text(ix, nt + 19, '里面怎么接没有记录', 'dim'), text(ix, nt + 42, '右边另外七台，次序相同', 'dim'));
+  put('gpu', text(ix, nt, 'InfiniBand 计算网', 'in'), text(ix, nt + 19, '', 'dim'), text(ix, nt + 42, '', 'dim'));
   // 业务网：从系统这一层出去，和计算口不是一张网。上面挂着数据系统
   const msY = Y.end + 15,
     bus = Y.end + 45,

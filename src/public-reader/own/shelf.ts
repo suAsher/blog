@@ -13,6 +13,7 @@ type Wait = Partial<Pick<Remote, Field>> & { at: number; exact?: true; review?: 
 export interface Item extends Spot {
   title: string; at: number; progress: number;
   pt?: number; put?: number; // when the place in the text was taken, and which of them the account has
+  seen?: number; // opened then, and the account has not heard of it yet
   trail?: string; by?: string; // the route one came by, and the step on it
   saved?: number; read?: number;
   step?: number; due?: number; // of looking at it again
@@ -24,7 +25,7 @@ export interface Note { id: string; quote: { exact: string; prefix: string; suff
   clash?: { body: string; at: number; version: number; gone?: true }; // what another device wrote in the meantime, or that it deleted it
 }
 interface Remote { bookmarked: boolean; read: boolean; progress: number; updatedAt: number; fieldRevisions: Record<string, number>; review?: { enabled: boolean; step: number; dueAt: string | null } }
-interface Visit extends Spot { at: number; trail?: string; step?: string }
+interface Visit extends Spot { at: number; seen?: number; trail?: string; step?: string }
 
 const MOST = 600, DAY = 86400000;
 /** Days until an article is worth another look; each time it was still known, the next one. */
@@ -99,10 +100,10 @@ export async function join(): Promise<boolean> {
     // Taken before the record is read, so that nothing changed since is missed.
     const mark = ask('/api/pulse').then((answer) => answer.mark as string);
     mark.catch(() => undefined);
-    const session = await fetch('/auth/session', { credentials: 'same-origin', cache: 'no-store' }).then((response) => response.json()) as { authenticated?: boolean; user?: { id: string; username: string; role: string; elder: boolean } };
+    const session = await fetch('/auth/session', { credentials: 'same-origin', cache: 'no-store' }).then((response) => response.json()) as { authenticated?: boolean; user?: { id: string; username: string; role: string; elder: boolean; waiting?: number } };
     if (turned() || explicitLogoutInProgress()) throw new Error('signed out');
     if (!session.authenticated || !session.user) { signedOut(); throw new Error('signed out'); }
-    role = session.user.role; called = session.user.username;
+    role = session.user.role; called = session.user.username; waitingRequests = session.user.waiting || 0;
     if (session.user.id) {
       const known = isMember(), was = localStorage.getItem('asher-member');
       const changed = confirmOwner(session.user);
@@ -138,6 +139,8 @@ export async function join(): Promise<boolean> {
       const { at, step, ...where } = visit, own = all[key] || { title: '', at: 0, progress: 0 };
       all[key] = { ...own, block: undefined, mark: undefined, into: undefined, share: undefined, slug: undefined, part: undefined, trail: undefined, ...where, by: step, at: Math.max(own.at, at), pt: at, put: at };
     }
+    // Opened on another device, if only for a look.
+    for (const [key, visit] of Object.entries(visits)) if (id.test(key) && visit.seen) { const own = all[key] ||= { title: '', at: 0, progress: 0 }; own.at = Math.max(own.at, visit.seen); }
     if (titles) for (const [key, one] of Object.entries(all)) if (!one.title) { if (titles[key]) { one.title = titles[key][0]; delete one.inside; } else one.inside = true; }
     put(OWN.items, all);
     told();
@@ -146,8 +149,8 @@ export async function join(): Promise<boolean> {
   if (fresh && waiting()) setTimeout(() => void push());
   return true;
 }
-const visitOf = (one: Item): Visit => ({ at: one.pt!, slug: one.slug, part: one.part, trail: one.trail, step: one.by, block: one.block, mark: one.mark, into: one.into, share: one.share });
-const unplaced = ([, one]: [string, Item]) => Boolean(one.pt && (one.put || 0) < one.pt);
+const visitOf = (one: Item): Visit => ({ at: one.pt || 0, seen: one.seen, slug: one.slug, part: one.part, trail: one.trail, step: one.by, block: one.block, mark: one.mark, into: one.into, share: one.share });
+const unplaced = ([, one]: [string, Item]) => Boolean(one.seen || one.pt && (one.put || 0) < one.pt);
 
 /* What the reader is told about it. */
 export type Saving = 'none' | 'sending' | 'saved' | 'waiting' | 'failed' | 'clash';
@@ -216,6 +219,8 @@ export async function tell(key: string, patch: Omit<Wait, 'at'>) {
 }
 /** Whether this is an account that may write in the space. */
 export let role = '';
+/** Requests for an account that wait for this administrator. */
+export let waitingRequests = 0;
 let called = '';
 /** The name of the account, once it is known. */
 export const whoAmI = () => called;
@@ -256,7 +261,7 @@ async function send(): Promise<number> {
     for (let places = Object.entries(items()).filter(unplaced).slice(0, 60); places.length; places = Object.entries(items()).filter(unplaced).slice(0, 60)) {
       await ask('/api/places', 'PUT', { visits: Object.fromEntries(places.map(([key, one]) => [key, visitOf(one)])) });
       const all = items();
-      for (const [key, one] of places) if (all[key]) all[key].put = Math.max(all[key].put || 0, one.pt!);
+      for (const [key, one] of places) if (all[key]) { if (one.pt) all[key].put = Math.max(all[key].put || 0, one.pt); if (all[key].seen === one.seen) delete all[key].seen; }
       put(OWN.items, all);
     }
     // What was written on while the last words were under way goes with the next round.
@@ -320,9 +325,10 @@ async function sendNote(key: string, note: Note) {
  * deleted, or by writing them down as a note of their own. */
 export async function settleNote(key: string, note: Note, body: string, how: 'keep' | 'drop' | 'new' = 'keep'): Promise<boolean> {
   if (!note.clash) return true;
-  const fresh = { id: crypto.randomUUID(), quote: note.quote, body, at: Date.now(), wait: true as const };
+  const fresh: Note = { id: crypto.randomUUID(), quote: note.quote, body, at: Date.now(), ...(isMember() ? { wait: true as const } : {}) };
   if (how === 'drop') keepNote(key, note.id);
-  else if (how === 'new') keepNote(key, note.id, fresh);
+  // From a file: neither version has a number in this account.
+  else if (how === 'new' || !note.remote) keepNote(key, note.id, fresh);
   else if (note.clash.gone) {
     let back: Kept | undefined;
     try { back = await ask(`/api/annotations/${note.id}/restore`, 'POST') as Kept; } catch (error) { if ((error as { status?: number }).status !== 404) return false; }
@@ -403,7 +409,7 @@ export async function takeIn(): Promise<number> {
     const own = all[key];
     // The later place is the place, with its route; the numbers alone are not enough.
     const place = (own?.pt || 0) >= (one.pt || (one.slug ? one.at : 0)) ? own || one : { ...one, pt: one.pt || one.at, put: 0 };
-    all[key] = { ...one, ...own, ...placeOf(place), title: one.title || own?.title, at: Math.max(one.at, own?.at || 0), progress: Math.max(one.progress, own?.progress || 0), saved: own?.saved || one.saved, read: own?.read || one.read, due: own?.due, step: own?.step,
+    all[key] = { ...one, ...own, ...placeOf(place), title: one.title || own?.title, at: Math.max(one.at, own?.at || 0), seen: Math.max(one.at, own?.seen || 0), progress: Math.max(one.progress, own?.progress || 0), saved: own?.saved || one.saved, read: own?.read || one.read, due: own?.due, step: own?.step,
       wait: { ...own?.wait, at: Date.now(), ...(one.saved ? { bookmarked: true } : {}), ...(one.read ? { read: true } : {}), ...(one.progress ? { progress: Math.max(one.progress, own?.progress || 0) } : {}) } };
   }
   for (const [key, list] of Object.entries(get<Note[]>(VISITOR.notes))) marks[key] = [...(marks[key] || []), ...list.filter((note) => !note.gone && !(marks[key] || []).some((other) => other.quote.exact === note.quote.exact && other.body === note.body)).map((note) => ({ ...note, remote: undefined, wait: true as const }))];
@@ -422,12 +428,15 @@ export async function takeOver(articles: Map<string, Item>, list: { key: string;
     if (!bare && choice === 'keep') continue;
     const take = bare || choice === 'file', next: Item = { ...own, title: own?.title || one.title, at: Math.max(own?.at || 0, one.at), progress: take ? one.progress : Math.max(own!.progress, one.progress), saved: take ? one.saved : own!.saved || one.saved, read: take ? one.read : own!.read || one.read };
     if ((one.pt || 0) > (own?.pt || 0) || take && one.pt) Object.assign(next, placeOf(one), { pt: choice === 'file' ? Math.max(one.pt || 0, (own?.pt || 0) + 1) : one.pt, put: 0 });
+    if (member && one.at > (own?.at || 0)) next.seen = one.at;
     if (member) next.wait = { ...own?.wait, at: Date.now(), bookmarked: Boolean(next.saved), read: Boolean(next.read), progress: next.progress, ...(choice === 'file' ? { exact: true as const } : {}) };
     all[key] = next;
   }
   for (const { key, note } of list) {
     const here = (marks[key] || []).filter((one) => !one.gone && one.quote.exact === note.quote.exact);
     if (here.some((one) => one.body === note.body) || here.length && choice === 'keep') continue;
+    // Not decided yet when it was exported, so not decided now: it is asked again here.
+    if (note.clash) { marks[key] = [...(marks[key] || []), note]; continue; }
     if (here.length && choice === 'file') { const [first] = here; marks[key] = marks[key].map((one) => (one === first ? { ...one, body: note.body, at: note.at, ...(member ? { wait: true as const } : {}) } : one)); continue; }
     marks[key] = [...(marks[key] || []), { ...note, ...(member ? { wait: true as const } : {}) }];
   }

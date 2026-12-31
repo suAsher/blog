@@ -677,10 +677,17 @@ syncBookmarkButtons();
 
 // Mark the page with the account's role so writing tools can be hidden from
 // readers. What one reads and keeps belongs to the account, whatever its role.
+const showWaiting = (count: number) => {
+  const asks = document.querySelector<HTMLElement>('[data-waiting]');
+  if (!asks) return;
+  asks.textContent = `${count} 个账号申请`; asks.hidden = !count; asks.closest('[data-theme-menu]')?.classList.toggle('has-waiting', count > 0);
+};
+addEventListener('asher:requests', (event) => showWaiting((event as CustomEvent<number>).detail));
 void currentUser().then((user) => {
   if (isLocked() || turned()) return; // it is being signed out, or the answer is about somebody who has left
   if (user) { document.documentElement.dataset.role = user.role; const changed = Boolean(user.id && confirmOwner(user)); knowMember(); if (changed) { location.reload(); return; }
-    const name = document.querySelector<HTMLElement>('[data-account-name]'); if (name) { name.textContent = `${user.username} · ${ROLE_LABELS[user.role]}`; name.hidden = false; } }
+    const name = document.querySelector<HTMLElement>('[data-account-name]'); if (name) { name.textContent = `${user.username} · ${ROLE_LABELS[user.role]}`; name.hidden = false; }
+    showWaiting(user.waiting || 0); }
   editorAccess = canEdit(user);
   if (scopes) scopes.hidden = !editorAccess || usingExamples();
   if (dialog?.open && editorAccess) void quickSearch();

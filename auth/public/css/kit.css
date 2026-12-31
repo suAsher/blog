@@ -181,7 +181,13 @@
   white-space: normal;
   box-shadow: 0.5px 0 var(--rule-2);
 }
-.is-article .prose .table-wrap.pinned .cell-tight:first-child {
+.is-article .prose .viewer-table .is-pinned th:first-child {
+  z-index: 3;
+}
+.is-article
+  .prose
+  :is(.table-wrap.pinned, .viewer-table .is-pinned)
+  .cell-tight:first-child {
   max-width: none;
   white-space: nowrap;
 }

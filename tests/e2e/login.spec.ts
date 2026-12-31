@@ -171,7 +171,7 @@ test.describe('deployed cookie login', () => {
     await page.goto('/login/');
     await expect(page.locator('#login-title')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
-    await expect(page.locator('.submit-spinner')).toHaveCSS('animation-name', 'none');
+    await expect(page.locator('#login-submit .submit-spinner')).toHaveCSS('animation-name', 'none');
     expect(errors).toEqual([]);
     expect(external).toEqual([]);
   });

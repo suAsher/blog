@@ -42,6 +42,10 @@ func main() {
 		log.Fatalf("account storage is unavailable: %v", err)
 	}
 	handler.users = users
+	handler.store = store
+	if handler.requests, err = openRequestStore(filepath.Join(dataRoot, "accounts", "requests.json")); err != nil {
+		log.Fatalf("account requests are unavailable: %v", err)
+	}
 	handler.openSessions(filepath.Join(dataRoot, "accounts", "sessions.json"))
 	// Until now everybody shared one record of what was read and marked. The
 	// administrators of that time keep a copy; from here on each account has its own.
@@ -77,13 +81,18 @@ func main() {
 	go machine.run()
 	handler.board = &boardAPI{server: handler, store: store, directory: directory, machine: machine}
 	if os.Getenv("PUBLIC_SITE") != "off" {
-		site := public.New(store, public.Site{
+		about := public.Site{
 			Origin: c.origin, Title: os.Getenv("PUBLIC_SITE_TITLE"),
 			Description: os.Getenv("PUBLIC_SITE_DESCRIPTION"), Author: os.Getenv("PUBLIC_SITE_AUTHOR"),
 			Off: switchedOff(os.Getenv("FEATURES_OFF")),
-		})
+		}
+		site := public.New(store, about)
 		site.Count(usage)
 		handler.public = site
+		about.Member = true
+		members := public.New(store, about)
+		members.Count(usage)
+		handler.members = members
 		go site.Warm()
 	}
 	server := &http.Server{Addr: address, Handler: handler, ReadHeaderTimeout: 5 * time.Second,

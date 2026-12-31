@@ -88,8 +88,6 @@ test('bookmarks persist after reload and can be removed from the shelf', async (
   await openMenu(page, '工作台');
   await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '我的书架' }).click();
   await expect(page.locator('#library-results').getByRole('link', { name: featuredTitle, exact: true })).toBeVisible();
-  await expect(page.locator('.privacy-note')).toContainText('存在你的账号里');
-  await expect(page.locator('.privacy-note')).toContainText('主题和离线副本只留在这台设备');
   await page.getByRole('button', { name: savedLabel, exact: true }).click();
   await expect(page.getByRole('heading', { name: '还没有收藏文章' })).toBeVisible();
   await page.reload();

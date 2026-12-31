@@ -43,6 +43,9 @@ initFeel();
 const nav = one('.site-nav');
 if (nav) { initMenu(nav.closest('header')!); initCascade(nav, '/blog/catalog/tree/menu/'); }
 returnToPlace();
+/* A link to a part that only members read leads to where the text ends. */
+const toGate = () => { const gate = one('#more'); let id = ''; try { id = decodeURIComponent(location.hash.slice(1)); } catch { /* No heading is called that. */ } if (gate && /^(?:heading|passage|note)-/.test(id) && !document.getElementById(id)) gate.scrollIntoView({ behavior: 'instant' }); };
+toGate(); addEventListener('hashchange', toGate);
 
 for (const title of all('h1 .ph, .c-top h1, .card h3 .ph, .row-t .ph, .trail h2, .part > header h2')) wordWrap(title);
 
@@ -175,7 +178,7 @@ try {
   } else {
     // Signing in leads back to this page, and to the lines being read.
     const back = () => {
-      if (location.pathname.startsWith('/blog/')) for (const link of all<HTMLAnchorElement>('a[href^="/login/"]')) link.href = `/login/?next=${encodeURIComponent(location.pathname + location.search)}`;
+      if (location.pathname.startsWith('/blog/')) for (const link of all<HTMLAnchorElement>('a[href^="/login/"]')) link.href = `/login/?${link.search.includes('join=1') ? 'join=1&' : ''}next=${encodeURIComponent(location.pathname + location.search)}`;
       keepPlace();
     };
     for (const link of all<HTMLAnchorElement>('a[href^="/login/"]')) for (const kind of ['pointerdown', 'focus', 'click']) link.addEventListener(kind, back);

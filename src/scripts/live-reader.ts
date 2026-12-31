@@ -194,7 +194,6 @@ async function openDocument() {
     text('live-description', data.description); text('live-category', data.category || '文章');
     const series = document.querySelector<HTMLAnchorElement>('#live-series');
     if (series && data.series?.trim()) { series.textContent = data.series.trim(); series.href = seriesHref(data.series.trim()); series.hidden = false; }
-    text('live-minutes', String(data.readingMinutes));
     const edit = document.querySelector<HTMLAnchorElement>('#live-edit'); if (edit) edit.href = `/manage/?id=${encodeURIComponent(data.id)}`;
     const bookmark = document.getElementById('live-bookmark'); if (bookmark) { bookmark.dataset.bookmark = data.id; bookmark.setAttribute('aria-label', `收藏：${data.title}`); }
     document.getElementById('live-tags')?.replaceChildren(...data.tags.slice(0, SHOWN_TAGS).map(tag => {

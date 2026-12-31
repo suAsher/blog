@@ -119,6 +119,10 @@ func measure(body string) []block {
 		}
 		end += start + 1
 		at = end
+		if strings.HasPrefix(body[start:], "<!--") {
+			at = afterComment(body, start)
+			continue
+		}
 		if body[start+1] == '/' {
 			if depth--; depth == 0 {
 				add(name, body[from:end])
@@ -129,12 +133,11 @@ func measure(body string) []block {
 		if i := strings.IndexAny(tag, " /\n"); i >= 0 {
 			tag = tag[:i]
 		}
-		switch tag {
-		case "img", "br", "hr", "input", "wbr":
+		if single(tag, body[start:end]) {
 			if depth == 0 {
 				add(tag, body[start:end])
 			}
-		default:
+		} else {
 			if depth == 0 {
 				from, name = start, tag
 			}

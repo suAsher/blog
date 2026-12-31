@@ -240,6 +240,15 @@ func (h *Handler) field(w http.ResponseWriter, r *http.Request) {
 	}
 	cards := index.field
 	if len(cards) == 0 {
+		if len(index.measured) > 0 {
+			// They are there, for whoever signs in; the articles stand in their chapter.
+			to := catalogPath
+			if at := index.directory.Place(index.measured[0].ID); at != nil {
+				to += at.Chapter.Key + "/"
+			}
+			http.Redirect(w, r, to, http.StatusFound)
+			return
+		}
 		h.notFound(w, index.about)
 		return
 	}

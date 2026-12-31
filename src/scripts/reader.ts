@@ -1,5 +1,5 @@
 import { getState, patchEntry, toast } from './shared';
-import { change, here, isMember, item, join } from '../public-reader/own/shelf';
+import { change, flush, here, isMember, item, join } from '../public-reader/own/shelf';
 import { isSpot, spotOf, topOf } from '../reader-kit/spot';
 import { performReadingReview } from './reading-sync';
 import { reviewedToday, reviewUndoAction, type ReadingReviewAction } from '../lib/reading-sync';
@@ -217,14 +217,24 @@ window.addEventListener('scroll', () => {
   }
   // After a jump one has a look first; reading on from there for about a window counts again.
   // With no earlier place to keep, a look that turns into reading needs no button.
-  if ((jumped || lookup && !lastSaved) && handled > performance.now() - 400) { readOn += Math.max(0, window.scrollY - lastTop); if (readOn > window.innerHeight * .9) { jumped = false; if (!lastSaved) { lookup = false; syncLookup(); } pendingScroll = !lookingUp(); } }
+  if ((jumped || lookup && !lastSaved) && performance.now() - leapt > 1000 && handled > performance.now() - 400) { readOn += Math.max(0, window.scrollY - lastTop); if (readOn > window.innerHeight * .9) { jumped = false; if (!lastSaved) { lookup = false; syncLookup(); } pendingScroll = !lookingUp(); } }
   lastTop = window.scrollY;
   if (!scheduled) { scheduled = true; requestAnimationFrame(updateProgress); }
 }, { passive: true });
 document.addEventListener('click', event => { if ((event.target as Element).closest?.('a[href^="#"]')) { jumped = true; readOn = 0; } }, { capture: true });
-let handled = -1000;
+// To the end or the beginning in one leap: what lies between was not read.
+document.addEventListener('keydown', event => { if ((/^(?:End|Home)$/.test(event.key) || (event.metaKey || event.ctrlKey) && /^Arrow(?:Down|Up)$/.test(event.key)) && !(event.target as Element).closest?.('input,textarea,select,[contenteditable]')) { jumped = true; readOn = 0; leapt = performance.now(); } }, { capture: true });
+let handled = -1000, leapt = -1000;
 for (const kind of ['wheel', 'touchmove', 'keydown'] as const) window.addEventListener(kind, event => { if (!(event instanceof KeyboardEvent) || event.key !== 'Enter' && event.key !== 'Tab') handled = performance.now(); }, { passive: true });
-if (isMember()) void join();
+/** Opening an article is remembered as well, even when nothing is read on. */
+function visited() {
+  if (!isMember() || !id || !/^[0-9a-f]{32}$/.test(id)) return;
+  if (document.hidden) { document.addEventListener('visibilitychange', visited, { once: true }); return; }
+  const at = Date.now();
+  change(id, item(id)?.title || '', { at, seen: at });
+  void flush();
+}
+if (isMember()) void join().then(inside => { if (inside) visited(); });
 window.addEventListener('resize', updateProgress);
 function flushProgress() {
   if (scheduled) updateProgress();

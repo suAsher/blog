@@ -16,7 +16,7 @@ func TestFixedFilesAreNamedByTheirContent(t *testing.T) {
 			t.Errorf("%s at %s: %d", name, address, w.Code)
 		}
 	}
-	if len(names) != 6 || names["mark.svg"] == "" {
+	if len(names) != 7 || names["mark.svg"] == "" {
 		t.Error(names)
 	}
 	// Every file the stylesheet asks for is one of them, and nothing comes from elsewhere.

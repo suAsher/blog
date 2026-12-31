@@ -34,7 +34,9 @@ export function initChapter(root: ParentNode, known?: Known): (() => void) | und
     const row = link.parentElement!;
     if (row.offsetTop < nav.scrollTop + 40 || row.offsetTop + row.offsetHeight > nav.scrollTop + nav.clientHeight - 40) nav.scrollTo({ top: row.offsetTop - nav.clientHeight / 2, behavior: smooth() });
   };
-  const line = () => parseFloat(getComputedStyle(parts[0]).scrollMarginTop) + 40;
+  /** Where a section stands once one has been led to it. */
+  const stop = () => (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + (parseFloat(getComputedStyle(parts[0]).scrollMarginTop) || 0);
+  const line = () => stop() + 40;
   const look = () => {
     if (held) return;
     const edge = line(), passed = parts.findLastIndex((part) => !part.hidden && part.getBoundingClientRect().top < edge);
@@ -113,7 +115,7 @@ export function initChapter(root: ParentNode, known?: Known): (() => void) | und
     if (!before) top = scrollY;
     narrow();
     // Results begin below the bar; an emptied field gives the old place back.
-    const start = parts[0].parentElement!.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(parts[0]).scrollMarginTop);
+    const start = parts[0].parentElement!.getBoundingClientRect().top + scrollY - stop();
     if (page.classList.contains('is-filtered')) { if (scrollY > start) scrollTo({ top: start, behavior: 'instant' }); } else if (before) scrollTo({ top, behavior: 'instant' });
     clearTimeout(later); later = window.setTimeout(() => rememberFind(field.value.trim()), 250);
   });
@@ -155,7 +157,10 @@ export function initChapter(root: ParentNode, known?: Known): (() => void) | und
     if (unread) narrow();
   };
   mark();
-  look();
+  /* A link into the page chooses its section, also one that cannot reach the top. */
+  const linked = () => { let id = ''; try { id = decodeURIComponent(location.hash.slice(1)); } catch { /* Not one of ours. */ } const at = parts.findIndex((part) => part.id === id && !part.hidden); if (at < 0) return false; held = true; say(at); return true; };
+  if (!linked()) look();
+  addEventListener('hashchange', linked);
   new ResizeObserver(() => { const link = links[here]; if (link?.offsetHeight) lit(link, true); }).observe(nav);
   return mark;
 }

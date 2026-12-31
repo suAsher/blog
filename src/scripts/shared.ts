@@ -183,7 +183,7 @@ export function makeCard(article: SearchArticle, resume = false, library = true)
   const bottom = element('div', 'card-bottom');
   const bookmark = element('button', 'icon-button bookmark-button', '◇');
   bookmark.dataset.bookmark = article.id; bookmark.setAttribute('aria-label', `收藏：${article.title}`);
-  bottom.append(element('span', '', `${article.readingMinutes} 分钟阅读`), bookmark);
+  bottom.append(element('span'), bookmark);
   content.append(meta, heading, element('p', '', article.description));
   const entry = current[article.id];
   if (entry) {

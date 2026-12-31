@@ -117,6 +117,7 @@
         return;
       }
       if (response.status === 429) showError('尝试次数过多，请稍后再试。');
+      else if (result.code === 'PENDING') showError('申请还在等管理员通过，请过些时候再来。');
       else if (response.status === 401) showError('账号或密码不正确，请重新输入。', true);
       else showError('暂时无法登录，请稍后重试。');
     } catch { showError('暂时无法连接，请检查网络后重试。'); }
@@ -126,6 +127,42 @@
       submit.querySelector('.submit-label').textContent = '登录';
       form.removeAttribute('aria-busy');
     }
+  });
+  // Asking for an account happens on the same card.
+  const joining = document.getElementById('join-form'), toJoin = document.getElementById('to-join'), toLogin = document.getElementById('to-login');
+  const done = document.getElementById('join-done'), refusal = document.getElementById('join-error'), heading = document.getElementById('login-title'), says = document.getElementById('login-purpose');
+  const usual = [heading.textContent, says.textContent];
+  function showJoin(on, focus = true) {
+    form.hidden = on; joining.hidden = !on; toJoin.hidden = on; toLogin.hidden = !on; done.hidden = true;
+    heading.textContent = on ? '申请账号' : usual[0]; says.textContent = on ? '' : usual[1];
+    document.title = on ? '申请账号 · asher 知识空间' : purpose ? `登录后${purpose} · asher` : '登录 · asher 知识空间';
+    if (on) params.set('join', '1'); else params.delete('join');
+    history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : '') + location.hash);
+    if (focus) document.getElementById(on ? 'join-name' : 'username').focus();
+  }
+  toJoin?.addEventListener('click', () => showJoin(true));
+  toLogin?.addEventListener('click', () => showJoin(false));
+  if (params.get('join') === '1') showJoin(true, false);
+  joining?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = document.getElementById('join-submit'), at = id => document.getElementById(id);
+    if (button.disabled) return;
+    const refuse = (message, id) => { refusal.textContent = message; refusal.hidden = false; if (id) at(id).focus(); };
+    refusal.hidden = true;
+    if (!at('join-name').value.trim()) return refuse('请填一个账号名。', 'join-name');
+    if (new TextEncoder().encode(at('join-password').value).length < 10) return refuse('密码至少 10 个字符。', 'join-password');
+    if (at('join-contact').value.trim().length < 3) return refuse('请留一个能找到你的联系方式。', 'join-contact');
+    button.disabled = true; button.classList.add('is-loading');
+    try {
+      const response = await fetch('/auth/join', {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000),
+        body: JSON.stringify({ username: at('join-name').value.trim(), password: at('join-password').value, contact: at('join-contact').value.trim(), note: at('join-note').value.trim(), website: at('join-website').value }),
+      });
+      const result = await response.json();
+      if (response.ok && result.ok) { joining.reset(); joining.hidden = true; done.hidden = false; done.focus(); }
+      else refuse(result.message || '没有提交成功，请稍后再试。', result.code === 'USERNAME_TAKEN' || result.code === 'INVALID_USERNAME' ? 'join-name' : undefined);
+    } catch { refuse('暂时无法连接，请检查网络后重试。'); }
+    finally { button.disabled = false; button.classList.remove('is-loading'); }
   });
   // This device was locked while there was no connection: that session ends first,
   // or this page would lead straight back into it.

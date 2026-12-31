@@ -19,4 +19,5 @@
 <p class="menu-foot"><a href="{{mode $v.Site "components"}}">知识点速查</a><a href="{{mode $v.Site "trails"}}">专题路线</a><a href="{{$v.Site.List}}">回到首页</a></p>
 </div></details>
 <a href="{{.Site.Latest}}">最新</a>
-<a href="{{.Site.Catalog}}">技术目录</a>{{end}}
+<a href="{{.Site.Catalog}}">技术目录</a>
+{{range .Subjects}}{{if .Long}}<a href="{{field $v.Site .Title}}">{{.Door}}</a>{{end}}{{end}}{{end}}

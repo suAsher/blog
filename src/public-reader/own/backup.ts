@@ -62,9 +62,10 @@ export function parse(raw: string): { articles: Map<string, Item>; notes: { key:
     for (const one of data.articles) add(one?.id, text(one?.title, 300), one || {}, time(one?.lastVisit), one?.place || {});
     for (const one of Array.isArray(data.notes) ? data.notes : []) {
       if (!id.test(one?.articleId) || !text(one?.quote?.exact, 9999)) { odd++; continue; }
-      notes.push({ key: one.articleId, note: { id: crypto.randomUUID(), quote: { exact: one.quote.exact, prefix: text(one.quote.prefix, 200), suffix: text(one.quote.suffix, 200) }, body: text(one.body, 8000), at: time(one.updatedAt) } });
-      // Two versions nobody has decided about: neither is dropped on the way in.
-      if (one.conflict && typeof one.conflict.body === 'string' && one.conflict.body !== one.body) { two++; notes.push({ key: one.articleId, note: { ...notes.at(-1)!.note, id: crypto.randomUUID(), body: text(one.conflict.body, 8000), at: time(one.conflict.updatedAt) } }); }
+      const { conflict } = one, gone = conflict?.deleted === true, open = Boolean(conflict && typeof conflict.body === 'string' && (gone || conflict.body !== one.body));
+      // Two versions nobody has decided about, or a deletion: that stays a question on the way in.
+      if (open) two++;
+      notes.push({ key: one.articleId, note: { id: crypto.randomUUID(), quote: { exact: one.quote.exact, prefix: text(one.quote.prefix, 200), suffix: text(one.quote.suffix, 200) }, body: text(one.body, 8000), at: time(one.updatedAt), ...(open ? { clash: { body: text(conflict!.body, 8000), at: time(conflict!.updatedAt), version: 0, ...(gone ? { gone: true as const } : {}) } } : {}) } });
     }
     for (const one of Array.isArray(data.practice) ? data.practice : []) if (id.test(one?.pathId) && typeof one?.chapterId === 'string' && one.done === true) practice.push(one); else odd++;
   } else if (data.version === 1 && data.entries && typeof data.entries === 'object' && !Array.isArray(data.entries)) {
@@ -73,7 +74,7 @@ export function parse(raw: string): { articles: Map<string, Item>; notes: { key:
   return { articles, notes, practice, odd, two };
 }
 type Kind = 'fresh' | 'same' | 'clash';
-export const compareItem = (here: Item | undefined, one: Item): Kind => (!here || !here.saved && !here.read && !here.progress ? (one.saved || one.read || one.progress ? 'fresh' : 'same') : Boolean(here.saved) === Boolean(one.saved) && Boolean(here.read) === Boolean(one.read) && here.progress === one.progress ? 'same' : 'clash');
+export const compareItem = (here: Item | undefined, one: Item): Kind => (!here ? 'fresh' : !here.saved && !here.read && !here.progress ? (one.saved || one.read || one.progress ? 'fresh' : 'same') : Boolean(here.saved) === Boolean(one.saved) && Boolean(here.read) === Boolean(one.read) && here.progress === one.progress ? 'same' : 'clash');
 export const compareNote = (here: Note[], one: Note): Kind => { const same = here.filter((note) => note.quote.exact === one.quote.exact); return !same.length ? 'fresh' : same.some((note) => note.body === one.body) ? 'same' : 'clash'; };
 
 export function importFile() {
@@ -96,7 +97,7 @@ export async function preview(file: File) {
   table.append(head, ...lines.map(([name, numbers]) => { const row = make('tr'), label = make('th', '', name); label.scope = 'row'; row.append(label, ...numbers.map((n) => make('td', '', String(n)))); return row; }));
   box.append(title, table);
   if (found.odd) box.append(make('p', '', `另有 ${found.odd} 条格式不对，不会导入。`));
-  if (found.two) box.append(make('p', '', `有 ${found.two} 条批注在导出时带着两个版本，会各存成一条，之后可以自己删掉一条。`));
+  if (found.two) box.append(make('p', '', `有 ${found.two} 条批注在导出时还没选版本，或者已在另一台设备上删除。导入后照样等你选。`));
   if (nothing) box.append(make('p', '', '文件里的内容这里都有了，不需要导入。'));
   const group = make('fieldset');
   if (clash) {

@@ -579,7 +579,6 @@ svg {
 /* Public pages need no account; these links never submit the form. */
 .open-reading {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: 10px;
   margin: 12px 0 0;
 }
@@ -608,4 +607,52 @@ svg {
     width: 82%;
     height: 58%;
   }
+}
+
+/* 申请账号：和登录是同一张卡，换着显示 */
+.is-tall {
+  height: auto;
+  padding-block: 12px;
+}
+.is-tall textarea {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+.form-field label small {
+  font-weight: 400;
+  opacity: 0.7;
+}
+.join-trap {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.switch-form {
+  margin: 14px 0 0;
+  text-align: center;
+}
+.switch-form button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--accent, #0055c8);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+#join-done {
+  margin-top: 20px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  line-height: 1.6;
 }

@@ -3,7 +3,6 @@ package catalog
 import (
 	"fmt"
 	"html/template"
-	"math"
 	"strconv"
 	"strings"
 )
@@ -28,13 +27,8 @@ func (i *Item) each(do func(*Article)) {
 	}
 }
 
-// Texts counts the articles, Hours what reading all of them takes.
+// Texts counts the articles.
 func (i *Item) Texts() (n int) { i.each(func(*Article) { n++ }); return n }
-func (i *Item) Hours() int {
-	minutes := 0
-	i.each(func(a *Article) { minutes += a.Minutes })
-	return int(math.Round(float64(minutes) / 60))
-}
 
 // First is where reading begins.
 func (i *Item) First() (first *Article) {

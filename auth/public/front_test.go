@@ -25,7 +25,7 @@ func shown(id, title, result, cost string) fieldCard {
 
 func TestTheLeadIsDrawnOnlyWhileItsArticleSaysSo(t *testing.T) {
 	lead := shown(leadCase, "GB300 实测 05｜铺满整柜", "从 336.72 增至 2185.85 tok/s，为 6.49 倍", "每卡变慢")
-	index := library{field: []fieldCard{shown("a", "GB300 实测 06｜吞吐", "快了", "首字更慢"), lead}}
+	index := library{measured: []fieldCard{shown("a", "GB300 实测 06｜吞吐", "快了", "首字更慢"), lead}}
 	yes, no := func(string, ...string) bool { return true }, func(string, ...string) bool { return false }
 
 	var view frontPage
@@ -46,7 +46,7 @@ func TestTheLeadIsDrawnOnlyWhileItsArticleSaysSo(t *testing.T) {
 	}
 
 	view = frontPage{}
-	if view.lead(library{field: index.field[:1]}, yes); view.Lead != nil {
+	if view.lead(library{measured: index.measured[:1]}, yes); view.Lead != nil {
 		t.Error("no other measurement stands in for it")
 	}
 }

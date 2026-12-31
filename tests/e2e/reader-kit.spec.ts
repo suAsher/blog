@@ -247,3 +247,47 @@ test("long output is shown in part, drawings keep their columns and a wide table
     await content.cleanup();
   }
 });
+
+test("what is enlarged keeps the fold, the column and the names of the rows", async ({ page, browser, context, baseURL }) => {
+  test.slow();
+  const content = new ContentHarness(context.request, baseURL!);
+  const visitor = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  try {
+    const table = "| 连接上限 | 探测时机 | 取连接 | 拿到连接 | 写完请求 | 收首字节 | 进入服务端 | 复用 | 耗时 |\n|---:|---|---:|---:|---:|---:|---:|---|---:|\n| 1 | 占用中 | 0 ms | 无 | 无 | 无 | 0 | 无连接 | 300 ms |\n| 1 | 释放后 | 0 ms | 0 ms | 0 ms | 0 ms | 1 | 是 | 0 ms |\n| 2 | 占用中 | 0 ms | 0 ms | 0 ms | 0 ms | 1 | 否 | 0 ms |";
+    const formula = `$$\n${["GPU", "weights", "KV", "workspace", "graph", "adapters", "fragment", "reserve"].map((name) => `M_{\\mathrm{${name}}}`).join("+")}\n$$`;
+    const doc = await content.action(await content.create({ ...sampleContent("放大", `## 代码\n\n\`\`\`go\n${CODE}\n\`\`\`\n\n## 表格\n\n${table}\n\n## 公式\n\n${formula}\n\n结束。`), visibility: "public" }), "publish");
+    const guest = await visitor.newPage();
+    await expect.poll(async () => (await guest.goto(`/blog/${doc.id}/`))?.status(), { timeout: 40000 }).toBe(200);
+    // Folded there means folded: nothing is left to the right, the text is the same.
+    const box = guest.locator(".code-container").first();
+    await box.getByRole("button", { name: "折行" }).click();
+    await box.getByRole("button", { name: "放大查看代码" }).click();
+    const sheet = guest.locator(".viewer-code pre"), spare = () => sheet.evaluate((node) => node.scrollWidth - node.clientWidth);
+    await expect(guest.locator(".viewer").getByRole("button", { name: "折行" })).toHaveAttribute("aria-pressed", "true");
+    for (const press of ["行号", "放大字号", "行号"]) { expect(await spare(), press).toBeLessThanOrEqual(1); await guest.getByRole("button", { name: press, exact: true }).click(); }
+    expect(await spare()).toBeLessThanOrEqual(1);
+    expect(await sheet.locator("code").textContent()).toBe(`${CODE}\n`);
+    await guest.locator(".viewer").getByRole("button", { name: "折行" }).click();
+    expect(await spare()).toBeGreaterThan(50);
+    await guest.keyboard.press("Escape");
+    // The column one was looking at, and which row is which.
+    const area = guest.locator(".table-wrap"), full = guest.locator(".viewer-table");
+    await area.scrollIntoViewIfNeeded(); await area.evaluate((node) => { node.scrollLeft = node.scrollWidth; });
+    await expect.poll(() => area.locator("tbody td").first().evaluate((cell) => { const { content, opacity } = getComputedStyle(cell, "::after"); return content.includes("占用中") && opacity; })).toBe("1");
+    await guest.getByRole("button", { name: "查看全表" }).click();
+    const last = full.locator("tbody tr").first().locator("td").last();
+    await expect(last).toBeInViewport({ ratio: 0.9 });
+    await guest.setViewportSize({ width: 844, height: 390 }); await guest.waitForTimeout(300);
+    await guest.setViewportSize({ width: 390, height: 844 });
+    await expect(last).toBeInViewport({ ratio: 0.9 });
+    await guest.keyboard.press("Escape");
+    await expect.poll(() => area.evaluate((node) => Math.round(node.scrollWidth - node.clientWidth - node.scrollLeft))).toBeLessThanOrEqual(1);
+    // A formula that goes on says so, and can be seen by itself.
+    const row = guest.locator(".formula-row");
+    await expect(row).toContainText("右侧还有内容");
+    await row.getByRole("button", { name: "放大查看公式" }).click();
+    await expect(guest.locator(".viewer-formula .katex").first()).toBeVisible();
+    await guest.keyboard.press("Escape");
+    await expect(row.getByRole("button", { name: "放大查看公式" })).toBeFocused();
+  } finally { await content.cleanup(); await visitor.close(); }
+});
