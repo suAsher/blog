@@ -3,3 +3,4 @@
 {{define "conditions"}}<div class="f-c"><dt>条件</dt><dd>{{together .Conditions}}</dd></div>{{end}}
 
 {{define "lock"}}<svg viewBox="0 0 24 24" class="ic lock" role="img" aria-label="登录后阅读"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>{{end}}
+{{define "shown"}}{{if .Locked}}{{template "lock"}}{{else if .Partial}}<small class="taste">试读</small>{{end}}{{end}}

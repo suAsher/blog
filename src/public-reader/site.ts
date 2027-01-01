@@ -9,6 +9,7 @@ import { openMenu } from './feel/layers';
 import { isMember, onAccountChange } from '../reader-kit/owner';
 import { beginAgain, initLeave } from '../reader-kit/leave';
 import { keepPlace, returnToPlace } from './place';
+import { initUncover } from '../reader-kit/uncover';
 
 const root = document.documentElement;
 const one = <T extends HTMLElement>(what: string, within: ParentNode = document) => within.querySelector<T>(what);
@@ -44,8 +45,12 @@ const nav = one('.site-nav');
 if (nav) { initMenu(nav.closest('header')!); initCascade(nav, '/blog/catalog/tree/menu/'); }
 returnToPlace();
 /* A link to a part that only members read leads to where the text ends. */
-const toGate = () => { const gate = one('#more'); let id = ''; try { id = decodeURIComponent(location.hash.slice(1)); } catch { /* No heading is called that. */ } if (gate && /^(?:heading|passage|note)-/.test(id) && !document.getElementById(id)) gate.scrollIntoView({ behavior: 'instant' }); };
+const toGate = () => { const gate = one('#more'); let id = ''; try { id = decodeURIComponent(location.hash.slice(1)); } catch { /* No heading is called that. */ }
+  // The name of a paragraph is made of its words: once they are changed, nothing bears it.
+  if (!gate && /^passage-/.test(id) && one('.prose') && !document.getElementById(id)) { one('.line-say')?.remove(); const say = make('div', 'line-say'), ok = make('button', '', '知道了'); say.setAttribute('role', 'status'); ok.type = 'button'; ok.addEventListener('click', () => say.remove()); say.append(make('p', '', '正文改过，链接指向的那一段找不到了。'), ok); document.body.append(say); }
+  if (gate && /^(?:heading|passage|note)-/.test(id) && !document.getElementById(id)) gate.scrollIntoView({ behavior: 'instant' }); };
 toGate(); addEventListener('hashchange', toGate);
+initUncover();
 
 for (const title of all('h1 .ph, .c-top h1, .card h3 .ph, .row-t .ph, .trail h2, .part > header h2')) wordWrap(title);
 

@@ -13,6 +13,9 @@ describe('interactive content boundaries', () => {
     for(const text of ['', 'x'.repeat(20001), '%%{init: {}}%%\nflowchart LR\nA-->B', '---\nconfig: x\n---\nflowchart LR\nA-->B','flowchart LR\nclick A "https://x.invalid"','flowchart LR\nA[<img src=x>]','flowchart LR\nA --> B\n'+Array(251).fill('A-->B').join('\n'),'gantt\nx', 'flowchart LR\n'+Array(251).fill('A[节点]').join(' '), 'flowchart LR\n'+Array(201).fill('A').join(';')])expect(()=>validateDiagram(text)).toThrow();
   });
   it('accepts bounded sequence and class diagram arrows', () => {
+    expect(() => validateDiagram('flowchart LR\nA["第一行<br/>第二行"] --> B')).toThrow('第 2 行');
+    expect(validateDiagram('flowchart LR\nA["第一行\n第二行"] --> B')).toContain('第二行');
+    expect(parseCallout('[!CAUTION]\n会删数据')).toEqual({ kind: 'warning', label: '警告', body: '会删数据' });
     expect(validateDiagram('sequenceDiagram\nAlice->>Bob: 问题\nBob-->>Alice: 答案')).toContain('Alice');
     expect(validateDiagram('classDiagram\nAnimal <|-- Duck')).toContain('Duck');
   });

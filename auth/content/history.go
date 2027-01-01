@@ -165,7 +165,18 @@ func (s *Store) publishedHistory(id string) (HistorySnapshot, error) {
 	if d.Published == nil {
 		return HistorySnapshot{}, bad(404, "文档尚未发布。")
 	}
-	return HistorySnapshot{HistorySummary: HistorySummary{Revision: d.Version, Title: d.Published.Title, SavedAt: d.PublishedAt, Reason: "published"}, Content: copyContent(*d.Published)}, nil
+	return HistorySnapshot{HistorySummary: HistorySummary{Revision: d.Version, Title: d.Published.Title, SavedAt: lastPublished(d), Reason: "published"}, Content: copyContent(*d.Published)}, nil
+}
+
+// lastPublished is when the text that is public now was published: the article
+// itself keeps the time it came out first.
+func lastPublished(d *record) string {
+	for i := len(d.History) - 1; i >= 0; i-- {
+		if entry := d.History[i]; entry.Reason == "publish" && sameContent(entry.Content, *d.Published) {
+			return max(entry.SavedAt, d.PublishedAt)
+		}
+	}
+	return d.PublishedAt
 }
 func (s *Store) RestoreHistory(id string, version, revision int) (Detail, error) {
 	s.mu.Lock()

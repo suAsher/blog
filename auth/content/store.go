@@ -432,12 +432,15 @@ func (s *Store) Action(id, action string, version int) (Detail, error) {
 		if d.Published != nil && d.Published.Title != d.Working.Title {
 			d.PublishedTitleAliases = rememberTitle(d.PublishedTitleAliases, d.Published.Title)
 		}
+		// A correction is not a new article: it keeps the time it came out.
+		if d.Published == nil || d.PublishedAt == "" {
+			d.PublishedAt = s.now().UTC().Format(time.RFC3339Nano)
+		}
 		snapshot := copyContent(d.Working)
 		d.Published = &snapshot
 		aliasSnapshot := copyAliases(d.Aliases)
 		d.PublishedAliases = &aliasSnapshot
 		d.Status = "published"
-		d.PublishedAt = s.now().UTC().Format(time.RFC3339Nano)
 	case "unpublish":
 		if d.Status != "published" {
 			return Detail{}, bad(409, "文档当前未发布。")

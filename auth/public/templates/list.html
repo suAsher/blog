@@ -1,4 +1,4 @@
-{{define "row"}}<li class="row">{{if .Place}}{{tile .Place}}{{end}}<a href="/blog/{{.ID}}/"><span class="row-t">{{headline .Title}}</span>{{if .Locked}}{{template "lock"}}{{end}}</a>{{with lead .Description}}<p>{{together .}}</p>{{end}}{{with .Place}}<p class="row-m"><a href="{{$.Address}}">{{.}}</a></p>{{end}}</li>{{end}}
+{{define "row"}}<li class="row">{{if .Place}}{{tile .Place}}{{end}}<a href="/blog/{{.ID}}/"><span class="row-t">{{headline .Title}}</span>{{if .Locked}}{{template "lock"}}{{end}}</a>{{with lead .Description}}<p>{{together .}}</p>{{end}}{{if or .Place .Partial}}<p class="row-m">{{with .Place}}<a href="{{$.Address}}">{{.}}</a>{{end}}{{if .Partial}}<small class="taste">试读</small>{{end}}</p>{{end}}</li>{{end}}
 {{define "list-pages"}}{{if or .Newer .Older}}<nav class="pages" aria-label="翻页">{{if .Newer}}<a rel="prev" href="{{.Newer}}">较新的文章</a>{{end}}<span class="pages-at">第 {{.Page}} / {{.Pages}} 页</span>{{if .Older}}<a rel="next" href="{{.Older}}">更早的文章</a>{{end}}</nav>{{end}}{{end}}
 
 {{define "list"}}{{template "head" .}}{{$list := .List}}

@@ -83,3 +83,41 @@
 .meta > span:first-child {
   margin-left: 0;
 }
+
+/* 只开放前面一部分的文章 */
+.taste {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--fill);
+  color: var(--ink-3);
+  font-size: max(12px, 0.75rem);
+  font-weight: 500;
+  line-height: 1.5;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.ch-list .taste {
+  align-self: center;
+  margin-left: 0;
+}
+.taste-on {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: max(12px, 0.9375rem);
+}
+.taste-on .taste {
+  margin: 0;
+}
+.taste-on a {
+  color: var(--accent);
+}
+.is-behind .ic.lock {
+  width: 13px;
+  height: 13px;
+  margin-left: 5px;
+  vertical-align: -1px;
+}

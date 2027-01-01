@@ -27,6 +27,8 @@ export function validateDiagram(source: string): string {
   if (!/^(?:flowchart|graph|sequenceDiagram|classDiagram|stateDiagram-v2|erDiagram|mindmap)\b/.test(text)) {
     throw new Error('支持流程图、时序图、类图、状态图、关系图与思维导图。');
   }
+  const broken = text.split('\n').findIndex(line => /<br\s*\/?>/i.test(line));
+  if (broken >= 0) throw new Error(`图里不支持 <br> 换行（第 ${broken + 1} 行）。请把文字放进引号，在引号里直接换行。`);
   if (/[<>]/.test(text.replace(/<\|(?:--|\.\.)|(?:--|\.\.)\|>|(?:<<?|[ox*])?[-=.]+(?:>{1,2}|[ox*])?/g, '')) ||
       /%%\s*\{|^\s*---|\b(?:click|href|image|img|icon|url)\s*[:(\s]/im.test(text) || /(?:https?:|javascript:|data:|@\{)/i.test(text)) {
     throw new Error('图中不允许配置指令、HTML、外部链接、点击脚本或外部图片。');
@@ -38,10 +40,10 @@ export function validateDiagram(source: string): string {
   return text;
 }
 export function parseCallout(source: string): { kind: 'note' | 'tip' | 'warning'; label: string; body: string } | null {
-  const match = /^\[!(NOTE|TIP|WARNING)\](?:[^\S\r\n]+([^\r\n]*))?(?:\r?\n|$)([\s\S]*)$/i.exec(source.trim());
+  const match = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:[^\S\r\n]+([^\r\n]*))?(?:\r?\n|$)([\s\S]*)$/i.exec(source.trim());
   if (!match) return null;
-  const kind = match[1].toLowerCase() as 'note' | 'tip' | 'warning';
-  return { kind, label: match[2]?.trim() || { note: '笔记', tip: '提示', warning: '注意' }[kind], body: match[3] };
+  const word = match[1].toLowerCase(), kind = word === 'important' ? 'note' : word === 'caution' ? 'warning' : word as 'note' | 'tip' | 'warning';
+  return { kind, label: match[2]?.trim() || { note: '笔记', tip: '提示', important: '重要', warning: '注意', caution: '警告' }[word]!, body: match[3] };
 }
 const templates: Record<string, string> = {
   mermaid: '```mermaid\nflowchart LR\n  A[提出问题] --> B[收集证据]\n  B --> C{验证理解}\n  C -->|新的观察| A\n  C -->|可以复现| D[沉淀为文档]\n```',

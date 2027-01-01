@@ -56,6 +56,25 @@ func units(body string) string {
 	return out.String() + body
 }
 
+var callout = regexp.MustCompile(`<blockquote>\n<p>\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*([^\n<]*)(?:<br ?/?>)?\n?`)
+var calloutNames = map[string]string{"NOTE": "笔记", "TIP": "提示", "IMPORTANT": "重要", "WARNING": "注意", "CAUTION": "警告"}
+
+// callouts says in words what a quotation marked [!NOTE] is.
+func callouts(body string) string {
+	if !strings.Contains(body, "<p>[!") {
+		return body
+	}
+	body = callout.ReplaceAllStringFunc(body, func(at string) string {
+		m := callout.FindStringSubmatch(at)
+		name := strings.TrimSpace(m[2])
+		if name == "" {
+			name = calloutNames[m[1]]
+		}
+		return `<blockquote class="callout is-` + strings.ToLower(m[1]) + `"><p class="callout-t">` + name + "</p>\n<p>"
+	})
+	return strings.ReplaceAll(body, "</p>\n<p></p>", "</p>")
+}
+
 const (
 	columnRoom = 86 // characters of code that fit the ordinary column
 	longOutput = 30 // lines of output shown at once

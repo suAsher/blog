@@ -403,6 +403,18 @@ test("the public graph draws the articles and settles by itself", async ({ brows
     // The places are worked out by a script of its own; without it the points stay in their first circle.
     await expect(at.locator(".g-stage")).toHaveAttribute("data-worker-ready", "true", { timeout: 20000 });
     await expect(at.locator(".g-list a").first()).toHaveAttribute("href", `/blog/${point(1).id}/`);
+    // A title that only stands outside the drawing follows the count at once, clear of the bars.
+    await at.route("**/blog/me/titles.json", (route) => route.fulfill({ json: { [point(1).id]: ["QA 第 1 点", "甲"], ["c".repeat(32)]: ["队列清空以后", ""] } }));
+    await at.reload();
+    await expect(at.locator(".g-list a")).toHaveCount(3);
+    await at.locator("#g-q").fill("队列清空以后");
+    const found = at.locator(".g-others a");
+    await expect(found).toHaveCount(1);
+    await expect(at.locator(".g-list")).toBeHidden();
+    const box = (await found.boundingBox())!;
+    expect(await at.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest(".g-others")), [box.x + box.width / 2, box.y + box.height / 2])).toBe(true);
+    await at.locator("#g-q").fill("");
+    await expect(at.locator(".g-list a:visible")).toHaveCount(3);
     expect(failed).toEqual([]);
   } finally { await guest.close(); }
 });
@@ -888,7 +900,44 @@ test("what is shared is the part that is marked, not the one that was clicked", 
     await guest.getByRole("button", { name: "分享当前段落" }).evaluate((button: HTMLButtonElement) => button.click());
     const goal = await guest.locator(".prose h2").nth(2).getAttribute("id");
     await expect.poll(async () => decodeURIComponent(new URL(await guest.evaluate(() => navigator.clipboard.readText()) || baseURL!).hash)).toBe(`#${goal}`);
+
+    // Refused by the browser, the link itself stands there to be taken: the address bar says another part.
+    const address = guest.locator(".pager-share .line-address");
+    await expect(address).toBeHidden();
+    await guest.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new DOMException("no", "NotAllowedError")); });
+    await expect(guest.getByRole("button", { name: "分享当前段落" })).toBeAttached();
+    await guest.getByRole("button", { name: "分享当前段落" }).evaluate((button: HTMLButtonElement) => button.click());
+    await expect(address).toBeVisible();
+    expect(decodeURIComponent(new URL((await address.textContent())!).hash)).toBe(`#${goal}`);
+    expect(await guest.evaluate(() => getSelection()!.toString())).toContain("#");
+    await guest.getByRole("button", { name: "复制文章链接" }).evaluate((button: HTMLButtonElement) => button.click());
+    await expect(address).toHaveText(new RegExp(`/blog/${doc.id}/$`));
   } finally { await visitor.close(); await content.cleanup(); }
+});
+
+test("who is shown a part shares a part that was read, never the way in", async ({ browser, context, baseURL }) => {
+  test.skip(process.env.BLOG_TEST_LOCAL_AUTH !== "1", "Changes what visitors see.");
+  test.slow();
+  const content = new ContentHarness(context.request, baseURL!), origin = { Origin: content.origin }, category = `QA${Date.now()}`;
+  const before = (await (await context.request.get("/api/visitor")).json()).data.groups as { name: string; state: string }[];
+  const say = (groups: Record<string, string>) => context.request.put("/api/visitor", { headers: origin, data: { groups, other: "whole" } });
+  const visitor = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: { width: 1280, height: 800 }, permissions: ["clipboard-read", "clipboard-write"] });
+  try {
+    const part = "这一段够长，读的人会一直往下滚。".repeat(40);
+    const doc = await content.action(await content.create({ ...sampleContent("只分享读到的", ["甲节", "乙节", "丙节", "丁节", "戊节", "己节"].map((name) => `## ${name}\n\n${part}`).join("\n\n")), category, visibility: "public" } as never), "publish");
+    const guest = await visitor.newPage();
+    await say({ [category]: "part" });
+    await expect.poll(async () => { await guest.goto(`/blog/${doc.id}/`); return guest.locator("#more").count(); }, { timeout: 40000 }).toBe(1);
+    await guest.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    const last = guest.locator(".prose > h2").last();
+    await expect(guest.locator(".share-part")).toHaveText((await last.textContent())!);
+    await guest.getByRole("button", { name: "分享当前段落" }).click();
+    expect(decodeURIComponent(new URL(await guest.evaluate(() => navigator.clipboard.readText())).hash)).toBe(`#${await last.getAttribute("id")}`);
+    await say({ [category]: "title" });
+    await guest.goto(`/blog/${doc.id}/`);
+    await expect(guest.getByRole("button", { name: "复制文章链接" })).toBeVisible();
+    await expect(guest.getByRole("button", { name: "分享当前段落" })).toBeHidden();
+  } finally { await say(Object.fromEntries(before.map((g) => [g.name, g.state]))); await visitor.close(); await content.cleanup(); }
 });
 
 test("without scripts the directory is a page of links", async ({ context, baseURL, browser }) => {

@@ -121,7 +121,8 @@ func New(store *content.Store, site Site) *Handler {
 		"tries": func() []string {
 			return []string{"Service", "RDMA 带宽", "Pod Pending", "首字", "NCCL", "Go 并发"}
 		},
-		"top": func(tags []string) []string { return tags[:min(len(tags), shownTags)] },
+		"top":   func(tags []string) []string { return tags[:min(len(tags), shownTags)] },
+		"below": func(tags []string) []string { return tags[min(len(tags), shownTags):] },
 	}
 	pages := template.Must(template.New("").Funcs(funcs).ParseFS(files, "templates/*.html"))
 	return &Handler{store: store, site: site, pages: pages, css: css, old: old, theme: theme, now: time.Now}
@@ -348,7 +349,7 @@ func (h *Handler) aboutPage(w http.ResponseWriter) {
 		return
 	}
 	article.HTML = h.prepare(w, article.HTML)
-	article.HTML = units(shape(article.HTML))
+	article.HTML = units(shape(callouts(article.HTML)))
 	h.render(w, http.StatusOK, "about", page{Site: h.site, Title: article.Title + " · " + h.site.Title,
 		Description: article.Description, Canonical: "/blog/about/", Image: article.Cover, Type: "profile",
 		Article: &article, About: index.about, IsAbout: true})
@@ -403,7 +404,7 @@ func (h *Handler) article(w http.ResponseWriter, r *http.Request, id string) {
 	if at != nil {
 		strip.veil(at)
 	}
-	article.HTML = units(shape(h.prepare(w, article.HTML)))
+	article.HTML = units(shape(callouts(h.prepare(w, article.HTML))))
 	around.Pager = template.HTML(units(string(around.Pager)))
 	var card *fieldCard
 	if at := slices.IndexFunc(index.field, func(c fieldCard) bool { return c.ID == id }); at >= 0 {

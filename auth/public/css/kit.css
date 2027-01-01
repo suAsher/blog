@@ -171,7 +171,7 @@
 }
 .is-article
   .prose
-  :is(.table-wrap.pinned, .viewer-table .is-pinned)
+  :is(.table-wrap.pinned, .viewer-table.pinned, .viewer-table .is-pinned)
   :is(th, td):first-child {
   position: sticky;
   left: 0;
@@ -181,12 +181,12 @@
   white-space: normal;
   box-shadow: 0.5px 0 var(--rule-2);
 }
-.is-article .prose .viewer-table .is-pinned th:first-child {
+.is-article .prose :is(.viewer-table.pinned, .viewer-table .is-pinned) th:first-child {
   z-index: 3;
 }
 .is-article
   .prose
-  :is(.table-wrap.pinned, .viewer-table .is-pinned)
+  :is(.table-wrap.pinned, .viewer-table.pinned, .viewer-table .is-pinned)
   .cell-tight:first-child {
   max-width: none;
   white-space: nowrap;
@@ -258,6 +258,9 @@
   border-radius: 99px;
   background: var(--fill);
 }
+.is-article .viewer-tools:not(:has(.viewer-button:not([hidden]))) {
+  background: none;
+}
 .is-article .viewer-button {
   min-height: 40px;
   border-radius: 99px;
@@ -279,8 +282,8 @@
   background: none;
 }
 .is-article .viewer-stage > img.has-plate {
-  background: var(--paper);
-  outline-color: var(--paper);
+  background: var(--tint);
+  outline-color: var(--tint);
 }
 .is-article .viewer-code.prose > pre,
 .is-article .viewer-table {

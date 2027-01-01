@@ -13,7 +13,7 @@ interface Data { kind: string; version: number; exportedAt: string; articles: Ar
 export type Choice = 'both' | 'file' | 'keep';
 
 const say = (text: string) => { const box = document.getElementById('toast'); if (box) { box.textContent = text; box.classList.add('visible'); setTimeout(() => box.classList.remove('visible'), 4000); } else void import('../../reader-kit/dom').then(({ announce }) => announce(text)); };
-const PLACE = ['slug', 'part', 'trail', 'by', 'block', 'mark', 'into', 'share', 'pt'] as const;
+const PLACE = ['slug', 'part', 'trail', 'by', 'block', 'mark', 'into', 'share', 'pt', 'cut'] as const;
 const routes = async () => {
   if (!isMember()) return [];
   const answer = await fetch('/api/learning-paths', { credentials: 'same-origin' });
@@ -56,6 +56,7 @@ export function parse(raw: string): { articles: Map<string, Item>; notes: { key:
     const item: Item = { title, at, progress: Math.round(one.progress), ...(one.bookmarked === true ? { saved: at } : {}), ...(one.read === true ? { read: at } : {}) };
     for (const key of ['slug', 'part', 'trail', 'by', 'mark'] as const) if (typeof place[key] === 'string') item[key] = text(place[key], key === 'slug' ? 300 : 80);
     for (const key of ['block', 'into', 'share', 'pt'] as const) { const value = place[key]; if (typeof value === 'number' && value >= (key === 'into' ? -1 : 0) && (key === 'block' || key === 'pt' ? Number.isInteger(value) : value <= 1)) item[key] = value; }
+    if (Number.isInteger(place.cut) && (place.cut as number) >= 0 && (place.cut as number) <= 100) item.cut = place.cut as number;
     articles.set(key, item);
   };
   if (data.kind === 'asher-learning-data' && data.version === 2 && Array.isArray(data.articles)) {

@@ -555,6 +555,23 @@ html.viewer-open {
   padding: 24px;
   color: var(--muted);
 }
+/* 代码前面那句话，放大以后还在 */
+.viewer-said {
+  display: -webkit-box;
+  flex: none;
+  width: min(100%, 1440px);
+  margin: 0 auto;
+  padding: 12px 26px 0;
+  overflow: hidden;
+  color: var(--muted, var(--ink-3));
+  font-size: max(12px, 0.875rem);
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.viewer-tools > .table-hint {
+  align-self: center;
+}
 .viewer-sheet {
   flex: 1;
   min-height: 0;

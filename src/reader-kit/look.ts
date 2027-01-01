@@ -90,6 +90,8 @@ const paints = typeof CSS !== 'undefined' && 'highlights' in CSS && typeof Highl
 const wipe = () => { if (paints) { CSS.highlights.delete('found'); CSS.highlights.delete('found-now'); } };
 
 export function initLook(body: HTMLElement, openers: HTMLElement[]) {
+  // A visitor looks through what is shown, which may be the beginning only.
+  const part = Boolean(body.querySelector(':scope > .gate')), none = part ? '试读部分没有' : '没有', hint = part ? '在试读部分里查找' : '在本文里查找';
   let box: HTMLElement | undefined, back: { top: number; from?: HTMLElement } | undefined, asked = '', way: HTMLElement | undefined, wayTime = 0;
   const open = (from?: HTMLElement) => {
     way?.remove();
@@ -100,10 +102,10 @@ export function initLook(body: HTMLElement, openers: HTMLElement[]) {
     const field = make('input'), say = make('span', 'look-count'), list = make('div', 'look-list'), row = make('div', 'look-row');
     const one = box = make('div', 'look-box');
     one.setAttribute('role', 'search'); one.setAttribute('aria-label', '本文查找'); one.dataset.readerTools = '';
-    field.type = 'search'; field.placeholder = '在本文里查找'; field.setAttribute('aria-label', '在本文里查找'); field.autocomplete = 'off'; field.spellcheck = false; field.maxLength = 100; field.enterKeyHint = 'search';
+    field.type = 'search'; field.placeholder = hint; field.setAttribute('aria-label', hint); field.autocomplete = 'off'; field.spellcheck = false; field.maxLength = 100; field.enterKeyHint = 'search';
     say.setAttribute('role', 'status');
     const room = () => { const at = one.getBoundingClientRect(), low = at.top > innerHeight / 2 || at.bottom > innerHeight - 30; return { top: low ? 80 : Math.max(100, list.hidden || at.width < innerWidth * 0.6 ? 100 : at.bottom + 12), bottom: low ? innerHeight - at.top : 0 }; };
-    const count = () => { say.textContent = !asked ? '' : !places.length ? '没有' : `${now + 1} / ${places.length}${places.length === MOST ? '＋' : ''}`; previous.disabled = next.disabled = places.length < 2; which.hidden = !places.length; };
+    const count = () => { say.textContent = !asked ? '' : !places.length ? none : `${now + 1} / ${places.length}${places.length === MOST ? '＋' : ''}`; previous.disabled = next.disabled = places.length < 2; which.hidden = !places.length; };
     const go = (to: number, look = true) => {
       if (!places.length) return;
       now = (to + places.length) % places.length;

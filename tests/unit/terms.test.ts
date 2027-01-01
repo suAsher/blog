@@ -13,6 +13,8 @@ test('spaces between Chinese and Latin do not matter', () => {
   expect(wordsOf(' ＧＢ300　实测 06 ')).toEqual(['gb300', '实测', '06']);
   expect(wordsOf('K8s svc')).toEqual(['kubernetes', 'service']);
   expect(wordsOf('08.05')).toEqual(['08.05']);
+  for (const asked of ['线程，队列', '线程、队列', '「线程」 队列？']) expect(wordsOf(asked)).toEqual(['线程', '队列']);
+  for (const kept of ['json.dumps', 'c++', 'a/b', '1,024', '!=']) expect(wordsOf(kept)).toEqual([kept]);
   expect(wordsOf('constructor')).toEqual(['constructor']);
 });
 

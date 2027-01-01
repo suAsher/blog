@@ -5,7 +5,9 @@ import { announce, control, make, overlayEntry } from './dom';
 interface Picture { kind: 'picture'; src: string; title: string; caption?: string; width: number; height: number; plate?: boolean;
   /** The other pictures of the same text, and which of them this is. */
   set?: () => Picture[]; at?: number }
-interface Sheet { kind: 'sheet'; title: string; content: HTMLElement; tools?: HTMLElement[]; closing?: () => (() => void) | undefined }
+interface Sheet { kind: 'sheet'; title: string; content: HTMLElement;
+  /** What the text says right before it. */
+  said?: string; tools?: HTMLElement[]; closing?: () => (() => void) | undefined }
 
 let dialog: HTMLDialogElement | undefined;
 let release: (() => void) | undefined;
@@ -64,6 +66,7 @@ export function openViewer(view: Picture | Sheet, from: HTMLElement): void {
     tools.append(...(view.tools || []));
     const sheet = make('div', 'viewer-sheet');
     sheet.append(view.content);
+    if (view.said) { const said = make('p', 'viewer-said', view.said); said.title = view.said; box.append(said); }
     box.append(sheet);
   } else picture(box, tools, view);
   // The button may be gone in a wider window; what it belongs to is not.

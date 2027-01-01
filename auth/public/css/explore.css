@@ -582,6 +582,9 @@ html:not([data-theme]) .r-tools {
   margin-top: 8px;
   overflow: auto;
 }
+.g-list[hidden] {
+  display: none;
+}
 .g-list a {
   display: block;
   padding: 8px 10px;

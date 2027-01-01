@@ -4,7 +4,8 @@ const LONG = 24;
 /** Says in the list of headings which part of the text is on screen. */
 export function followContents(lists: Iterable<HTMLElement>) {
   const entries = [...lists].map((list) => ({ list, links: [...list.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')] }));
-  const targets = (entries[0]?.links || []).map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+  // A part behind the sign-in has no place of its own here: it is never the one being read.
+  const targets = (entries[0]?.links || []).map((link) => (link.matches('.is-behind') ? null : document.getElementById(decodeURIComponent(link.hash.slice(1)))));
   if (!targets.length) return;
   // Each smaller heading belongs to the larger one above it.
   const row = (link: HTMLElement) => link.closest('li') || link;
@@ -16,7 +17,7 @@ export function followContents(lists: Iterable<HTMLElement>) {
     queued = false;
     let here = targets.findLastIndex((target) => target && target.getBoundingClientRect().top < Math.min(160, innerHeight * 0.3));
     // The last parts may be too short to reach the top of the window.
-    if (scrollY + innerHeight >= document.documentElement.scrollHeight - 2) here = targets.length - 1;
+    if (scrollY + innerHeight >= document.documentElement.scrollHeight - 2) here = targets.findLastIndex(Boolean);
     if (here === now) return;
     now = here;
     for (const { list, links } of entries) {

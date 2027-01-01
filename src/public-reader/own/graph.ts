@@ -2,6 +2,7 @@ import { normalizeGraphSnapshot, type GraphSnapshot } from '../../lib/graph';
 import { KnowledgeGraphCanvas } from '../../scripts/graph/canvas';
 import { control, make } from '../../reader-kit/dom';
 import { answers } from '../../reader-kit/terms';
+import { uncover } from '../../reader-kit/uncover';
 import { names } from './shelf';
 
 /** The articles and the links between them. The list beside the drawing holds
@@ -52,7 +53,7 @@ export function initGraph(page: HTMLElement) {
     links.forEach((link) => { link.hidden = !fits(link.textContent!); });
     const shown = links.filter((link) => !link.hidden), first = words.length ? shown[0] : undefined;
     graph?.setHighlighted(first ? /[0-9a-f]{32}/.exec(first.href)![0] : '');
-    if (!words.length) { count.textContent = `图里 ${links.length} 篇。输入标题里的词，会在全部文章里找。`; others.replaceChildren(); return; }
+    if (!words.length) { count.textContent = `图里 ${links.length} 篇。输入标题里的词，会在全部文章里找。`; others.replaceChildren(); list.hidden = false; return; }
     const titles = await all;
     if (field.value.trim() !== typed) return;
     const away = Object.entries(titles).filter(([id, [title]]) => !here.has(id) && fits(title));
@@ -62,8 +63,11 @@ export function initGraph(page: HTMLElement) {
       if (pick) { const go = control('', '', () => { wanted = id; pick.click(); }, `在图里定位：${title}`); go.append(...text); return go; }
       const link = make('a'); link.href = `/blog/${id}/`; link.append(...text); return link;
     }));
+    list.hidden = !shown.length;
     if (away.length > 40) others.append(make('p', '', `还有 ${away.length - 40} 篇，再加一个词会更准。`));
     if (!shown.length && !away.length) { const link = make('a', '', '到搜索里找：标签、课程和知识点也能搜'); link.href = `/blog/catalog/?q=${encodeURIComponent(typed)}`; others.append(link); }
+    const top = first || others.querySelector<HTMLElement>('button, a');
+    if (top && matchMedia('(max-width: 899px)').matches) uncover(top, 16, field);
   };
   field.addEventListener('input', () => void find());
   field.addEventListener('keydown', (event) => {

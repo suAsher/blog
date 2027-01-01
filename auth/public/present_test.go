@@ -191,8 +191,8 @@ func TestListOffersNoWallOfTagsAndNoDates(t *testing.T) {
 	}
 	cover, rest, _ := strings.Cut(get(t, h, "/blog/"+first+"/").Body.String(), `<div class="prose">`)
 	_, cover, _ = strings.Cut(cover, "<main")
-	if strings.Contains(cover, `class="tag"`) || strings.Contains(cover, "2026") || strings.Count(rest, `<a class="tag"`) != shownTags {
-		t.Error("the cover carries no tags and no date; three tags follow the text")
+	if strings.Contains(cover, `class="tag"`) || strings.Contains(cover, "2026") || strings.Count(rest, `<li><a class="tag"`) != shownTags || strings.Count(rest, `<li hidden><a class="tag"`) != len(tags)-shownTags {
+		t.Error("the cover carries no tags and no date; three tags follow the text, the others are put away")
 	}
 }
 

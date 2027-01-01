@@ -59,7 +59,7 @@ export function markRecent(root: HTMLElement, kept = false) {
   const row = read.find((link) => link.getAttribute('href') === href) || read.find((link) => target?.contains(link)) || read[0];
   if (row) {
     row.closest('li')!.classList.add('is-last');
-    row.append(make('span', 'last-read', '刚刚读过'));
+    row.append(make('span', 'last-read', row.querySelector('.lock') ? '刚刚打开' : '刚刚读过'));
   }
   const chosen = all.find((link) => link.getAttribute('href') === href);
   const from = way === 'navigate' && id && document.referrer.includes(`/${id}/`) ? row : undefined;

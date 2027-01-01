@@ -88,12 +88,13 @@ export function enhanceDiagrams(root: ParentNode): void {
       if (theme === dark) return;
       theme = dark;
       if (!picture) note.textContent = '正在绘制…';
-      let result: Drawing | undefined;
-      try { validateDiagram(source); result = await draw(source, dark); } catch { result = undefined; }
+      let result: Drawing | undefined, why = '';
+      try { validateDiagram(source); } catch (error) { why = (error as Error).message; }
+      try { if (!why) result = await draw(source, dark); } catch { result = undefined; }
       if (theme !== dark) return;
       if (!result) {
         theme = undefined;
-        if (!picture) note.textContent = '图解暂时无法显示，可查看源码。';
+        if (!picture) note.textContent = why || '图解暂时无法显示，可查看源码。';
         return;
       }
       const first = !picture;

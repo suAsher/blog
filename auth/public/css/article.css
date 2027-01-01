@@ -552,3 +552,34 @@
 .is-article {
   --pick-bg: var(--tint);
 }
+
+.tags li[hidden] {
+  display: none;
+}
+.tags button.tag {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: max(12px, 0.875rem);
+}
+.pager-share .line-address {
+  flex: 1 0 100%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--fill);
+  font-size: max(12px, 0.8125rem);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+/* 引用里的说明、提示和警告 */
+.prose .callout-t {
+  color: var(--accent);
+  font-weight: 600;
+}
+.prose :is(.is-warning, .is-caution) > .callout-t {
+  color: var(--warn, #b25000);
+}
+:root[data-theme="dark"] .prose :is(.is-warning, .is-caution) > .callout-t {
+  color: #ffb340;
+}

@@ -359,6 +359,8 @@ for (const site of ["blog", "articles"] as const) test(`${site}: words are found
     await box.locator(".code-view").evaluate((button: HTMLButtonElement) => { button.hidden = false; button.click(); });
     await expect(guest.locator(".viewer .line-strip b")).toContainText("第 3–5 行");
     await guest.keyboard.press("Escape"); await expect(guest.locator(".viewer")).toBeHidden();
+    // The window takes its own step of the history back before the page is left.
+    await expect.poll(() => guest.evaluate(() => Boolean(history.state?.asherViewer))).toBe(false);
     // The text was changed since: that is said, and the lines are not passed off as the old ones.
     await guest.goto("about:blank"); await guest.goto(link.pathname + link.hash.replace(/.{7}$/, "0000000"));
     await expect(guest.locator(".line-say")).toContainText("改过", { timeout: 20000 });

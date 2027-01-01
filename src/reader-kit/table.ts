@@ -109,7 +109,9 @@ export function enhanceTables(root: ParentNode): void {
       // The same column and the same row as on the page.
       const column = columnOf(area, table), edge = Math.max(0, stickyTop()) + 8, row = [...table.rows].findIndex((one) => one.getBoundingClientRect().bottom > edge);
       const back = control('返回首列', 'viewer-button', () => { body.scrollLeft = 0; });
-      const tools: HTMLElement[] = [back];
+      const more = make('span', 'table-hint', '右侧还有内容 →');
+      more.setAttribute('aria-hidden', 'true');
+      const tools: HTMLElement[] = [more, back];
       let begin = () => { /* Only where rows can be chosen. */ };
       if (side) {
         const rows = chooseRows(body, copy, title, () => pin(body, copy, named, edges(body).overflows)), open = control('选行对照', 'viewer-button', () => begin());
@@ -119,7 +121,11 @@ export function enhanceTables(root: ParentNode): void {
         tools.push(open, rows.strip);
       }
       openViewer({ kind: 'sheet', title, content: frame, tools }, from);
-      watchEdges(body, copy, (now) => { pin(body, copy, named, now.overflows); back.hidden = !now.before; body.classList.toggle('more-left', now.before); body.classList.toggle('is-wide', now.overflows); });
+      // A public page narrows the column of names where the table does not fit; so does the window.
+      let width = 0;
+      const narrow = () => { if (body.clientWidth === width) return; width = body.clientWidth; body.classList.remove('pinned'); body.classList.toggle('pinned', body.scrollWidth > body.clientWidth + 1); };
+      if (from.closest('.is-article') && (table.rows[0]?.cells.length || 0) > 2) { narrow(); new ResizeObserver(narrow).observe(body); }
+      watchEdges(body, copy, (now) => { pin(body, copy, named, now.overflows); back.hidden = !now.before; more.hidden = !now.after || now.before; body.classList.toggle('more-left', now.before); body.classList.toggle('is-wide', now.overflows); });
       showColumn(body, copy, column);
       if (row > 1) body.scrollTop += copy.rows[row].getBoundingClientRect().top - body.getBoundingClientRect().top - copy.rows[0].getBoundingClientRect().height;
       keepColumn(body, copy, column);

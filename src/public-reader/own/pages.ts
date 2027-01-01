@@ -45,7 +45,11 @@ const card = (id: string, one: Item, note: string) => {
   link.append(make('small', '', note), make('b', '', one.title), ...(one.part && !one.read ? [make('span', 'go-part', `读到：${one.part}`)] : []), ...(one.trail ? [make('span', 'go-part', '沿专题路线读')] : []), meter);
   return link;
 };
-const going = (known: Record<string, Item>) => (Object.entries(known) as Entry[]).filter(([, one]) => one.title && !one.read && one.progress >= 5 && one.progress < END).sort((a, b) => b[1].at - a[1].at);
+/** A visitor who has read all that is shown has nothing to go on with. */
+const over = (one: Item) => one.cut !== undefined && one.progress >= one.cut - 1;
+/** How far somebody is, in words that hold for a part of the text as well. */
+const far = (one: Item) => (one.read ? '读过' : one.cut === 0 ? '需登录' : over(one) ? `试读读完，全文的 ${one.progress}%` : one.progress ? `${one.progress}%` : '');
+const going = (known: Record<string, Item>) => (Object.entries(known) as Entry[]).filter(([, one]) => one.title && !one.read && one.progress >= 5 && one.progress < END && !over(one)).sort((a, b) => b[1].at - a[1].at);
 
 /** The front page of somebody who has been here: where they stopped. */
 export function initContinue(box: HTMLElement) {
@@ -141,7 +145,7 @@ export async function initMe(page: HTMLElement) {
       parts.push(section('该再看一眼', '读过几天的，还说得出要点吗', list));
     }
     const kept = rows.filter(([, one]) => one.saved).sort((a, b) => b[1].saved! - a[1].saved!);
-    if (kept.length) { const list = make('ul', 'own-list'); list.append(...kept.map(([id, one]) => { const li = row(id, one, one.read ? '读过' : one.progress ? `${one.progress}%` : '还没读'); li.dataset.row = `kept-${id}`; return li; })); parts.push(section('收藏', `${kept.length} 篇`, list)); }
+    if (kept.length) { const list = make('ul', 'own-list'); list.append(...kept.map(([id, one]) => { const li = row(id, one, far(one) || '还没读'); li.dataset.row = `kept-${id}`; return li; })); parts.push(section('收藏', `${kept.length} 篇`, list)); }
     // A mark counts by itself, whether or not the article has a reading record.
     const noted = Object.entries(allNotes()).filter(([, list]) => Array.isArray(list) && list.length), marks = noted.filter(([id]) => known[id] || titles[id]);
     const elsewhere = whole ? noted.filter(([id]) => !titles[id]).reduce((sum, [, list]) => sum + list.length, 0) : 0;
@@ -162,7 +166,7 @@ export async function initMe(page: HTMLElement) {
     listed = past.map(([id]) => id);
     if (past.length) {
       const list = make('ul', 'own-list'), shown = wholeList ? past : past.slice(0, 12), rest = past.length - shown.length;
-      list.append(...shown.map(([id, one]) => { const li = row(id, one, `${ago(one.at)}${one.read ? '，读过' : one.progress ? `，${one.progress}%` : ''}`); li.dataset.row = `past-${id}`; return li; }));
+      list.append(...shown.map(([id, one]) => { const li = row(id, one, [ago(one.at), far(one)].filter(Boolean).join('，')); li.dataset.row = `past-${id}`; return li; }));
       const box = section('看过的', `${past.length} 篇`, list);
       if (rest > 0) box.append(control(`再看 ${rest} 篇`, 'own-more', () => { const next = past[12][0]; wholeList = true; remember({ all: true }); show(); body.querySelector<HTMLElement>(`[data-row="past-${next}"] a`)?.focus({ preventScroll: true }); }));
       else if (past.length > 12) box.append(control('收起', 'own-more', () => { wholeList = false; remember({ all: false }); show(); }));

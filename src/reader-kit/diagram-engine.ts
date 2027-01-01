@@ -9,6 +9,8 @@ export const diagramConfig = (isDark: boolean): MermaidConfig => ({
   htmlLabels: false, theme: 'base', fontFamily: 'system-ui, sans-serif',
   flowchart: { htmlLabels: false, useMaxWidth: true, curve: 'basis' },
   themeVariables: isDark ? dark : light,
+  // The words on a line stand on a ground of their own, not with the line through them.
+  themeCSS: '.edgeLabel rect, .edgeLabel .background { opacity: 1 !important; }',
 });
 
 /** Drops everything active from drawn SVG: scripts, embeds, handlers and outside links. */

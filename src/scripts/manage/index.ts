@@ -218,6 +218,7 @@ async function loadList(append = false) {
   try {
     const result = await requestJSON<DocumentList>(`/api/documents?${params}`);
     if (version !== listVersion) return;
+    element("document-list").removeAttribute("aria-busy");
     documents = append ? [...documents, ...result.documents] : result.documents;
     total = result.total;
     existing = result.stats.draft + result.stats.published + result.stats.trash;
@@ -230,6 +231,7 @@ async function loadList(append = false) {
     renderList();
   } catch (error) {
     if (version === listVersion) {
+      element("document-list").removeAttribute("aria-busy");
       notice(errorMessage(error), true);
       if (!documents.length)
         element("document-list").textContent =
@@ -237,10 +239,36 @@ async function loadList(append = false) {
     }
   }
 }
+/** Chosen while another one was still being stored or opened: opened next. */
+let wanted = "";
+function opening(id: string) {
+  element("document-list")
+    .querySelectorAll<HTMLElement>("[data-document-id]")
+    .forEach((row) => {
+      const on = row.dataset.documentId === id;
+      row.classList.toggle("is-opening", on);
+      const state = row.querySelector<HTMLElement>(".document-list-state");
+      if (!state) return;
+      state.dataset.usual ||= state.textContent || "";
+      state.textContent = on ? "正在打开…" : state.dataset.usual;
+    });
+}
+function follow() {
+  const next = wanted;
+  wanted = "";
+  opening("");
+  if (next && next !== editor.current?.id) void selectDocument(next);
+}
 async function selectDocument(id: string) {
-  if (busy || editor.current?.id === id) return;
+  if (busy) {
+    wanted = id;
+    opening(id);
+    return;
+  }
+  if (editor.current?.id === id) return;
   busy = true;
   editor.lock(true);
+  opening(id);
   try {
     if (!(await editor.flush())) return;
     const doc = await requestJSON<DocumentDetail>(
@@ -263,6 +291,7 @@ async function selectDocument(id: string) {
   } finally {
     busy = false;
     editor.lock(false);
+    follow();
   }
 }
 async function createDocument(
@@ -318,6 +347,7 @@ async function createDocument(
     return false;
   } finally {
     busy = false;
+    wanted = "";
     editor.lock(false);
     button.disabled = false;
   }
@@ -405,6 +435,7 @@ async function mutate(
     buttons.forEach((button) => {
       button.disabled = false;
     });
+    follow();
   }
 }
 async function openDocumentHistory() {
@@ -428,6 +459,7 @@ async function openDocumentHistory() {
   } finally {
     busy = false;
     editor.lock(false);
+    follow();
   }
 }
 element("open-document-history").addEventListener(
@@ -500,6 +532,8 @@ element<HTMLInputElement>("manage-search").addEventListener(
   "input",
   (event) => {
     query = (event.target as HTMLInputElement).value.trim();
+    // Until the answer is there, what is listed belongs to the words before.
+    element("document-list").setAttribute("aria-busy", "true");
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => void loadList(), 250);
   },

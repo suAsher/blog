@@ -17,6 +17,7 @@ export interface Item extends Spot {
   trail?: string; by?: string; // the route one came by, and the step on it
   saved?: number; read?: number;
   step?: number; due?: number; // of looking at it again
+  cut?: number; // a visitor was shown this much of it, in hundredths; 0 is the title only
   inside?: true; // only at the desk: a public page has no name for it
   wait?: Wait; // not sent yet
 }
@@ -409,7 +410,7 @@ export async function takeIn(): Promise<number> {
     const own = all[key];
     // The later place is the place, with its route; the numbers alone are not enough.
     const place = (own?.pt || 0) >= (one.pt || (one.slug ? one.at : 0)) ? own || one : { ...one, pt: one.pt || one.at, put: 0 };
-    all[key] = { ...one, ...own, ...placeOf(place), title: one.title || own?.title, at: Math.max(one.at, own?.at || 0), seen: Math.max(one.at, own?.seen || 0), progress: Math.max(one.progress, own?.progress || 0), saved: own?.saved || one.saved, read: own?.read || one.read, due: own?.due, step: own?.step,
+    all[key] = { ...one, ...own, ...placeOf(place), cut: undefined, title: one.title || own?.title, at: Math.max(one.at, own?.at || 0), seen: Math.max(one.at, own?.seen || 0), progress: Math.max(one.progress, own?.progress || 0), saved: own?.saved || one.saved, read: own?.read || one.read, due: own?.due, step: own?.step,
       wait: { ...own?.wait, at: Date.now(), ...(one.saved ? { bookmarked: true } : {}), ...(one.read ? { read: true } : {}), ...(one.progress ? { progress: Math.max(one.progress, own?.progress || 0) } : {}) } };
   }
   for (const [key, list] of Object.entries(get<Note[]>(VISITOR.notes))) marks[key] = [...(marks[key] || []), ...list.filter((note) => !note.gone && !(marks[key] || []).some((other) => other.quote.exact === note.quote.exact && other.body === note.body)).map((note) => ({ ...note, remote: undefined, wait: true as const }))];
@@ -418,7 +419,7 @@ export async function takeIn(): Promise<number> {
   forget();
   return push();
 }
-const placeOf = (one: Item): Partial<Item> => ({ block: one.block, mark: one.mark, into: one.into, share: one.share, slug: one.slug, part: one.part, trail: one.trail, by: one.by, pt: one.pt, put: one.put });
+const placeOf = (one: Item): Partial<Item> => ({ block: one.block, mark: one.mark, into: one.into, share: one.share, slug: one.slug, part: one.part, trail: one.trail, by: one.by, pt: one.pt, put: one.put, ...(isMember() ? {} : { cut: one.cut }) });
 
 /** Takes over what a file holds, as the reader has decided about what differs. */
 export async function takeOver(articles: Map<string, Item>, list: { key: string; note: Note }[], choice: 'both' | 'file' | 'keep'): Promise<number> {

@@ -166,6 +166,9 @@ func shut(article *content.PublicArticle, listed content.PublicSummary) *gate {
 	return g
 }
 
+// Percent is how far somebody has read who has read all that is shown.
+func (g *gate) Percent() int { return int(g.Seen * 100) }
+
 // Behind tells the contents which of its lines lead behind the gate.
 func (g *gate) Behind(slug string) bool { return g != nil && g.hidden[slug] }
 

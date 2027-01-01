@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func testStore(t *testing.T) *Store {
@@ -262,5 +263,32 @@ func TestStreamCapacityReservationBlocksConcurrentWriters(t *testing.T) {
 	}
 	if s.reservedBytes != 0 {
 		t.Fatal("reservation leaked")
+	}
+}
+
+func TestACorrectionKeepsItsPublishingTime(t *testing.T) {
+	s := testStore(t)
+	now := time.Date(2026, 12, 1, 8, 0, 0, 0, time.UTC)
+	s.now = func() time.Time { now = now.Add(time.Hour); return now }
+	d := mustCreate(t, s, Content{Title: "甲", Source: "第一版", Date: "2026-12-01"})
+	d, err := s.Action(d.ID, "publish", d.Version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := d.PublishedAt
+	d, err = s.Update(d.ID, Content{Title: "甲", Source: "第二版", Date: "2026-12-01"}, d.Version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err = s.Action(d.ID, "publish", d.Version)
+	if err != nil || d.PublishedAt != first || d.UpdatedAt <= first || d.HasUnpublishedChanges {
+		t.Fatalf("published %s, then %s, updated %s: %v", first, d.PublishedAt, d.UpdatedAt, err)
+	}
+	if h, err := s.publishedHistory(d.ID); err != nil || h.SavedAt <= first || h.Content.Source != "第二版" {
+		t.Errorf("the public text is from %s: %v", h.SavedAt, err)
+	}
+	d, _ = s.Action(d.ID, "unpublish", d.Version)
+	if d, err = s.Action(d.ID, "publish", d.Version); err != nil || d.PublishedAt <= first {
+		t.Errorf("taken back and published anew: %s", d.PublishedAt)
 	}
 }

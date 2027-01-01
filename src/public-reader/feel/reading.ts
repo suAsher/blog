@@ -22,7 +22,7 @@ export function initReading() {
     let placed = false, sheet: HTMLDialogElement | undefined;
     const tell = () => {
       const link = toc.querySelector<HTMLElement>('a[aria-current]');
-      name.textContent = link?.textContent || toc.querySelector('a')?.textContent || '';
+      name.textContent = link?.textContent || toc.querySelector('a:not(.is-behind)')?.textContent || (document.querySelector('.gate.is-all') ? '登录后阅读' : '试读部分');
       plate.style.opacity = link ? '1' : '0';
       if (!link?.offsetHeight) return;
       const at = link.getBoundingClientRect().top - plate.parentElement!.getBoundingClientRect().top;
@@ -39,7 +39,7 @@ export function initReading() {
       const find = make('button', 'sheet-look', '本文查找');
       find.type = 'button';
       find.addEventListener('click', () => { box.close(); dispatchEvent(new CustomEvent('asher:look')); });
-      box.append(title, find, copy);
+      box.append(title, ...(document.querySelector('.gate.is-all') ? [] : [find]), copy);
       box.addEventListener('click', (event) => { if (event.target === box || (event.target as Element).closest('a')) box.close(); });
       document.body.append(box);
       box.showModal();

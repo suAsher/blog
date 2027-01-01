@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"asher.space/auth/catalog"
 	"asher.space/auth/plate"
 )
 
@@ -37,20 +38,6 @@ var (
 		{"cross", "跨机，卡到卡", "f888cc8394ba17392017f0d916d487d1", []string{"787.79", "787.89"}},
 		{"far", "内存到卡，八张一起", "4af57ff14c7cebe4385d97bb1b988f9f", []string{"443.57", "173.15", "55.52", "55.49"}},
 		{"local", "同机，卡到卡", "4af57ff14c7cebe4385d97bb1b988f9f", nil},
-	}
-
-	// What a reader notices first, from the top of the machine to its bottom.
-	// None of these stands among the chosen works above them.
-	problems = []struct {
-		name, slice string
-		articles    []string
-	}{
-		{"首字变慢", "infer", []string{"9fb15aeb70be268f7903cdae8815a316", "5e7bd47bc62ae886f67ead02b8617d28", "8ce7744b20d947622fd6bb445ea122d3"}},
-		{"任务一直排队", "train", []string{"aef4d140ddb3c2bd94441e070d8c14d8", "800fb24e759fdc8ce8cd84beb4a6d70c", "86bcdc074b6f7382a5a4faa60ed1b2fc"}},
-		{"容器被杀掉", "box", []string{"0053501a6606a1016ade13fb144ed8c0", "cf5fc9a4ed2e3a447522f4928c9983ae", "5cb06295eeec8c47dbcfeefadd1aaf0a"}},
-		{"带宽只有一半", "port", []string{"6e2ee4578070cb59da1997d7b3989260", "80d93af45cc4b21286c496501063778f", "ceb92dcc4e6a8df291aabb022d19c14c"}},
-		{"显存不够用", "gpu", []string{"a3c35d31af40a671c3ab886c82b68067", "cd5ad3dffae426fb775091d40f337842", "2d8d8221424ab7799f35e617c214726f"}},
-		{"指标查不到，告警没响", "watch", []string{"08b93eaf218eecf60942cb61e6a6bd87", "87d69813f5f864106190efe285ae85ab", "533d4af7fe52601dab99cdbc3d6b711a"}},
 	}
 )
 
@@ -146,9 +133,9 @@ func (h *Handler) front(index library) *frontPage {
 	}
 	view.lead(index, says)
 	view.works(known, says)
-	for _, p := range problems {
-		one := frontProblem{Name: p.name, Slice: plate.Slice(p.slice)}
-		for _, id := range p.articles {
+	for _, p := range catalog.Symptoms {
+		one := frontProblem{Name: p.Name, Slice: plate.Slice(p.Slice)}
+		for _, id := range p.Articles {
 			if a, ok := known[id]; ok {
 				one.Articles = append(one.Articles, a)
 			}

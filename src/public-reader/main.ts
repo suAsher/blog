@@ -1,7 +1,7 @@
 /** Public article pages: the text is complete without this file. It only adds
  * ways to read what the server already sent. */
 import '../reader-kit/kit.css';
-import { control, edges } from '../reader-kit/dom';
+import { control, edges, make } from '../reader-kit/dom';
 import { wordWrap } from '../reader-kit/headline';
 import { enhanceCode } from '../reader-kit/code';
 import { enhanceImages } from '../reader-kit/image';
@@ -17,6 +17,16 @@ initContents();
 initStrip();
 rememberArticle();
 initRoute();
+
+/* The tag one came by stands with the first ones, and the others can be seen. */
+const tags = document.querySelector<HTMLElement>('.p-foot .tags'), away = [...(tags?.querySelectorAll<HTMLElement>('li[hidden]') || [])];
+if (tags && away.length) {
+  let by = '';
+  try { const from = new URL(document.referrer); if (from.origin === location.origin) by = from.searchParams.get('tag') || ''; } catch { /* Opened by itself. */ }
+  const came = away.find((one) => one.textContent!.trim().toLowerCase() === by.toLowerCase()), rest = away.filter((one) => one !== came);
+  if (came) { came.hidden = false; tags.prepend(came); }
+  if (rest.length) { const more = make('li'); more.append(control(`还有 ${rest.length} 个`, 'tag', () => { rest.forEach((one) => { one.hidden = false; }); rest[0].querySelector('a')!.focus({ preventScroll: true }); more.remove(); })); tags.append(more); }
+}
 
 /* The chapters over the page, and the way out of a route. */
 const tree = document.querySelector<HTMLElement>('.cat-tree');
@@ -94,9 +104,12 @@ if (body && !body.dataset.kit) {
   const head = document.querySelector('.toc summary'), near = control('', 'toc-look', () => undefined, '本文查找');
   near.innerHTML = document.querySelector('[data-look] svg')?.outerHTML || '';
   near.title = '本文查找';
-  if (head && near.firstChild) head.after(near);
-  const look = initLook(body, [...document.querySelectorAll<HTMLElement>('[data-look], .toc-look')]);
-  addEventListener('asher:look', () => look());
+  // Where nothing of the text is shown there is nothing to look through.
+  if (!body.querySelector(':scope > .gate.is-all')) {
+    if (head && near.firstChild) head.after(near);
+    const look = initLook(body, [...document.querySelectorAll<HTMLElement>('[data-look], .toc-look')]);
+    addEventListener('asher:look', () => look());
+  }
   // Headings end their lines between words, as the title does.
   body.querySelectorAll<HTMLElement>('h2, h3, h4').forEach((heading) => { if (!heading.firstElementChild) wordWrap(heading); });
   body.querySelectorAll<HTMLInputElement>('li > input').forEach((box) => box.setAttribute('aria-label', box.parentElement!.textContent!.trim()));

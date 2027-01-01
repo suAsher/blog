@@ -30,6 +30,9 @@ type SectionHit struct {
 
 type Results struct {
 	Query, Note string
+	Symptom     string // a problem of the front page, asked in its own words
+	Symptoms    []Hit
+	Try         string // the same words with a space between them, when only that finds something
 	Lessons     []Hit
 	Articles    []Hit
 	More        int // article hits beyond the ones listed
@@ -51,7 +54,7 @@ func (r *Results) Total() int {
 	if r.All > 0 {
 		return r.All
 	}
-	return len(r.Lessons) + len(r.Articles) + r.More + len(r.Jumps) + len(r.Sections) + len(r.Trails) + len(r.Chapters) + len(r.Entrances)
+	return len(r.Symptoms) + len(r.Lessons) + len(r.Articles) + r.More + len(r.Jumps) + len(r.Sections) + len(r.Trails) + len(r.Chapters) + len(r.Entrances)
 }
 
 const listedHits = 30
@@ -75,6 +78,21 @@ func fold(text string) string {
 		}
 		return r
 	}, text))), " ")
+}
+
+// marks stand between words in a question. What belongs to a name stays: C++,
+// json.dumps, a/b, --flag, 1,024.
+var marks = regexp.MustCompile(`[、。“”‘’「」『』《》〈〉【】〔〕…·;?()\[\]{}"]|,|!`)
+
+var thousands = regexp.MustCompile(`(\d),(\d)`)
+
+// plainly is a question without the marks between its words.
+func plainly(folded string) string {
+	words := strings.Fields(marks.ReplaceAllStringFunc(thousands.ReplaceAllString(strings.ReplaceAll(folded, "!=", "\x00"), "$1\x01$2"), func(string) string { return " " }))
+	if len(words) == 0 {
+		return folded // only marks: they are what is asked for
+	}
+	return strings.NewReplacer("\x00", "!=", "\x01", ",").Replace(strings.Join(words, " "))
 }
 
 // spaced splits "gb300实测06" where Chinese meets Latin letters or digits.
@@ -140,8 +158,45 @@ func hasAll(text string, words []string) bool {
 	return true
 }
 
+// Search answers a question. One that finds nothing because its words were
+// written together is told how it would be found.
 func (c *Catalog) Search(query string) *Results {
-	folded := fold(query)
+	r := c.search(query)
+	if r.Total() == 0 && r.Note == "" {
+		r.Try = c.apart(query)
+	}
+	return r
+}
+
+// apart looks for the one place where a space makes words of a run of Chinese.
+func (c *Catalog) apart(query string) string {
+	words, best, most := strings.Fields(spaced(plainly(fold(query)))), "", 0
+	for i, word := range words {
+		letters := []rune(word)
+		if len(letters) < 4 || len(letters) > 12 || !unicode.Is(unicode.Han, letters[0]) {
+			continue
+		}
+		for at := 2; at <= len(letters)-2; at++ {
+			split := slices.Clone(words)
+			split[i] = string(letters[:at]) + " " + string(letters[at:])
+			asked := strings.Join(split, " ")
+			found := c.search(asked)
+			n := found.Total() - len(found.Articles)
+			for _, h := range found.Articles {
+				if h.Why != "摘要" { // two words of one summary may have nothing to do with each other
+					n++
+				}
+			}
+			if n > most {
+				best, most = asked, n
+			}
+		}
+	}
+	return best
+}
+
+func (c *Catalog) search(query string) *Results {
+	folded := plainly(fold(query))
 	r := &Results{Query: strings.TrimSpace(query)}
 	if folded == "" || c.Empty() {
 		return r
@@ -155,6 +210,7 @@ func (c *Catalog) Search(query string) *Results {
 			words[i] = full
 		}
 	}
+	r.Symptom, r.Symptoms = c.symptom(strings.Join(words, ""))
 	for _, e := range entrances {
 		if slices.Contains(strings.Fields(e.words), strings.Join(words, "")) || strings.Contains(fold(e.Title), strings.Join(words, "")) {
 			r.Entrances = append(r.Entrances, e)
@@ -243,6 +299,9 @@ func (c *Catalog) Search(query string) *Results {
 			r.Trails = append(r.Trails, t)
 		}
 	}
+	r.Articles = slices.DeleteFunc(r.Articles, func(h Hit) bool {
+		return slices.ContainsFunc(r.Symptoms, func(s Hit) bool { return s.Article.ID == h.Article.ID })
+	})
 	sort.SliceStable(r.Articles, func(i, j int) bool { return r.Articles[i].score > r.Articles[j].score })
 	sort.SliceStable(r.Jumps, func(i, j int) bool { return r.Jumps[i].score > r.Jumps[j].score })
 	return r
@@ -273,6 +332,9 @@ func rate(a *Article, words, narrow []string) (int, string) {
 	case split && hasAll(subject, narrow):
 		return 80 + bonus(subject, words), "标题"
 	case hasAll(title, narrow):
+		if slices.Contains(a.Tags, "复盘") {
+			return 15 + bonus(title, words)/5, "标题" // tells of a case in which it came up
+		}
 		return 60 + bonus(title, words), "标题"
 	}
 	tags := fold(strings.Join(a.Tags, "，"))

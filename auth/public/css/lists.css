@@ -836,3 +836,11 @@
     min-height: 44px;
   }
 }
+
+.nothing .try {
+  margin-bottom: 10px;
+  font-size: max(12px, 1.0625rem);
+}
+.nothing .try a {
+  font-weight: 600;
+}

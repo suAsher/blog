@@ -208,3 +208,11 @@
 .writing-canvas {
   min-width: 0;
 }
+
+/* 换了搜索词，结果还没回来；选了另一篇，还没打开 */
+.document-list[aria-busy="true"] {
+  opacity: 0.55;
+}
+.document-list-item.is-opening .document-list-state {
+  color: var(--accent);
+}

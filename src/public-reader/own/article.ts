@@ -80,6 +80,8 @@ function project(body: HTMLElement) {
 
 export function initArticle(bar: HTMLElement) {
   apply(chosen());
+  // What a visitor has read is counted of the whole text, not of the part that is shown.
+  const cut = bar.dataset.cut === undefined ? undefined : Number(bar.dataset.cut) || 0, share = cut === undefined ? 1 : cut / 100;
   const key = bar.dataset.article!, body = document.querySelector<HTMLElement>('.prose')!, title = document.querySelector('h1')!.textContent!.trim();
   const one = (what: string) => bar.querySelector<HTMLButtonElement>(what)!, save = one('[data-save]'), read = one('[data-read]'), noted = one('[data-notes]');
   const show = () => {
@@ -91,6 +93,7 @@ export function initArticle(bar: HTMLElement) {
   };
   const member = isMember(), asked = new URLSearchParams(location.search), route = { trail: asked.get('trail') || undefined, by: asked.get('step') || undefined };
   let before = item(key);
+  if (cut !== undefined && before && !before.read && before.progress > cut) before = change(key, title, { progress: cut });
   // The account may know a later place, from another device: it is asked first.
   // A page that begins again by itself, after somebody has signed out or in elsewhere,
   // was opened by whoever was here before. It counts once the present reader does something.
@@ -102,7 +105,7 @@ export function initArticle(bar: HTMLElement) {
     if (document.hidden) { document.addEventListener('visibilitychange', visit, { once: true }); return; }
     counted = true;
     const at = Date.now();
-    change(key, title, { at, ...(member ? { seen: at } : route.trail ? route : {}) });
+    change(key, title, { at, cut, ...(member ? { seen: at } : route.trail ? route : {}) });
     if (member) void flush();
   };
   if (!member && entry !== 'reload') visit();
@@ -153,8 +156,9 @@ export function initArticle(bar: HTMLElement) {
     timer = 0;
     if (scrollY < 200 || far < enough()) return;
     moved = true;
-    most = Math.max(most, Math.round(progressOf(body)));
-    change(key, title, { at: Date.now(), pt: Date.now(), progress: most, ...spotOf(body), ...route });
+    most = Math.max(most, Math.round(progressOf(body) * share));
+    const spot = spotOf(body);
+    change(key, title, { at: Date.now(), pt: Date.now(), progress: most, ...spot, ...(spot.share ? { share: Math.round(spot.share * share * 1000) / 1000 } : {}), ...route });
     if (most - sent >= 10 || most > 97 && sent <= 97) { sent = most; void tell(key, { progress: most }); } else if (Date.now() - last > 10000) { last = Date.now(); void here(); }
   };
   watchReading((travelled) => { far = travelled; if (travelled >= enough()) visit(); timer ||= window.setTimeout(measure, 700); }, Boolean(location.hash));

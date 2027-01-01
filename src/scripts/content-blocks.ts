@@ -239,7 +239,7 @@ function callouts(root: HTMLElement) {
     quote.dataset.calloutReady = 'true'; quote.classList.add('content-callout', `callout-${definition.kind}`);
     const heading = node('strong', 'callout-heading', definition.label);
     const firstText = first.firstChild;
-    if (firstText?.nodeType === Node.TEXT_NODE) firstText.textContent = firstText.textContent?.replace(/^\[!(?:NOTE|TIP|WARNING)\][^\r\n]*(?:\r?\n)?/, '') || '';
+    if (firstText?.nodeType === Node.TEXT_NODE) firstText.textContent = firstText.textContent?.replace(/^\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][^\r\n]*(?:\r?\n)?/, '') || '';
     if (!first.textContent?.trim()) first.remove();
     quote.prepend(heading);
   });

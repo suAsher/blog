@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"asher.space/auth/catalog"
 	"asher.space/auth/content"
 )
 
@@ -98,8 +99,8 @@ func TestEveryPickIsAnArticleID(t *testing.T) {
 	for _, p := range paths {
 		ids = append(ids, p.article)
 	}
-	for _, p := range problems {
-		ids = append(ids, p.articles...)
+	for _, p := range catalog.Symptoms {
+		ids = append(ids, p.Articles...)
 	}
 	for i, id := range ids {
 		if i < len(works) && slices.Contains(ids[:i], id) || slices.Contains(works, id) && i >= len(works)+len(paths) {

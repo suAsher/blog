@@ -89,6 +89,13 @@ const topLine = (code: Element, index: number) => { const start = lineStarts(cod
 /** Where the text begins under the bar that stays on the page. */
 const underBar = () => { const bar = document.querySelector('.site-header'); return bar && /sticky|fixed/.test(getComputedStyle(bar).position) ? Math.max(0, bar.getBoundingClientRect().bottom) : 0; };
 
+/** The sentence that leads to a block often says what it is for, or what it leaves out. */
+function saidBefore(container: HTMLElement): string {
+  let one = container.previousElementSibling;
+  while (one?.matches('.passage-anchor, [data-reader-tools]')) one = one.previousElementSibling;
+  return one?.matches('p, h3, h4') ? one.textContent!.replace(/\s+/g, ' ').trim() : '';
+}
+
 function sheet(container: HTMLElement, code: Element, title: string, from: HTMLElement, source: string, number: number, onPage?: Picker) {
   const pre = make('pre');
   // The same lines, as far to the right, as on the page.
@@ -132,7 +139,7 @@ function sheet(container: HTMLElement, code: Element, title: string, from: HTMLE
   watchEdges(pre, copyCode, (now) => hide(start, !now.before, copy));
   const pick = control('选行', 'viewer-button', () => picker!.start()), tools = [start, numbers, smaller, larger, fold, pick, copy];
   pick.dataset.lines = '';
-  openViewer({ kind: 'sheet', title, content: body, tools, closing: () => {
+  openViewer({ kind: 'sheet', title, content: body, tools, said: saidBefore(container), closing: () => {
     const chosen = picker?.lines();
     if (chosen && onPage) queueMicrotask(() => onPage.start(chosen));
     // Back on the page, the line that was read last stands under the bar.

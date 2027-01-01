@@ -374,17 +374,28 @@ function keepStep() {
 export function initSharing(pager: HTMLElement) {
   if (pager.querySelector('.pager-share')) return;
   keepStep();
-  const row = make('p', 'pager-share');
+  const row = make('p', 'pager-share'), plain = make('code', 'line-address');
+  plain.hidden = true;
   let done = () => { /* Nothing was copied yet. */ };
   const share = (label: string, what: string, address: () => string) => {
     const button: HTMLButtonElement = control(label, 'cat-start', () => {
-      void navigator.clipboard.writeText(address()).then(() => {
+      const link = address();
+      void navigator.clipboard.writeText(link).then(() => {
+        plain.hidden = true;
         // Only the last copy is what the clipboard holds.
         done();
         button.textContent = `已复制${what} ✓`; announce(`已复制${what}`);
         const timer = setTimeout(() => done(), 2000);
         done = () => { clearTimeout(timer); button.textContent = label; };
-      }).catch(() => announce('未能复制，请从地址栏复制链接。'));
+      }).catch(() => {
+        // The address bar may say another part, so the link itself is shown and chosen.
+        done();
+        plain.textContent = link; plain.hidden = false;
+        getSelection()?.selectAllChildren(plain);
+        button.textContent = '请手动复制'; announce(`未能自动复制。${what}已选中，请按 Ctrl 或 Cmd + C。`);
+        const timer = setTimeout(() => done(), 4000);
+        done = () => { clearTimeout(timer); button.textContent = label; };
+      });
     });
     return button;
   };
@@ -397,9 +408,9 @@ export function initSharing(pager: HTMLElement) {
   const base = () => (route ? location.origin + location.pathname + location.search : clean());
   const marked = () => document.querySelector<HTMLAnchorElement>('.toc a[aria-current], .toc-sidebar nav a.active')?.getAttribute('href') || '';
   // A short article has no contents: then the last heading above the middle of the window.
-  const above = () => { const head = [...document.querySelectorAll<HTMLElement>('.prose :is(h2, h3)[id]')].findLast((node) => node.getBoundingClientRect().top < innerHeight * 0.45); return head ? `#${encodeURIComponent(head.id)}` : ''; };
+  const above = () => { const head = [...document.querySelectorAll<HTMLElement>('.prose :is(h2, h3)[id]')].filter((node) => !node.closest('.gate')).findLast((node) => node.getBoundingClientRect().top < innerHeight * 0.45); return head ? `#${encodeURIComponent(head.id)}` : ''; };
   // Above the first heading only an address the reader has opened can name a part.
-  const opened = () => (location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))) ? location.hash : '');
+  const opened = () => { const part = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); return part && !part.closest('.gate') ? location.hash : ''; };
   const now = () => marked() || above() || opened();
   const button = share('分享当前段落', '段落链接', () => base() + now());
   const which = make('span', 'share-part');
@@ -409,6 +420,6 @@ export function initSharing(pager: HTMLElement) {
     if (which.textContent !== name) which.textContent = name;
   };
   named(); addEventListener('scroll', () => requestAnimationFrame(() => requestAnimationFrame(named)), { passive: true }); addEventListener('hashchange', named);
-  row.append(button, which);
+  row.append(button, which, plain);
   pager.append(row);
 }

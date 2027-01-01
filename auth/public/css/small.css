@@ -199,6 +199,9 @@
     --bar: 60px;
     --under: 76px;
   }
+  html {
+    scroll-padding-bottom: calc(94px + env(safe-area-inset-bottom));
+  }
   body {
     padding-bottom: 96px;
   }

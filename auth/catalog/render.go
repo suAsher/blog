@@ -130,6 +130,15 @@ var pages = func() *template.Template {
 		"named": func(s *Section) string { name, _ := lessonRange(s.Title); return name },
 		"span":  func(s *Section) string { _, lessons := lessonRange(s.Title); return lessons },
 
+		// beside is what else an article is about, for telling two of one section apart.
+		"beside": func(a *Article) (out []string) {
+			for _, tag := range a.Tags {
+				if len(out) < 3 && !strings.Contains(fold(a.Title), fold(tag)) {
+					out = append(out, tag)
+				}
+			}
+			return out
+		},
 		"dictHit": func(v view, h Hit) map[string]any { return map[string]any{"Site": v.Site, "Hit": h} },
 		"dictTo":  func(v view, n *Neighbour) map[string]any { return map[string]any{"Site": v.Site, "N": n} },
 	}

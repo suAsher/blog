@@ -52,8 +52,9 @@
 
 {{define "results"}}{{$v := .}}{{with .Results}}
 <p class="cat-lead" role="status" id="cat-found">{{if .Note}}{{.Note}}{{else if .Total}}「{{.Query}}」找到 {{.Total}} 项{{else}}没有找到「{{.Query}}」{{end}}</p>
-{{if not (or .Total .Note)}}<ul class="cat-empty"><li><a href="{{$v.Site.Catalog}}">清空，回到全部章节</a></li><li><a href="{{mode $v.Site "components"}}">看全部知识点</a></li>{{if $v.Site.Paths}}<li><a href="{{$v.Site.List}}">到首页按分类看</a></li>{{else}}<li><a href="{{$v.Site.List}}?q={{.Query}}">到全部文章的正文里找</a></li>{{end}}</ul>{{end}}
+{{if not (or .Total .Note)}}<ul class="cat-empty">{{with .Try}}<li>试试 <a href="{{$v.Site.Catalog}}?q={{.}}">{{.}}</a></li>{{end}}<li><a href="{{$v.Site.Catalog}}">清空，回到全部章节</a></li><li><a href="{{mode $v.Site "components"}}">看全部知识点</a></li>{{if $v.Site.Paths}}<li><a href="{{$v.Site.List}}">到首页按分类看</a></li>{{else}}<li><a href="{{$v.Site.List}}?q={{.Query}}">到全部文章的正文里找</a></li>{{end}}</ul>{{end}}
 {{template "narrow" .}}
+{{if .Symptoms}}<section class="cat-group"><h2>{{.Symptom}}</h2><ul class="cat-list">{{range .Symptoms}}{{template "hit" (dictHit $v .)}}{{end}}</ul></section>{{end}}
 {{if or .Chapters .Entrances}}<section class="cat-group"><h2>课程与主题</h2><ul class="cat-list">{{range .Entrances}}<li><a href="{{enter $v.Site .}}">{{.Title}}</a><span class="cat-note">{{.Note}}</span></li>{{end}}{{range .Chapters}}<li><a href="{{chapterURL $v.Site .Key}}">{{.Title}}</a><span class="cat-note">{{if .Course}}{{with .Lessons}}{{.}} 课按编号，{{end}}{{end}}{{.Texts}} 篇</span></li>{{end}}</ul></section>{{end}}
 {{if .Lessons}}<section class="cat-group"><h2>课程</h2><ul class="cat-list">{{range .Lessons}}{{template "hit" (dictHit $v .)}}{{end}}</ul></section>{{end}}
 {{if .Articles}}<section class="cat-group"><h2>讲解</h2>{{template "by" .}}<ul class="cat-list is-texts">{{range .Articles}}{{template "hit" (dictHit $v .)}}{{end}}</ul>{{template "more" .}}</section>{{end}}
@@ -62,4 +63,4 @@
 {{if .Trails}}<section class="cat-group"><h2>专题路线</h2><ul class="cat-list">{{range .Trails}}<li><a href="{{mode $v.Site "trails"}}#trail-{{.Key}}">{{.Title}}</a><span class="cat-note">{{len .Steps}} 步</span></li>{{end}}</ul></section>{{end}}
 {{end}}{{end}}
 
-{{define "hit"}}<li><a href="{{article .Site .Hit.Article.ID}}">{{.Hit.Article.Title}}</a><span class="cat-note">{{with .Hit.Place}}{{.Section.Key}} {{.Section.Title}}{{end}}{{with .Hit.Why}} · 按{{.}}找到{{end}}</span></li>{{end}}
+{{define "hit"}}<li><a href="{{article .Site .Hit.Article.ID}}">{{.Hit.Article.Title}}</a><span class="cat-note">{{with .Hit.Place}}{{.Section.Key}} {{.Section.Title}}{{end}}{{with beside .Hit.Article}} · {{join . "、"}}{{end}}{{with .Hit.Why}}{{if or (eq . "标签") (eq . "摘要") (eq . "课号")}} · 按{{.}}找到{{end}}{{end}}</span></li>{{end}}

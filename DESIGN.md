@@ -189,6 +189,14 @@ Asher 写 GPU 集群怎样跑起来，又慢在哪里。网站要让同行几秒
 - 跳到查找结果或链接里的行都要发 `asher:landed`，不算阅读。
 - 选行时工具条换成选行的按钮，换的办法是给原按钮加 `is-aside`，不改它们自己的 `hidden`。
 
+## 只开放一部分的文章（2.8.0 起）
+
+- 页面上的 `data-cut` 是开放部分占全文的百分比，0 表示只有标题。阅读进度按全文算：`progressOf × cut`，记录里存 `cut`，登录后读全文时去掉。
+- 目录里带 `is-behind` 的小节没有自己的位置，不参与「正在读哪一节」，也不能用来分享。`.gate` 里的标题同样不算正文。
+- 手机底部浮着的栏由 `src/reader-kit/uncover.ts` 量高度。键盘聚焦、搜索出第一条结果时用它让开，新加浮动栏要写进 `BARS`。
+- 首页的问题组只有一份，在 `auth/catalog/symptoms.go`，首页和搜索共用。
+- `publishedAt` 是第一次发布的时间，更正不改它；正文最近一次发布的时间看 `lastPublished`。
+
 ## 私人记录（2.4.2 起）
 
 - 每一页在打开时记下它属于谁（`src/reader-kit/owner.ts` 的 `pageOwner`）。`turned()` 为真时，这一页不读也不写任何记录；还没存的字用 `holdNote`、`holdDraft` 收在原账号名下。新增读写 `localStorage` 的代码都要先过这一关，请求返回以后也要再查一次。
