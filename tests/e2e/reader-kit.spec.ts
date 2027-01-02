@@ -295,7 +295,8 @@ test("what is enlarged keeps the fold, the column and the names of the rows", as
 for (const site of ["blog", "articles"] as const) test(`${site}: words are found in the article, lines and rows are chosen, copied and shared`, async ({ page, browser, context, baseURL }) => {
   test.slow();
   const content = new ContentHarness(context.request, baseURL!), rows = "| 模型 | 输入 token | 输出 token | 首字 P95 |\n|---|---:|---:|---:|\n| 甲 | 128 | 128 | 239.88 ms |\n| 甲二 | 1024 | 1024 | 264.14 ms |\n| 甲三 | 4096 | 1024 | 939.24 ms |\n| 甲四 | 32768 | 1024 | 10363.26 ms |";
-  const guests = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, viewport: page.viewportSize()!, reducedMotion: "reduce" }), guest = site === "blog" ? await guests.newPage() : page;
+  const guest = page; // text may be taken along only with an account
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await copies(guest);
   try {
     const errors: string[] = []; guest.on("pageerror", (error) => errors.push(error.message));
@@ -386,5 +387,5 @@ for (const site of ["blog", "articles"] as const) test(`${site}: words are found
     await guest.keyboard.press("Escape");
     expect(await table.locator("input").count()).toBe(0);
     expect(errors).toEqual([]);
-  } finally { await content.cleanup(); await guests.close(); }
+  } finally { await content.cleanup(); }
 });

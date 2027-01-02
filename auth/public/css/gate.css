@@ -98,6 +98,10 @@
   vertical-align: 1px;
   white-space: nowrap;
 }
+.ch-list .ic.lock {
+  align-self: center;
+  margin-left: 0;
+}
 .ch-list .taste {
   align-self: center;
   margin-left: 0;
@@ -120,4 +124,38 @@
   height: 13px;
   margin-left: 5px;
   vertical-align: -1px;
+}
+
+/* 没登录：正文只在这里读，不能选字和复制 */
+[data-guest] body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+[data-guest] :is(.prose, .viewer) :is(img, pre) {
+  -webkit-touch-callout: none;
+}
+[data-guest] :is(input, textarea, [contenteditable]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+[data-guest] .line-address {
+  -webkit-user-select: all;
+  user-select: all;
+}
+[data-guest] [data-copies],
+.r-tools > [hidden] {
+  display: none !important;
+}
+.snack a {
+  min-height: 32px;
+  margin-left: 8px;
+  padding: 0 10px;
+  color: var(--accent);
+  font-weight: 600;
+  line-height: 32px;
+}
+@media print {
+  [data-guest] .prose {
+    display: none !important;
+  }
 }

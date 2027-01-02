@@ -317,3 +317,17 @@
 #visitor .account-actions {
   margin-top: var(--space-4);
 }
+
+.visitor-doors {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-block: 14px 18px;
+  line-height: 1.6;
+}
+.visitor-doors input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+}

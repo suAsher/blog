@@ -73,6 +73,14 @@ func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
 	return recorder
 }
 
+// known asks from an address somebody has signed in from.
+func known(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
+	t.Helper()
+	recorder := httptest.NewRecorder()
+	h.ServeHTTP(recorder, WithGuard(httptest.NewRequest(http.MethodGet, path, nil), Guard{Known: true}))
+	return recorder
+}
+
 func TestListShowsOnlyPublicSnapshots(t *testing.T) {
 	f := setup(t)
 	response := get(t, f.handler, "/blog/")
@@ -172,18 +180,18 @@ func TestFeedSitemapRobots(t *testing.T) {
 	if first.Title != "公开文章" || first.Link != "https://blog.example/blog/"+f.public+"/" {
 		t.Errorf("unexpected first item %+v", first)
 	}
-	if !strings.Contains(first.Content, `src="https://blog.example/blog/assets/`) {
-		t.Error("feed content must use absolute URLs")
+	if first.Content != "" || strings.Contains(feed.Body.String(), "encoded") {
+		t.Error("a feed names the articles; their text is read on the site")
 	}
-	if !strings.Contains(parsed.Channel.Items[2].Content, "]]>") && !strings.Contains(parsed.Channel.Items[2].Content, "]]&gt;") {
-		t.Error("CDATA terminator inside content was lost")
+	if get(t, f.handler, "/sitemap.xml").Code != 404 {
+		t.Error("the list of all addresses is for the owner's own tools")
 	}
-	sitemap := get(t, f.handler, "/sitemap.xml").Body.String()
+	sitemap := known(t, f.handler, "/sitemap.xml").Body.String()
 	if !strings.Contains(sitemap, "https://blog.example/blog/"+f.public+"/") || strings.Contains(sitemap, f.private) {
 		t.Error("sitemap content is wrong")
 	}
 	robots := get(t, f.handler, "/robots.txt").Body.String()
-	if !strings.Contains(robots, "Disallow: /\n") || !strings.Contains(robots, "Sitemap: https://blog.example/sitemap.xml") {
+	if robots != "User-agent: *\nDisallow: /\n" {
 		t.Errorf("robots.txt: %q", robots)
 	}
 }

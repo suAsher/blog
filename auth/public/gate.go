@@ -4,13 +4,16 @@ import (
 	"html"
 	"html/template"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 
+	"asher.space/auth/catalog"
 	"asher.space/auth/content"
 )
 
-// A visitor reads the first third of an article; the rest is never sent. Some
+// A visitor reads the first third of an article, or its first section where that
+// is too little to judge it by; the rest is never sent. Some
 // categories only say that their articles exist, and some say nothing at all.
 
 // gate stands where the text ends.
@@ -30,6 +33,10 @@ func (index *library) narrow(policy content.VisitorPolicy) {
 		}
 	}
 	index.hidden = map[string]bool{}
+	doors := map[string]bool{}
+	if policy.Opens() {
+		doors = index.doors(policy)
+	}
 	for _, d := range index.Documents {
 		// The index and the guides are the directory, not reading.
 		if d.Structure == "" {
@@ -39,7 +46,7 @@ func (index *library) narrow(policy content.VisitorPolicy) {
 				index.unsaid = append(index.unsaid, d.Title)
 				continue
 			case content.VisitorTitle:
-				d.Locked = true
+				d.Locked, d.Partial, d.Door = !doors[d.ID], doors[d.ID], doors[d.ID]
 			case content.VisitorPart:
 				d.Partial = true
 			}
@@ -122,10 +129,48 @@ func withdraw(body string, hidden map[string]bool) string {
 	}
 }
 
+// doors are the articles the site itself sends a reader to: the first of every
+// chapter and route, and those the front page names. Ending there at a wall, one
+// would never learn what is behind it.
+func (index *library) doors(policy content.VisitorPolicy) map[string]bool {
+	set := map[string]bool{leadCase: true}
+	all := catalog.Build(directoryDocs(slices.DeleteFunc(slices.Clone(index.Documents), func(d content.PublicSummary) bool {
+		return d.Structure == "" && policy.Of(d.Category) == content.VisitorNone
+	})))
+	for _, chapter := range all.Numbered() {
+		if first := all.First(chapter); first != nil {
+			set[first.ID] = true
+		}
+	}
+	for _, t := range all.Trails {
+		if len(t.Steps) > 0 {
+			set[t.Steps[0].ID] = true
+		}
+	}
+	for _, g := range measuredWorks {
+		for _, w := range g.picks {
+			set[w.id] = true
+		}
+	}
+	for _, id := range workedOut {
+		set[id] = true
+	}
+	for _, s := range catalog.Symptoms {
+		for _, id := range s.Articles {
+			set[id] = true
+		}
+	}
+	for _, p := range paths {
+		set[p.article] = true
+	}
+	return set
+}
+
+// lockedSet holds the articles whose cards are not shown by themselves.
 func lockedSet(index library) map[string]bool {
 	set := map[string]bool{}
 	for _, d := range index.Documents {
-		if d.Locked {
+		if d.Locked || d.Door {
 			set[d.ID] = true
 		}
 	}
@@ -139,7 +184,7 @@ func shut(article *content.PublicArticle, listed content.PublicSummary) *gate {
 	if listed.Locked {
 		article.HTML = ""
 	} else if listed.Partial {
-		article.HTML = third(whole)
+		article.HTML = opening(whole, listed.Door)
 	}
 	if len(article.HTML) == len(whole) {
 		return nil
@@ -181,6 +226,64 @@ func written(part string) (n int) {
 		}
 	}
 	return n
+}
+
+var codeBlocks = regexp.MustCompile(`(?s)<pre[ >].*?</pre>|<div class="code-bar">.*?</div>`)
+
+// told counts what somebody reads as sentences: code and its tools do not say
+// what an article is like.
+func told(part string) int { return written(codeBlocks.ReplaceAllString(part, "")) }
+
+const (
+	sampleLeast = 300 // letters of text without which a sample says nothing
+	doorLeast   = 500 // and for the articles a reader is sent to first
+)
+
+// opening is what a visitor reads: a third, and where that is too little a whole
+// section, up to two thirds of the text. A door shows whole sections until they
+// say enough, however long the article is.
+func opening(body string, door bool) string {
+	least, first := sampleLeast, third(body)
+	if len(first) == len(body) || !door && told(first) >= least {
+		return first
+	}
+	if door {
+		least, first = doorLeast, ""
+	}
+	parts := outermost(body)
+	all, words, size := 0, 0, 0
+	for _, p := range parts {
+		all += written(p)
+	}
+	best := 0 // parts to show
+	for i, p := range parts {
+		if words >= least && size >= written(first) && i > 0 && heading(p) {
+			return strings.Join(parts[:i], "") // a section ends here
+		}
+		size += written(p)
+		words += told(p)
+		if size*3 > all*2 {
+			break
+		}
+		if !heading(p) && written(p) > 0 {
+			best = i + 1
+		}
+	}
+	// No section ends in time: as many whole paragraphs as say enough.
+	words = 0
+	for i, p := range parts[:best] {
+		if words += told(p); words >= least && !heading(p) && len(strings.Join(parts[:i+1], "")) >= len(first) {
+			return strings.Join(parts[:i+1], "")
+		}
+	}
+	if more := strings.Join(parts[:best], ""); told(more) > told(first) {
+		return more
+	}
+	return first
+}
+
+func heading(part string) bool {
+	return strings.HasPrefix(part, "<h2") || strings.HasPrefix(part, "<h3")
 }
 
 // third keeps whole paragraphs from the beginning until a third of the text is

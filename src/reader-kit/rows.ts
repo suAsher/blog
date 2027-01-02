@@ -1,4 +1,4 @@
-import { announce, control, copyExact, make } from './dom';
+import { announce, control, copyExact, make, takes } from './dom';
 
 /** Rows of a table, chosen to be copied or laid side by side. What is shown is
  * what the author wrote: nothing is sorted, rounded or worked out. */
@@ -28,7 +28,7 @@ export function chooseRows(body: HTMLElement, table: HTMLTableElement, title: st
     mark.addEventListener('change', () => { if (mark.checked) chosen.add(index); else chosen.delete(index); tell(); });
     return mark;
   });
-  const say = make('b', 'row-say'), copy: HTMLButtonElement = control('复制所选', 'viewer-button', () => take([...chosen].sort((a, b) => a - b))), lay = control('对照这两行', 'viewer-button', () => compare()), done = control('完成', 'viewer-button', () => stop());
+  const say = make('b', 'row-say'), copy: HTMLButtonElement = takes(control('复制所选', 'viewer-button', () => take([...chosen].sort((a, b) => a - b)))), lay = control('对照这两行', 'viewer-button', () => compare()), done = control('完成', 'viewer-button', () => stop());
   say.setAttribute('role', 'status');
   const strip = make('div', 'line-strip row-strip');
   strip.setAttribute('role', 'group'); strip.setAttribute('aria-label', '选中的行'); strip.append(say, lay, copy, done);
@@ -71,7 +71,7 @@ export function chooseRows(body: HTMLElement, table: HTMLTableElement, title: st
       const { text, guarded } = sheetOf([['项目', called(a), called(b)], ...heads.map((name, index) => [said(name), one[index], other[index]]).filter((_, index) => index >= names && (!onlyDifferent || all || apart.has(index)))]);
       void copyExact(text, both, grid).then(() => { if (guarded) announce(`已复制。${guarded} 格开头像公式，前面加了撇号`); });
     });
-    acts.append(only, both, again);
+    takes(both); acts.append(only, both, again);
     box.append(sum, grid, acts); box.tabIndex = -1;
     body.hidden = true; strip.hidden = true; body.after(box); box.focus({ preventScroll: true });
     announce(sum.textContent);

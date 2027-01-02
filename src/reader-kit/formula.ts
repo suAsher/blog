@@ -1,4 +1,4 @@
-import { announce, control, copyExact, make, watchEdges } from './dom';
+import { announce, control, copyExact, make, takes, watchEdges } from './dom';
 import { openViewer } from './viewer';
 
 const SIZES = [1, 1.25, 1.5, 2, 2.5];
@@ -10,7 +10,7 @@ function enlarge(node: HTMLElement, title: string, from: HTMLElement, copy: () =
   let at = 1;
   const size = (to: number) => { at = to; body.style.setProperty('--formula-size', `${SIZES[at]}rem`); smaller.disabled = !at; larger.disabled = at === SIZES.length - 1; announce(`${SIZES[at] * 100}%`); };
   const smaller = control('A−', 'viewer-button', () => size(at - 1), '缩小公式'), larger = control('A＋', 'viewer-button', () => size(at + 1), '放大公式');
-  openViewer({ kind: 'sheet', title, content: body, tools: [smaller, larger, control('复制 TeX', 'viewer-button', copy)] }, from);
+  openViewer({ kind: 'sheet', title, content: body, tools: [smaller, larger, takes(control('复制 TeX', 'viewer-button', copy))] }, from);
 }
 
 /** Reads the TeX before it is drawn, so that what is copied is what was written. */
@@ -35,7 +35,7 @@ export function enhanceFormulas(root: ParentNode): void {
       show.setAttribute('aria-expanded', String(!source.hidden));
     });
     show.setAttribute('aria-expanded', 'false');
-    const copy: HTMLButtonElement = control('复制 TeX', 'code-tool', () => { if (!navigator.clipboard) source.hidden = false; void copyExact(tex, copy, source); });
+    const copy: HTMLButtonElement = takes(control('复制 TeX', 'code-tool', () => { if (!navigator.clipboard) source.hidden = false; void copyExact(tex, copy, source); }));
     if (failed) row.append(make('span', 'formula-note', '这条公式暂时没有排出来，上面是它的 TeX 原文。'), copy);
     const hint = make('span', 'formula-hint'), view = control('放大', 'code-tool', () => enlarge(node, `公式 ${index + 1}`, view, () => void copyExact(tex, copy, source)), '放大查看公式');
     hint.setAttribute('aria-hidden', 'true'); hint.hidden = view.hidden = true;

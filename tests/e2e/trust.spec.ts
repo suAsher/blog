@@ -217,7 +217,7 @@ test("2. signing out without a connection says what happens, and finishes by its
     await context.setOffline(false);
     await expect.poll(() => session(page), { timeout: 30000 }).toBe(false);
     await expect(page.getByRole("link", { name: "登录", exact: true }).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: "批注", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "收藏", exact: true })).toBeVisible();
     // What was chosen without a connection had been stored first.
     await signIn(page, a); await expect.poll(async () => (await wholeState(page))[ids[0]]?.bookmarked).toBe(true);
     // A lock chosen while the page waits holds, although the server is being asked meanwhile.

@@ -200,6 +200,9 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// The only script is the site's own appearance switch; pages work without it.
 	header.Set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 	path := r.URL.Path
+	if !h.site.Member {
+		keepOut(header)
+	}
 	switch {
 	case path == "/robots.txt":
 		h.robots(w)
@@ -245,6 +248,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case path == "/feed.xml":
 		h.feed(w, r.URL.Query().Has("all"))
 	case path == "/sitemap.xml":
+		// A list of every address helps nobody but a collector, and the owner's own checks.
+		if !h.site.Member && !guardOf(r).Known {
+			http.NotFound(w, r)
+			return
+		}
 		h.sitemap(w)
 	case strings.HasPrefix(path, "/blog/assets/"):
 		h.asset(w, r, strings.TrimPrefix(path, "/blog/assets/"))
@@ -379,7 +387,11 @@ func (h *Handler) article(w http.ResponseWriter, r *http.Request, id string) {
 	whole := article.HTML
 	var at *gate
 	if i := slices.IndexFunc(index.Documents, func(d content.PublicSummary) bool { return d.ID == id }); i >= 0 {
-		at = shut(&article, index.Documents[i])
+		listed := index.Documents[i]
+		if guardOf(r).Bare && listed.Structure == "" {
+			listed.Locked = true
+		}
+		at = shut(&article, listed)
 	}
 	summary := article.Description
 	if repeatsOpening(lead(summary), article.HTML) {
@@ -449,7 +461,7 @@ func (h *Handler) asset(w http.ResponseWriter, r *http.Request, name string) {
 func (h *Handler) robots(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Header().Set("Cache-Control", "public, max-age=3600")
-	_, _ = io.WriteString(w, "User-agent: *\nAllow: /blog/\nAllow: /feed.xml\nDisallow: /\n\nSitemap: "+h.site.Origin+"/sitemap.xml\n")
+	_, _ = io.WriteString(w, "User-agent: *\nDisallow: /\n")
 }
 
 func (h *Handler) sitemap(w http.ResponseWriter) {
@@ -483,6 +495,10 @@ func day(timestamp string) string {
 	return ""
 }
 
+type feedContent struct {
+	Value string `xml:",cdata"`
+}
+
 // feed lists the latest articles; asked for all, the guides and indexes too.
 func (h *Handler) feed(w http.ResponseWriter, all bool) {
 	index, err := h.index()
@@ -491,15 +507,13 @@ func (h *Handler) feed(w http.ResponseWriter, all bool) {
 		return
 	}
 	type item struct {
-		Title       string   `xml:"title"`
-		Link        string   `xml:"link"`
-		GUID        string   `xml:"guid"`
-		PubDate     string   `xml:"pubDate,omitempty"`
-		Description string   `xml:"description"`
-		Categories  []string `xml:"category"`
-		Content     struct {
-			Value string `xml:",cdata"`
-		} `xml:"content:encoded"`
+		Title       string       `xml:"title"`
+		Link        string       `xml:"link"`
+		GUID        string       `xml:"guid"`
+		PubDate     string       `xml:"pubDate,omitempty"`
+		Description string       `xml:"description"`
+		Categories  []string     `xml:"category"`
+		Content     *feedContent `xml:"content:encoded,omitempty"`
 	}
 	type atomLink struct {
 		Href string `xml:"href,attr"`
@@ -551,8 +565,9 @@ func (h *Handler) feed(w http.ResponseWriter, all bool) {
 		if t, err := time.Parse("2006-01-02", d.Date); err == nil {
 			entry.PubDate = t.Format(time.RFC1123Z)
 		}
-		shut(&article, d)
-		entry.Content.Value = absolutize(article.HTML, h.site.Origin)
+		if h.site.Member {
+			entry.Content = &feedContent{absolutize(article.HTML, h.site.Origin)}
+		}
 		channel.Items = append(channel.Items, entry)
 	}
 	writeXML(w, "application/rss+xml; charset=utf-8", rss)

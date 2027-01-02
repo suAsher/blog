@@ -38,6 +38,7 @@ type PublicSummary struct {
 	// Set by the site for whoever has not signed in: only its title is shown, or
 	// only its beginning.
 	Locked, Partial bool
+	Door            bool     // Partial, though the others of its category are locked: a reader is sent here first
 	Assets          []string // the images its snapshot shows
 }
 

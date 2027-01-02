@@ -1,4 +1,4 @@
-import { announce, control, copyExact, hide, make, onResize, stickyTop, watchEdges } from './dom';
+import { announce, control, copyExact, hide, make, onResize, stickyTop, takes, watchEdges } from './dom';
 import { openLines, pickLines, remember, type Lines, type Picker } from './lines';
 import { openViewer } from './viewer';
 
@@ -119,7 +119,7 @@ function sheet(container: HTMLElement, code: Element, title: string, from: HTMLE
   });
   fold.setAttribute('aria-pressed', String(body.classList.contains('is-folded')));
   const start = control('返回行首', 'viewer-button', () => { pre.scrollLeft = 0; });
-  const copy: HTMLButtonElement = control('复制代码', 'viewer-button', () => void copyExact(source, copy, copyCode));
+  const copy: HTMLButtonElement = takes(control('复制代码', 'viewer-button', () => void copyExact(source, copy, copyCode)));
   let numbered = true, size = 14, picker: Picker | undefined;
   try { size = SIZES.find((one) => String(one) === localStorage.getItem(SIZE)) || 14; } catch { /* The usual size. */ }
   const redraw = () => { markFolds(pre, copyCode); markLines(pre, copyCode, numbered || Boolean(picker?.on())); picker?.redraw(); };
@@ -207,7 +207,7 @@ export function enhanceCode(root: ParentNode): void {
     fold.setAttribute('aria-pressed', 'false');
     fold.title = aligned ? '只改变显示。对齐的内容折行后可能错位' : '只改变显示，复制的仍是原文';
     const view = control('放大', 'code-tool code-view', () => sheet(box, code, title(), view, source, mine, picker), '放大查看代码');
-    const copy: HTMLButtonElement = control('复制代码', 'code-tool code-copy', () => void copyExact(source, copy, code));
+    const copy: HTMLButtonElement = takes(control('复制代码', 'code-tool code-copy', () => void copyExact(source, copy, code)));
     const pick = control('选行', 'code-tool code-pick', () => picker.start(), '选行，可以复制或分享');
     pick.dataset.lines = '';
     pick.hidden = short;

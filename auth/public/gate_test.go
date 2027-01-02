@@ -107,3 +107,56 @@ func TestTheCutKeepsWholeBlocks(t *testing.T) {
 		t.Errorf("comments are no elements: %q", parts)
 	}
 }
+
+func TestASampleIsAWholeSection(t *testing.T) {
+	p := func(n int) string { return "<p>" + strings.Repeat("字", n) + "</p>" }
+	code := "<pre><code>" + strings.Repeat("x := 1\n", 200) + "</code></pre>"
+	for name, c := range map[string]struct {
+		body string
+		door bool
+		want string
+	}{
+		"enough is left alone":               {p(300) + "<h2>甲</h2>" + p(900), false, p(300)},
+		"code is not a sample":               {p(60) + code + "<h2>甲</h2>" + p(360) + "<h2>乙</h2>" + p(900) + code, false, p(60) + code + "<h2>甲</h2>" + p(360)},
+		"a door shows its first section":     {p(80) + "<h2>甲</h2>" + p(500) + "<h2>乙</h2>" + p(5000), true, p(80) + "<h2>甲</h2>" + p(500)},
+		"a long section ends at a paragraph": {p(50) + "<h2>甲</h2>" + strings.Repeat(p(150), 12), true, p(50) + "<h2>甲</h2>" + strings.Repeat(p(150), 3)},
+	} {
+		if got := opening(c.body, c.door); got != c.want {
+			t.Errorf("%s: %d letters of %d, want %d", name, written(got), written(c.body), written(c.want))
+		}
+	}
+}
+
+func TestTheFirstArticlesShowASection(t *testing.T) {
+	s := shelve(t, nil)
+	if err := s.store.SetVisitorPolicy(content.VisitorPolicy{Other: content.VisitorTitle}); err != nil {
+		t.Fatal(err)
+	}
+	s.handler.Invalidate()
+	index, err := s.handler.index()
+	if err != nil {
+		t.Fatal(err)
+	}
+	doors, locked := 0, 0
+	for _, d := range index.Documents {
+		switch {
+		case d.Door && d.Partial && !d.Locked:
+			doors++
+		case d.Locked:
+			locked++
+		}
+	}
+	if doors == 0 || locked == 0 {
+		t.Fatalf("%d doors, %d locked", doors, locked)
+	}
+	if first := index.directory.First(index.directory.Numbered()[0]); first == nil || first.Locked || !first.Partial {
+		t.Error("the first article of a chapter ends at a wall")
+	}
+	if err := s.store.SetVisitorPolicy(content.VisitorPolicy{Other: content.VisitorTitle, Doors: content.VisitorTitle}); err != nil {
+		t.Fatal(err)
+	}
+	s.handler.Invalidate()
+	if index, _ = s.handler.index(); len(lockedSet(index)) == 0 || index.directory.First(index.directory.Numbered()[0]).Partial {
+		t.Error("the administrator can close them")
+	}
+}

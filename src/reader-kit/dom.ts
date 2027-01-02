@@ -31,8 +31,14 @@ export function announce(message: string): void {
   setTimeout(() => { target.textContent = message; }, 30);
 }
 
+/** A button that takes the text itself along. Without an account it is not shown,
+ * and does nothing; links may always be copied. */
+export const takes = <T extends HTMLElement>(button: T): T => { button.dataset.copies = ''; return button; };
+const refused = (button: HTMLElement) => button.dataset.copies !== undefined && document.documentElement.hasAttribute('data-guest');
+
 /** Copies the exact text, or selects it when the browser refuses. */
 export async function copyExact(text: string, button: HTMLButtonElement, fallback: Element | Range): Promise<void> {
+  if (refused(button)) return;
   const label = button.dataset.label ||= button.textContent || '';
   const name = button.dataset.name ||= button.getAttribute('aria-label') || label;
   const turn = String(Number(button.dataset.turn || 0) + 1);

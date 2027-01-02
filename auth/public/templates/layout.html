@@ -1,11 +1,12 @@
 {{define "mark"}}<svg class="mark" viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><path d="M5 26V10.5L11 4.5H17L23 10.5V26" class="mk-a"/><path d="M5 17H23" class="mk-b"/></svg>{{end}}
 {{define "head"}}<!doctype html>
-<html lang="{{.Site.Language}}">
+<html lang="{{.Site.Language}}"{{if not .Member}} data-guest{{end}}>
 <head>
 <meta charset="utf-8">
 <script src="{{scriptURL}}"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Title}}</title>
+{{if not .Member}}<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+{{end}}<title>{{.Title}}</title>
 {{if .Description}}<meta name="description" content="{{.Description}}">{{end}}
 {{if .Canonical}}<link rel="canonical" href="{{abs .Canonical}}">
 <meta property="og:url" content="{{abs .Canonical}}">{{end}}

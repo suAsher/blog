@@ -90,6 +90,8 @@ export function initArticle(bar: HTMLElement) {
     read.setAttribute('aria-pressed', String(Boolean(now?.read))); read.lastElementChild!.textContent = now?.read ? '已读' : '标为已读';
     const count = notes(key).length;
     noted.lastElementChild!.textContent = count ? `批注 ${count}` : '批注';
+    // A sentence can be marked only where words can be chosen.
+    noted.hidden = !isMember() && !count;
   };
   const member = isMember(), asked = new URLSearchParams(location.search), route = { trail: asked.get('trail') || undefined, by: asked.get('step') || undefined };
   let before = item(key);

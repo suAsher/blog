@@ -95,9 +95,8 @@ func TestArticlePresentation(t *testing.T) {
 	if strings.Contains(body, "style=") {
 		t.Error("inline styles are blocked by the page's own CSP")
 	}
-	feed := get(t, h, "/feed.xml").Body.String()
-	if strings.Contains(feed, "hl-k") || !strings.Contains(feed, "text-align:right") {
-		t.Error("feeds should keep plain code and inline alignment")
+	if feed := get(t, h, "/feed.xml").Body.String(); strings.Contains(feed, "content:encoded") {
+		t.Error("the feed carries no text")
 	}
 	short := get(t, h, "/blog/"+f.changed+"/").Body.String()
 	if strings.Contains(short, "contents-side") || strings.Contains(short, `class="section"`) {
@@ -167,7 +166,7 @@ func TestAboutPage(t *testing.T) {
 	if strings.Contains(get(t, h, "/feed.xml").Body.String(), "<title>关于</title>") {
 		t.Error("the about page is not a feed item")
 	}
-	if sitemap := get(t, h, "/sitemap.xml").Body.String(); !strings.Contains(sitemap, "https://blog.example/blog/about/") || strings.Contains(sitemap, id) {
+	if sitemap := known(t, h, "/sitemap.xml").Body.String(); !strings.Contains(sitemap, "https://blog.example/blog/about/") || strings.Contains(sitemap, id) {
 		t.Error("sitemap should list the about page once")
 	}
 	if article := get(t, h, "/blog/"+linked+"/").Body.String(); !strings.Contains(article, `class="author-note"`) {

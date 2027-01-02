@@ -18,7 +18,7 @@ func TestPublicRoutesBypassSessionButAPIDoesNot(t *testing.T) {
 	s.api = content.NewHandler(store)
 	_ = store.SetVisitorPolicy(content.VisitorPolicy{Other: content.VisitorWhole})
 	s.public = public.New(store, public.Site{Origin: s.credentials.origin})
-	for path, want := range map[string]int{"/blog/": 200, "/feed.xml": 200, "/sitemap.xml": 200, "/robots.txt": 200, "/api/documents": 401} {
+	for path, want := range map[string]int{"/blog/": 200, "/feed.xml": 200, "/sitemap.xml": 404, "/robots.txt": 200, "/api/documents": 401} {
 		w := httptest.NewRecorder()
 		s.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
 		if w.Code != want {

@@ -10,6 +10,7 @@ import { isMember, onAccountChange } from '../reader-kit/owner';
 import { beginAgain, initLeave } from '../reader-kit/leave';
 import { keepPlace, returnToPlace } from './place';
 import { initUncover } from '../reader-kit/uncover';
+import { initGuest } from './guest';
 
 const root = document.documentElement;
 const one = <T extends HTMLElement>(what: string, within: ParentNode = document) => within.querySelector<T>(what);
@@ -51,6 +52,7 @@ const toGate = () => { const gate = one('#more'); let id = ''; try { id = decode
   if (gate && /^(?:heading|passage|note)-/.test(id) && !document.getElementById(id)) gate.scrollIntoView({ behavior: 'instant' }); };
 toGate(); addEventListener('hashchange', toGate);
 initUncover();
+initGuest();
 
 for (const title of all('h1 .ph, .c-top h1, .card h3 .ph, .row-t .ph, .trail h2, .part > header h2')) wordWrap(title);
 

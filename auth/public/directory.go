@@ -50,7 +50,6 @@ func (h *Handler) directory(w http.ResponseWriter, r *http.Request, rest string)
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		mine(w)
-		w.Header().Set("X-Robots-Tag", "noindex")
 		_, _ = w.Write([]byte(body))
 		return
 	}
@@ -81,7 +80,6 @@ func (h *Handler) directory(w http.ResponseWriter, r *http.Request, rest string)
 		h.count(r, "打开技术目录")
 	}
 	if answer.Found >= 0 {
-		w.Header().Set("X-Robots-Tag", "noindex, follow")
 	}
 
 	if q.Get("part") == "body" {

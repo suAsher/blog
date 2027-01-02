@@ -360,7 +360,6 @@ func (h *Handler) field(w http.ResponseWriter, r *http.Request) {
 		h.count(r, "打开工程现场")
 	}
 	if view.Found < view.Total || len(view.Chosen) > 0 {
-		w.Header().Set("X-Robots-Tag", "noindex, follow")
 	}
 	h.render(w, http.StatusOK, "field", page{Site: h.site, Title: "工程现场 · " + h.site.Title, Canonical: fieldPath, Type: "website",
 		Description: "实测记录、故障复盘和工程手记，每条写明条件、代价和没有测到的部分。", About: index.about, Field: view, Section: "field"})

@@ -1,4 +1,4 @@
-import { announce, control, copyExact, make } from './dom';
+import { announce, control, copyExact, make, takes } from './dom';
 
 /** Written lines of a block, by number: chosen, copied, and named in a link.
  * A line keeps its number however it is folded on screen. */
@@ -43,7 +43,7 @@ export function pickLines(block: Block): Picker {
   const nodes = () => { const walk = document.createTreeWalker(code, NodeFilter.SHOW_TEXT), all: Text[] = []; while (walk.nextNode()) all.push(walk.currentNode as Text); return all; };
   const offsets = ({ from, to }: Lines): [number, number] => { const lines = source.split('\n'), start = lines.slice(0, from - 1).reduce((sum, line) => sum + line.length + 1, 0); return [start, start + textOf(source, { from, to }).length]; };
   const link = () => block.address() + linkOf({ block: block.number, mark: markOf(source), ...now! });
-  const copy: HTMLButtonElement = control('复制这几行', block.tool, () => { if (now) void copyExact(textOf(source, now), copy, range()); }), share: HTMLButtonElement = control('复制链接', block.tool, () => {
+  const copy: HTMLButtonElement = takes(control('复制这几行', block.tool, () => { if (now) void copyExact(textOf(source, now), copy, range()); })), share: HTMLButtonElement = control('复制链接', block.tool, () => {
     if (!now) return;
     address.textContent = link(); address.hidden = false;
     void copyExact(link(), share, address).then(() => { if (share.textContent !== '请手动复制') address.hidden = true; });

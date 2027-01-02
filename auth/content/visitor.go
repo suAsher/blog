@@ -24,6 +24,9 @@ const visitorFile = "visitor.json"
 type VisitorPolicy struct {
 	Groups map[string]string `json:"groups"`
 	Other  string            `json:"other,omitempty"` // for categories without a line of their own
+	// Doors says what is shown of the articles a reader is sent to first, where
+	// their category shows titles only: "" a whole section, "title" nothing more.
+	Doors string `json:"doors,omitempty"`
 }
 
 func defaultVisitorPolicy() VisitorPolicy {
@@ -38,6 +41,9 @@ func validVisitorState(state string) bool {
 	return state == VisitorWhole || state == VisitorPart || state == VisitorTitle || state == VisitorNone
 }
 
+// Opens tells whether the articles a reader is sent to first show a section.
+func (p VisitorPolicy) Opens() bool { return p.Doors != VisitorTitle }
+
 func (p VisitorPolicy) Of(category string) string {
 	if state := p.Groups[category]; validVisitorState(state) {
 		return state
@@ -51,7 +57,7 @@ func (p VisitorPolicy) Of(category string) string {
 // VisitorPolicy reads the settings. A file that cannot be read closes
 // everything but the titles: the wrong side to err on is the open one.
 func (s *Store) VisitorPolicy() VisitorPolicy {
-	closed := VisitorPolicy{Groups: map[string]string{}}
+	closed := VisitorPolicy{Groups: map[string]string{}, Doors: VisitorTitle}
 	directory, err := s.openReadingRoot()
 	if err != nil {
 		return closed
@@ -74,7 +80,7 @@ func (s *Store) VisitorPolicy() VisitorPolicy {
 
 // SetVisitorPolicy keeps the settings, and says so only once they are on disk.
 func (s *Store) SetVisitorPolicy(p VisitorPolicy) error {
-	if len(p.Groups) == 0 && p.Other == "" || len(p.Groups) > 200 || p.Other != "" && !validVisitorState(p.Other) {
+	if len(p.Groups) == 0 && p.Other == "" || len(p.Groups) > 200 || p.Other != "" && !validVisitorState(p.Other) || p.Doors != "" && p.Doors != VisitorTitle {
 		return bad(400, "请为每个分类选一种。")
 	}
 	for name, state := range p.Groups {

@@ -92,8 +92,10 @@ func TestDirectoryPolicyAndIndexing(t *testing.T) {
 	if !strings.Contains(policy, "form-action 'self'") || !strings.Contains(get(t, s.handler, "/blog/").Header().Get("Content-Security-Policy"), "form-action 'self'") {
 		t.Error("searching with Enter is refused by the page's own policy")
 	}
-	if page.Header().Get("X-Robots-Tag") != "" || get(t, s.handler, "/blog/catalog/?q=x").Header().Get("X-Robots-Tag") == "" {
-		t.Error("the directory may be indexed, its search results may not")
+	for _, path := range []string{"/blog/catalog/", "/blog/catalog/?q=x", "/blog/", "/blog/" + s.second + "/", "/feed.xml", "/blog/me/"} {
+		if tag := get(t, s.handler, path).Header().Get("X-Robots-Tag"); !strings.Contains(tag, "noindex") || !strings.Contains(tag, "noarchive") {
+			t.Errorf("%s may be collected: %q", path, tag)
+		}
 	}
 	// Every page has the search over it, which asks this site and no other.
 	if !strings.Contains(get(t, s.handler, "/blog/").Header().Get("Content-Security-Policy"), "connect-src 'self';") {
@@ -114,8 +116,8 @@ func TestArticleHasOnePairOfReadingLinks(t *testing.T) {
 	if !strings.Contains(route, "第 2 / 2 步") || strings.Contains(route, `rel="next"`) || !strings.Contains(route, `rel="canonical" href="https://blog.example/blog/`+s.second+`/"`) {
 		t.Error("the route decides, and the canonical address stays that of the article")
 	}
-	if feed := get(t, s.handler, "/feed.xml").Body.String(); !strings.Contains(feed, "上一节　对象") {
-		t.Error("the feed keeps the article as it was written")
+	if feed := get(t, s.handler, "/feed.xml").Body.String(); strings.Contains(feed, "上一节　对象") || !strings.Contains(feed, "<title>") {
+		t.Error("the feed names the articles and does not carry them")
 	}
 }
 

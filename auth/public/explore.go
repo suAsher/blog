@@ -122,7 +122,6 @@ func (h *Handler) json(w http.ResponseWriter, value any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "private, no-cache")
 	w.Header().Set("Vary", "Cookie")
-	w.Header().Set("X-Robots-Tag", "noindex")
 	_, _ = w.Write(data)
 }
 
@@ -165,7 +164,6 @@ func (h *Handler) explore(w http.ResponseWriter, r *http.Request) {
 	case mePath:
 		name, at.Section = "me", "me"
 		at.Title, at.Description = "我的阅读 · "+h.site.Title, "接着上次读，收藏，批注和读过的文章，只存在自己的浏览器里。"
-		w.Header().Set("X-Robots-Tag", "noindex, follow")
 	case graphPath:
 		if at.Explore.Nodes == 0 {
 			h.notFound(w, index.about)

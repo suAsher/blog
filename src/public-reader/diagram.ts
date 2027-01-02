@@ -1,5 +1,5 @@
 import { validateDiagram } from '../lib/content-blocks';
-import { control, copyExact, make } from '../reader-kit/dom';
+import { control, copyExact, make, takes } from '../reader-kit/dom';
 import { diagramName, type Drawing } from '../reader-kit/diagram-engine';
 import { openViewer } from '../reader-kit/viewer';
 
@@ -76,7 +76,7 @@ export function enhanceDiagrams(root: ParentNode): void {
       show.textContent = visible ? '收起源码' : '查看源码';
       show.setAttribute('aria-expanded', String(visible));
     };
-    const copy: HTMLButtonElement = control('复制 Mermaid', 'code-tool', () => { open(true); void copyExact(source, copy, code); });
+    const copy: HTMLButtonElement = takes(control('复制 Mermaid', 'code-tool', () => { open(true); void copyExact(source, copy, code); }));
     row.append(make('span', 'diagram-name', name), zoom, show, copy);
     pre.before(figure);
     figure.append(plane, note, row, pre);

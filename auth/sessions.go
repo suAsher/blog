@@ -80,6 +80,7 @@ func (s *authServer) authenticated(r *http.Request) (publicAccount, bool) {
 	if !active {
 		return publicAccount{}, false
 	}
+	s.remember(clientIP(r))
 	return user, true
 }
 

@@ -528,6 +528,12 @@ func (s *authServer) serveVisitor(w http.ResponseWriter, r *http.Request) {
 		if input.Other == "" {
 			input.Other = now.Other
 		}
+		switch input.Doors {
+		case "":
+			input.Doors = now.Doors
+		case "open":
+			input.Doors = ""
+		}
 		if err := s.store.SetVisitorPolicy(input); err != nil {
 			respondCode(w, 400, "", err.Error())
 			return
@@ -543,5 +549,9 @@ func (s *authServer) serveVisitor(w http.ResponseWriter, r *http.Request) {
 		respondCode(w, http.StatusServiceUnavailable, "", "暂时无法读取分类，请稍后重试。")
 		return
 	}
-	respond(w, 200, map[string]any{"ok": true, "data": map[string]any{"groups": groups}})
+	doors := "open"
+	if !s.store.VisitorPolicy().Opens() {
+		doors = content.VisitorTitle
+	}
+	respond(w, 200, map[string]any{"ok": true, "data": map[string]any{"groups": groups, "doors": doors}})
 }

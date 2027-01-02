@@ -38,6 +38,8 @@ type authServer struct {
 	first          string         // the account whose record is in state/ itself
 	elders         map[string]bool
 	publicRequests map[string]attempt
+	home           map[string]time.Time // addresses somebody has signed in from
+	readings       map[string]*reading
 }
 
 // newAuthServer starts with an in-memory account list holding the legacy
@@ -49,7 +51,7 @@ func newAuthServer(c credentials) *authServer {
 	}
 	return &authServer{credentials: c, users: users, sessions: make(map[[32]byte]session),
 		requests: &requestStore{now: time.Now, send: sendNotice},
-		attempts: make(map[string]attempt), apiRequests: make(map[string]attempt), publicRequests: make(map[string]attempt), hashSlots: make(chan struct{}, 4), now: time.Now}
+		attempts: make(map[string]attempt), apiRequests: make(map[string]attempt), publicRequests: make(map[string]attempt), home: map[string]time.Time{}, readings: map[string]*reading{}, hashSlots: make(chan struct{}, 4), now: time.Now}
 }
 
 func respond(w http.ResponseWriter, status int, value any) {
@@ -75,7 +77,7 @@ func (s *authServer) serve(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		s.public.ServeHTTP(w, r)
+		s.public.ServeHTTP(w, public.WithGuard(r, s.guard(r)))
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

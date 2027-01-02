@@ -216,7 +216,10 @@ $("notice-off").addEventListener("click", () => void saveNotice("", "已停用�
 const STATES = [["whole", "读全文"], ["part", "读三分之一"], ["title", "只看标题"], ["none", "不显示"]] as const;
 const visitorSave = $<HTMLButtonElement>("visitor-save");
 const visitorStatus = $("visitor-status");
-let groups: { name: string; count: number; state: string }[] = [];
+const visitorDoors = $<HTMLInputElement>("visitor-doors");
+type Visitor = { groups: { name: string; count: number; state: string }[]; doors: string };
+let groups: Visitor["groups"] = [];
+visitorDoors.addEventListener("change", () => { visitorSave.disabled = false; visitorStatus.textContent = ""; });
 function showGroups() {
   $("visitor-rows").replaceChildren(...groups.map((group, index) => {
     const li = el("li"), name = el("span", group.name), pick = el("fieldset", "", "visitor-pick"), legend = el("legend", group.name, "sr-only");
@@ -236,7 +239,7 @@ visitorSave.addEventListener("click", async () => {
   visitorSave.disabled = true;
   visitorStatus.textContent = "正在保存…";
   try {
-    ({ groups } = await requestJSON<{ groups: typeof groups }>("/api/visitor", json("PUT", { groups: Object.fromEntries(groups.map(({ name, state }) => [name, state])) })));
+    ({ groups } = await requestJSON<Visitor>("/api/visitor", json("PUT", { groups: Object.fromEntries(groups.map(({ name, state }) => [name, state])), doors: visitorDoors.checked ? "open" : "title" })));
     showGroups();
     visitorStatus.textContent = "已保存，公开页马上生效。";
   } catch (error) {
@@ -261,6 +264,6 @@ void currentUser().then(async (user) => {
   await Promise.all([
     loadAccounts().catch((error) => { adminStatus.textContent = errorMessage(error); }),
     loadRequests().catch((error) => { requestStatus.textContent = errorMessage(error); }),
-    requestJSON<{ groups: typeof groups }>("/api/visitor").then((data) => { groups = data.groups; showGroups(); }).catch((error) => { visitorStatus.textContent = errorMessage(error); }),
+    requestJSON<Visitor>("/api/visitor").then((data) => { groups = data.groups; visitorDoors.checked = data.doors !== "title"; showGroups(); }).catch((error) => { visitorStatus.textContent = errorMessage(error); }),
   ]);
 });
